@@ -21,6 +21,15 @@ impl Mat3 {
     }
 
     #[inline]
+    pub const fn unit() -> Self {
+        Self::from_cols(
+            vec3(1.0, 0.0, 0.0),
+            vec3(0.0, 1.0, 0.0),
+            vec3(0.0, 0.0, 1.0),
+        )
+    }
+
+    #[inline]
     pub const fn row_x(&self) -> Vec3 {
         vec3(self.col_x.x, self.col_y.x, self.col_z.x)
     }
@@ -33,6 +42,11 @@ impl Mat3 {
     #[inline]
     pub const fn row_z(&self) -> Vec3 {
         vec3(self.col_x.z, self.col_y.z, self.col_z.z)
+    }
+
+    #[inline]
+    pub const fn transpose(&self) -> Self {
+        Self::from_cols(self.row_x(), self.row_y(), self.row_z())
     }
 
     /// M * v

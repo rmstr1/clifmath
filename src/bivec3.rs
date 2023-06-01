@@ -1,4 +1,4 @@
-use std::ops::Mul;
+use std::ops::Neg;
 
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
 pub struct Bivec3 {
@@ -14,20 +14,16 @@ pub const fn bivec3(x: f32, y: f32, z: f32) -> Bivec3 {
 
 impl Bivec3 {
     #[inline]
-    pub const fn new(x: f32, y: f32, z: f32) -> Bivec3 {
-        Bivec3 { x, y, z }
+    pub const fn new(x: f32, y: f32, z: f32) -> Self {
+        Self { x, y, z }
     }
 }
 
-impl Mul<f32> for Bivec3 {
-    type Output = Bivec3;
+impl Neg for Bivec3 {
+    type Output = Self;
 
     #[inline]
-    fn mul(self, rhs: f32) -> Bivec3 {
-        Bivec3 {
-            x: self.x * rhs,
-            y: self.y * rhs,
-            z: self.z * rhs,
-        }
+    fn neg(self) -> Self {
+        Self::new(self.x * -1.0, self.y * -1.0, self.z * -1.0)
     }
 }

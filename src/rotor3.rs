@@ -11,22 +11,31 @@ pub struct Rotor3 {
     bv: Bivec3, // bivector part
 }
 
+#[inline]
+pub const fn rotor3(s: f32, bv: Bivec3) -> Rotor3 {
+    Rotor3::new(s, bv)
+}
+
 impl Rotor3 {
+    #[inline]
+    pub const fn new(s: f32, bv: Bivec3) -> Self {
+        Self { s, bv }
+    }
+
     /// axis: unit vector along rotation axis,
     /// theta: angle of rotation, [0, TAU), right hand rule
+    #[inline]
     pub fn from_axis_and_theta(axis: Vec3, theta: f32) -> Self {
         let s = (theta / 2.0).cos();
         let v = axis * (theta / 2.0).sin();
-        Self {
-            s,
-            bv: bivec3(v.x, v.y, v.z),
-        }
+        Self::new(s, bivec3(v.x, v.y, v.z))
     }
 
+    #[inline]
     pub fn reverse(&self) -> Self {
         Rotor3 {
             s: self.s,
-            bv: self.bv * -1.0,
+            bv: -self.bv,
         }
     }
 
@@ -55,6 +64,7 @@ impl Rotor3 {
 /// composition of rotors
 impl Mul for Rotor3 {
     type Output = Self;
+
     #[inline]
     fn mul(self, rhs: Self) -> Self {
         Self {

@@ -1,5 +1,5 @@
 use super::bivec3::{bivec3, Bivec3};
-use std::ops::{Add, AddAssign, Div, Mul, Rem, RemAssign, Sub, SubAssign};
+use std::ops::{Add, AddAssign, Div, Mul, Neg, Rem, RemAssign, Sub, SubAssign};
 
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
 pub struct Vec3 {
@@ -15,8 +15,8 @@ pub const fn vec3(x: f32, y: f32, z: f32) -> Vec3 {
 
 impl Vec3 {
     #[inline]
-    pub const fn new(x: f32, y: f32, z: f32) -> Vec3 {
-        Vec3 { x, y, z }
+    pub const fn new(x: f32, y: f32, z: f32) -> Self {
+        Self { x, y, z }
     }
 
     #[inline]
@@ -27,9 +27,9 @@ impl Vec3 {
     #[inline]
     pub fn wedge(self, other: Self) -> Bivec3 {
         bivec3(
-            self.y * other.z - self.z * other.y,
-            self.z * other.x - self.x * other.z,
-            self.x * other.y - self.y * other.x,
+            self.y * other.z - other.y * self.z,
+            self.z * other.x - other.z * self.x,
+            self.x * other.y - other.x * self.y,
         )
     }
 
@@ -297,6 +297,19 @@ impl Rem<f32> for Vec3 {
             x: self.x % rhs,
             y: self.y % rhs,
             z: self.z % rhs,
+        }
+    }
+}
+
+impl Neg for Vec3 {
+    type Output = Self;
+
+    #[inline]
+    fn neg(self) -> Self {
+        Self {
+            x: self.x * -1.0,
+            y: self.y * -1.0,
+            z: self.z * -1.0,
         }
     }
 }

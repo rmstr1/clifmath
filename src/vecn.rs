@@ -1,0 +1,248 @@
+use super::bivecn::BivecN;
+use std::ops::{Add, AddAssign, Div, Mul, Neg, Rem, RemAssign, Sub, SubAssign};
+
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub struct VecN<const N: usize> {
+    pub e: [f32; N],
+}
+
+impl<const N: usize> VecN<N> {
+    #[inline]
+    pub const fn new(e: [f32; N]) -> Self {
+        Self { e }
+    }
+
+    #[inline]
+    pub const fn zero() -> Self {
+        Self::new([0.0; N])
+    }
+
+    #[inline]
+    pub fn dot(self, other: Self) -> f32 {
+        self.e
+            .into_iter()
+            .zip(other.e.into_iter())
+            .map(|(a, b)| a * b)
+            .sum()
+    }
+
+    #[inline]
+    pub fn wedge(self, other: Self) -> BivecN<N> {
+        let mut ret = [0.0; N];
+        for ((i, i1), i2) in (0..N.rotate_right(1))
+            .zip(0..N.rotate_right(1))
+            .zip(0..N.rotate_right(2))
+        {
+            ret[i] = self.e[i1] * other.e[i2] - other.e[i1] * self.e[i2];
+        }
+        BivecN::new(ret)
+    }
+
+    #[inline]
+    pub fn length(self) -> f32 {
+        self.dot(self).sqrt()
+    }
+
+    #[inline]
+    pub fn length_squared(self) -> f32 {
+        self.dot(self)
+    }
+
+    #[inline]
+    pub fn normalize(self) -> Self {
+        let l = self.length();
+        if l < 1.0e-9 {
+            return Self::new([0.0; N]);
+        };
+        self / l
+    }
+
+    #[inline]
+    pub fn project_onto(self, other: Self) -> Self {
+        let other_normalized = other.normalize();
+        other_normalized * self.dot(other_normalized)
+    }
+
+    #[inline]
+    pub fn reject_from(self, other: Self) -> Self {
+        self - self.project_onto(other)
+    }
+
+    #[inline]
+    pub fn lerp(self, other: Self, t: f32) -> Self {
+        let mut ret = [0.0; N];
+        for index in 0..N {
+            ret[index] = (1.0 - t) * self.e[index] + t * other.e[index];
+        }
+        Self::new(ret)
+    }
+
+    #[inline]
+    pub fn is_close(self, other: Self, eps: f32) -> bool {
+        (self - other).e.into_iter().all(|val| val.abs() < eps)
+    }
+
+    #[inline]
+    pub fn floor(self) -> Self {
+        Self::new(self.e.map(|val| val.floor()))
+    }
+
+    #[inline]
+    pub fn abs(self) -> Self {
+        Self::new(self.e.map(|val| val.abs()))
+    }
+
+    #[inline]
+    pub fn signum(self) -> Self {
+        Self::new(self.e.map(|val| val.signum()))
+    }
+}
+
+impl<const N: usize> Add for VecN<N> {
+    type Output = Self;
+
+    #[inline]
+    fn add(self, rhs: Self) -> Self {
+        let mut ret = [0.0; N];
+        for index in 0..N {
+            ret[index] = self.e[index] + rhs.e[index];
+        }
+        Self::new(ret)
+    }
+}
+
+impl<const N: usize> AddAssign for VecN<N> {
+    #[inline]
+    fn add_assign(&mut self, rhs: Self) {
+        *self = *self + rhs
+    }
+}
+
+impl<const N: usize> Add<f32> for VecN<N> {
+    type Output = Self;
+
+    #[inline]
+    fn add(self, rhs: f32) -> Self {
+        Self::new(self.e.map(|val| val + rhs))
+    }
+}
+
+impl<const N: usize> Sub for VecN<N> {
+    type Output = Self;
+
+    #[inline]
+    fn sub(self, rhs: Self) -> Self {
+        let mut ret = [0.0; N];
+        for index in 0..N {
+            ret[index] = self.e[index] - rhs.e[index];
+        }
+        Self::new(ret)
+    }
+}
+
+impl<const N: usize> SubAssign for VecN<N> {
+    #[inline]
+    fn sub_assign(&mut self, rhs: Self) {
+        *self = *self - rhs;
+    }
+}
+
+impl<const N: usize> Sub<f32> for VecN<N> {
+    type Output = Self;
+
+    #[inline]
+    fn sub(self, rhs: f32) -> Self {
+        Self::new(self.e.map(|val| val - rhs))
+    }
+}
+
+impl<const N: usize> Mul for VecN<N> {
+    type Output = Self;
+
+    #[inline]
+    fn mul(self, rhs: Self) -> Self {
+        let mut ret = [0.0; N];
+        for index in 0..N {
+            ret[index] = self.e[index] * rhs.e[index];
+        }
+        Self::new(ret)
+    }
+}
+
+impl<const N: usize> Mul<f32> for VecN<N> {
+    type Output = Self;
+
+    #[inline]
+    fn mul(self, rhs: f32) -> Self {
+        Self::new(self.e.map(|val| val * rhs))
+    }
+}
+
+impl<const N: usize> Mul<&f32> for VecN<N> {
+    type Output = Self;
+
+    #[inline]
+    fn mul(self, rhs: &f32) -> Self {
+        Self::new(self.e.map(|val| val * rhs))
+    }
+}
+
+impl<const N: usize> Div for VecN<N> {
+    type Output = Self;
+
+    #[inline]
+    fn div(self, rhs: Self) -> Self {
+        let mut ret = [0.0; N];
+        for index in 0..N {
+            ret[index] = self.e[index] / rhs.e[index];
+        }
+        Self::new(ret)
+    }
+}
+
+impl<const N: usize> Div<f32> for VecN<N> {
+    type Output = Self;
+
+    #[inline]
+    fn div(self, rhs: f32) -> Self {
+        Self::new(self.e.map(|val| val / rhs))
+    }
+}
+
+impl<const N: usize> Rem for VecN<N> {
+    type Output = Self;
+
+    #[inline]
+    fn rem(self, rhs: Self) -> Self {
+        let mut ret = [0.0; N];
+        for index in 0..N {
+            ret[index] = self.e[index] % rhs.e[index];
+        }
+        Self::new(ret)
+    }
+}
+
+impl<const N: usize> RemAssign for VecN<N> {
+    #[inline]
+    fn rem_assign(&mut self, rhs: Self) {
+        *self = *self % rhs
+    }
+}
+
+impl<const N: usize> Rem<f32> for VecN<N> {
+    type Output = Self;
+
+    #[inline]
+    fn rem(self, rhs: f32) -> Self {
+        Self::new(self.e.map(|val| val % rhs))
+    }
+}
+
+impl<const N: usize> Neg for VecN<N> {
+    type Output = Self;
+
+    #[inline]
+    fn neg(self) -> Self {
+        Self::new(self.e.map(|val| val * -1.0))
+    }
+}
