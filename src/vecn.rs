@@ -31,6 +31,12 @@ impl<const N: usize> VecN<N> {
     //pub fn wedge(self, other: Self) -> BivecN<(N over 3)> {
     //}
 
+    /// geometric product
+    //#[inline]
+    //pub fn geom(self, other: Self) -> (f32, BivecN<(N over 3)>) {
+    //    (self.dot(other), self.wedge(other))
+    //}
+
     #[inline]
     pub fn length(self) -> f32 {
         self.dot(self).sqrt()

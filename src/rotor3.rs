@@ -1,6 +1,8 @@
 use crate::bivec3::{bivec3, Bivec3};
 use crate::mat3::Mat3;
+use crate::mat4::Mat4;
 use crate::vec3::{vec3, Vec3};
+use crate::vec4::vec4;
 use std::ops::Mul;
 
 //https://www.av8n.com/physics/rotations.htm
@@ -65,6 +67,28 @@ impl Rotor3 {
 
         Mat3::from_cols(col_x, col_y, col_z)
     }
+
+    pub fn to_mat4(&self) -> Mat4 {
+        let ss = self.s.powi(2);
+        let aa = self.bv.yz.powi(2);
+        let bb = self.bv.zx.powi(2);
+        let cc = self.bv.xy.powi(2);
+
+        let sa = self.s * self.bv.yz;
+        let sb = self.s * self.bv.zx;
+        let sc = self.s * self.bv.xy;
+
+        let ab = self.bv.yz * self.bv.zx;
+        let bc = self.bv.zx * self.bv.xy;
+        let ca = self.bv.xy * self.bv.yz;
+
+        let col_x = vec4(ss + aa - bb - cc, 2.0 * (sc + ab), -2.0 * (sb - ca), 0.0);
+        let col_y = vec4(-2.0 * (sc - ab), ss - aa + bb - cc, 2.0 * (sa + bc), 0.0);
+        let col_z = vec4(2.0 * (sb + ca), -2.0 * (sa - bc), ss - aa - bb + cc, 0.0);
+        let col_t = vec4(0.0, 0.0, 0.0, 1.0);
+
+        Mat4::from_cols([col_x, col_y, col_z, col_t])
+    }
 }
 
 /// composition of rotors
@@ -73,19 +97,10 @@ impl Mul for Rotor3 {
 
     #[inline]
     fn mul(self, rhs: Self) -> Self {
+        let (s_bvprod, bv_bvprod) = self.bv.g(rhs.bv);
         Self {
-            s: self.s * rhs.s
-                - self.bv.yz * rhs.bv.yz
-                - self.bv.zx * rhs.bv.zx
-                - self.bv.xy * rhs.bv.xy,
-            bv: bivec3(
-                self.bv.yz * rhs.s + self.s * rhs.bv.yz - self.bv.zx * rhs.bv.xy
-                    + self.bv.xy * rhs.bv.zx,
-                self.bv.zx * rhs.s + self.s * rhs.bv.zx + self.bv.yz * rhs.bv.xy
-                    - self.bv.xy * rhs.bv.yz,
-                self.bv.xy * rhs.s + self.s * rhs.bv.xy - self.bv.yz * rhs.bv.zx
-                    + self.bv.zx * rhs.bv.yz,
-            ),
+            s: self.s * rhs.s + s_bvprod,
+            bv: self.bv * rhs.s + rhs.bv * self.s + bv_bvprod,
         }
     }
 }

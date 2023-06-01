@@ -33,6 +33,12 @@ impl Vec3 {
         )
     }
 
+    /// geometric product
+    #[inline]
+    pub fn g(self, other: Self) -> (f32, Bivec3) {
+        (self.dot(other), self.wedge(other))
+    }
+
     #[inline]
     pub fn length(self) -> f32 {
         self.dot(self).sqrt()
