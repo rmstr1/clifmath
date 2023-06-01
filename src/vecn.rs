@@ -26,17 +26,10 @@ impl<const N: usize> VecN<N> {
             .sum()
     }
 
-    #[inline]
-    pub fn wedge(self, other: Self) -> BivecN<N> {
-        let mut ret = [0.0; N];
-        for ((i, i1), i2) in (0..N.rotate_right(1))
-            .zip(0..N.rotate_right(1))
-            .zip(0..N.rotate_right(2))
-        {
-            ret[i] = self.e[i1] * other.e[i2] - other.e[i1] * self.e[i2];
-        }
-        BivecN::new(ret)
-    }
+    // TODO: wait for const generics addition
+    //#[inline]
+    //pub fn wedge(self, other: Self) -> BivecN<(N over 3)> {
+    //}
 
     #[inline]
     pub fn length(self) -> f32 {

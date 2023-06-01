@@ -22,13 +22,19 @@ impl Rotor3 {
         Self { s, bv }
     }
 
+    /// plane: unit bivector defining the rotation plane,
+    /// theta: angle of rotation, [0, TAU), right hand rule
+    #[inline]
+    pub fn from_plane_and_angle(plane: Bivec3, theta: f32) -> Self {
+        Self::new((theta / 2.0).cos(), plane * (theta / 2.0).sin())
+    }
+
     /// axis: unit vector along rotation axis,
     /// theta: angle of rotation, [0, TAU), right hand rule
     #[inline]
-    pub fn from_axis_and_theta(axis: Vec3, theta: f32) -> Self {
-        let s = (theta / 2.0).cos();
+    pub fn from_axis_and_angle(axis: Vec3, theta: f32) -> Self {
         let v = axis * (theta / 2.0).sin();
-        Self::new(s, bivec3(v.x, v.y, v.z))
+        Self::new((theta / 2.0).cos(), bivec3(v.x, v.y, v.z))
     }
 
     #[inline]
@@ -40,22 +46,22 @@ impl Rotor3 {
     }
 
     pub fn to_mat3(&self) -> Mat3 {
-        let s = self.s.powi(2);
-        let xx = self.bv.x.powi(2);
-        let yy = self.bv.y.powi(2);
-        let zz = self.bv.z.powi(2);
+        let ss = self.s.powi(2);
+        let aa = self.bv.yz.powi(2);
+        let bb = self.bv.zx.powi(2);
+        let cc = self.bv.xy.powi(2);
 
-        let sx = self.s * self.bv.x;
-        let sy = self.s * self.bv.y;
-        let sz = self.s * self.bv.z;
+        let sa = self.s * self.bv.yz;
+        let sb = self.s * self.bv.zx;
+        let sc = self.s * self.bv.xy;
 
-        let xy = self.bv.x * self.bv.y;
-        let yz = self.bv.y * self.bv.z;
-        let zx = self.bv.z * self.bv.x;
+        let ab = self.bv.yz * self.bv.zx;
+        let bc = self.bv.zx * self.bv.xy;
+        let ca = self.bv.xy * self.bv.yz;
 
-        let col_x = vec3(s + xx - yy - zz, 2.0 * (sz + xy), -2.0 * (sy - zx));
-        let col_y = vec3(-2.0 * (sz - xy), s - xx + yy - zz, 2.0 * (sx + yz));
-        let col_z = vec3(2.0 * (sy + zx), -2.0 * (sx - yz), s - xx - yy + zz);
+        let col_x = vec3(ss + aa - bb - cc, 2.0 * (sc + ab), -2.0 * (sb - ca));
+        let col_y = vec3(-2.0 * (sc - ab), ss - aa + bb - cc, 2.0 * (sa + bc));
+        let col_z = vec3(2.0 * (sb + ca), -2.0 * (sa - bc), ss - aa - bb + cc);
 
         Mat3::from_cols(col_x, col_y, col_z)
     }
@@ -68,11 +74,17 @@ impl Mul for Rotor3 {
     #[inline]
     fn mul(self, rhs: Self) -> Self {
         Self {
-            s: self.s * rhs.s - self.bv.x * rhs.bv.x - self.bv.y * rhs.bv.y - self.bv.z * rhs.bv.z,
+            s: self.s * rhs.s
+                - self.bv.yz * rhs.bv.yz
+                - self.bv.zx * rhs.bv.zx
+                - self.bv.xy * rhs.bv.xy,
             bv: bivec3(
-                self.bv.x * rhs.s + self.s * rhs.bv.x + self.bv.y * rhs.bv.z - self.bv.z * rhs.bv.y,
-                self.bv.y * rhs.s + self.s * rhs.bv.y - self.bv.x * rhs.bv.z + self.bv.z * rhs.bv.x,
-                self.bv.z * rhs.s + self.s * rhs.bv.z + self.bv.x * rhs.bv.y - self.bv.y * rhs.bv.x,
+                self.bv.yz * rhs.s + self.s * rhs.bv.yz - self.bv.zx * rhs.bv.xy
+                    + self.bv.xy * rhs.bv.zx,
+                self.bv.zx * rhs.s + self.s * rhs.bv.zx + self.bv.yz * rhs.bv.xy
+                    - self.bv.xy * rhs.bv.yz,
+                self.bv.xy * rhs.s + self.s * rhs.bv.xy - self.bv.yz * rhs.bv.zx
+                    + self.bv.zx * rhs.bv.yz,
             ),
         }
     }
