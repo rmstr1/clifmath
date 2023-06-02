@@ -33,7 +33,19 @@ impl Bivec3 {
         }
     }
 
-    // If the dimensions of the space are odd the sign does not change and th left and right complement are equal
+    /// https://rigidgeometricalgebra.org/wiki/index.php?title=Complements
+    ///
+    /// for basis elements::
+    ///
+    /// x ∧ right_complement(x) = 𝟙 | 𝟙 ... unit pseudoscalar, x ... basis elements (unit blade e1, e2e3, e1e2e3 ...)
+    /// left_complement(x) ∧ x = 𝟙
+    ///
+    /// x ∨ right_complement(x) = 1 | 1 ... unit scalar, x ... basis elements (unit blade e1, e2e3, e1e2e3 ...)
+    /// left_complement(x) ∨ x = 1
+    ///
+    ///
+    /// e.g. the complement in Cl3 of e1 os e2e3
+    /// If the dimensions of the space are odd the sign does not change and th left and right complement are equal
     #[inline]
     pub fn complement(self) -> Vec3 {
         Vec3 {
@@ -67,9 +79,9 @@ impl Bivec3 {
     ///
     /// A ⊗ (B ⊗ C) = (A ⊗ B) ⊗ C (associativity)  | A, B, C are elements of the algebra (i.w. Multivectors)
     /// A ⊗ (B + C) = A ⊗ B + A ⊗ C ; (A + B) ⊗ C = A ⊗ C + B ⊗ C (distributive)
-    /// aA ⊗ bB = ab (A ⊗ B)        
+    /// aA ⊗ bB = ab (A ⊗ B)                         | a, b ... Scalars
     /// 1A = A1 = A                                   |the scalar 1 is the unit of Cl
-    /// v ⊗ v = g(v, v) * 1;                         | v ... Vector; 1... unit scalar, g(v, v) is the symmetric bilinear form defining the algebra (e.g. inner product (but g must not be a inner product?), euclidean metric)
+    /// v ⊗ v = g(v, v) * 1;                         | v ... Vector; 1... unit Scalar, g(v, v) is the symmetric bilinear form defining the algebra (e.g. inner product (but g must not be a inner product?), euclidean metric)
     ///
     /// and the rules for the exterior product:
     /// e1 ∧ e2 = -(e2 ∧ e1) (alternating)        | => ei ∧ ei = 0

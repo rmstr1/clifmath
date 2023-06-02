@@ -1,4 +1,5 @@
 use super::bivec3::{bivec3, Bivec3};
+use super::rotor3::Rotor3;
 use std::ops::{Add, AddAssign, Div, Mul, Neg, Rem, RemAssign, Sub, SubAssign};
 
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
@@ -101,6 +102,14 @@ impl Vec3 {
         self * theta.cos()
             + axis.cross(self) * theta.sin()
             + axis * axis.dot(self) * (1.0 - theta.cos())
+    }
+
+    /// Rodrigues' rotation formula
+    /// axis: unit vector along rotation axiy
+    /// theta: rotation angle in rad [0.0, TAU), right hand rule
+    #[inline]
+    pub fn rotate_by(self, rotor: &Rotor3) -> Self {
+        rotor.rotate_vec3(self)
     }
 
     #[inline]

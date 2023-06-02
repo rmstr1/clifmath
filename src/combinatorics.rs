@@ -14,3 +14,7 @@ pub const fn binomial(n: u64, k: u64) -> u64 {
         _ => n * binomial(n - 1, k - 1) / k,
     }
 }
+
+// TODO: Cayley table from signature
+// https://en.wikipedia.org/wiki/Cayley_table
+// note: the Cayley table of a group is an example of a latin square.
