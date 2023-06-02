@@ -47,7 +47,6 @@ impl Rotor3 {
         }
     }
 
-    /// TODO: check correctness
     pub fn to_mat3(&self) -> Mat3 {
         let ss = self.s.powi(2);
         let aa = self.bv.yz.powi(2);
@@ -69,7 +68,6 @@ impl Rotor3 {
         Mat3::from_cols(col_x, col_y, col_z)
     }
 
-    /// TODO: check correctness
     pub fn to_mat4(&self) -> Mat4 {
         let ss = self.s.powi(2);
         let aa = self.bv.yz.powi(2);
@@ -93,7 +91,6 @@ impl Rotor3 {
     }
 
     /// Fast rotation without geometric product
-    /// TODO: check correctness
     /// TODO: use bv, v wedge or commutator product instead of complement + cross product?
     #[inline]
     pub fn rotate_vec3(&self, other: Vec3) -> Vec3 {
@@ -103,7 +100,7 @@ impl Rotor3 {
     }
 }
 
-/// composition of rotors
+/// composition of rotors by the geometric product
 impl Mul for Rotor3 {
     type Output = Self;
 
