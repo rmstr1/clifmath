@@ -28,12 +28,12 @@ impl<const N: usize> VecN<N> {
 
     // TODO: wait for const generics addition
     //#[inline]
-    //pub fn wedge(self, other: Self) -> BivecN<(N over 3)> {
+    //pub fn wedge(self, other: Self) -> BivecN<(N over 2)> {
     //}
 
     /// geometric product
     //#[inline]
-    //pub fn geom(self, other: Self) -> (f32, BivecN<(N over 3)>) {
+    //pub fn geom(self, other: Self) -> (f32, BivecN<(N over 2)>) {
     //    (self.dot(other), self.wedge(other))
     //}
 

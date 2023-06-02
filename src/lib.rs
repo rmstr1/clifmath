@@ -7,3 +7,5 @@ pub mod rotor3;
 pub mod vec3;
 pub mod vec4;
 pub mod vecn;
+
+// TODO: trivectors, pseudoscalars, antigeometric, antiwedge product, projective GA (Cl<3,0,1>) + dual quaternion skinning

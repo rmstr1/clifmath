@@ -1,3 +1,63 @@
 use super::matn::MatN;
+use super::vec3::Vec3;
+use super::vec4::vec4;
 
 pub type Mat4 = MatN<4>;
+
+impl Mat4 {
+    pub fn translation(vec: Vec3) -> Self {
+        Self::from_cols([
+            vec4(1.0, 0.0, 0.0, 0.0),
+            vec4(0.0, 1.0, 0.0, 0.0),
+            vec4(0.0, 0.0, 1.0, 0.0),
+            vec4(vec.x, vec.y, vec.z, 1.0),
+        ])
+    }
+
+    pub fn scale(vec: Vec3) -> Self {
+        Self::from_cols([
+            vec4(vec.x, 0.0, 0.0, 0.0),
+            vec4(0.0, vec.y, 0.0, 0.0),
+            vec4(0.0, 0.0, vec.z, 0.0),
+            vec4(0.0, 0.0, 0.0, 1.0),
+        ])
+    }
+
+    /// fov_y_rad: vertical field of view in radiants [0, TAU)
+    /// aspect: viewport aspect ratio (width / height)
+    /// n: distance to near clipping plane
+    /// f: distance to far clipping plane
+    pub fn perspective(fov_y_rad: f32, aspect: f32, n: f32, f: f32) -> Self {
+        let focal_length = 1.0 / (fov_y_rad / 2.0).tan();
+        Self::from_cols([
+            vec4(focal_length / aspect, 0.0, 0.0, 0.0),
+            vec4(0.0, focal_length, 0.0, 0.0),
+            vec4(0.0, 0.0, -(f + n) / (f - n), -1.0),
+            vec4(0.0, 0.0, -2.0 * f * n / (f - n), 0.0),
+        ])
+    }
+
+    /// r: distance to right clipping plane (= -distance to left clipping plane)
+    /// t: distance to top clipping plane (= -distance to bottom clipping plane)
+    /// n: distance to near clipping plane
+    /// f: distance to far clipping plane
+    pub fn orthographic(right: f32, top: f32, n: f32, f: f32) -> Self {
+        Self::from_cols([
+            vec4(1.0 / right, 0.0, 0.0, 0.0),
+            vec4(0.0, 1.0 / top, 0.0, 0.0),
+            vec4(0.0, 0.0, -2.0 / (f - n), 0.0),
+            vec4(0.0, 0.0, -(f + n) / (f - n), 1.0),
+        ])
+    }
+
+    #[inline]
+    pub fn to_array_col_major(&self) -> [f32; 4 * 4] {
+        let mut ret = [0.0; 4 * 4];
+        for col_index in 0..4 {
+            for row_index in 0..4 {
+                ret[col_index * 4 + row_index] = self.cols[col_index].e[row_index]
+            }
+        }
+        ret
+    }
+}

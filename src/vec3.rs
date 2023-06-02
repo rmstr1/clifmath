@@ -1,4 +1,6 @@
 use super::bivec3::{bivec3, Bivec3};
+use super::mat4::Mat4;
+use super::vec4::vec4;
 use std::ops::{Add, AddAssign, Div, Mul, Neg, Rem, RemAssign, Sub, SubAssign};
 
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
