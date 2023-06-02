@@ -1,3 +1,4 @@
+use super::vec3::Vec3;
 use std::ops::{Add, Mul, Neg};
 
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
@@ -19,14 +20,75 @@ impl Bivec3 {
     }
 
     #[inline]
-    pub fn g(self, other: Bivec3) -> (f32, Self) {
-        let s = -self.yz * other.yz - self.zx * other.zx - self.xy * other.xy;
-        let bv = Self {
+    pub fn dot(self, other: Bivec3) -> f32 {
+        -self.yz * other.yz - self.zx * other.zx - self.xy * other.xy
+    }
+
+    #[inline]
+    pub fn commutator(self, other: Bivec3) -> Self {
+        Self {
             yz: -self.zx * other.xy + self.xy * other.zx,
             zx: self.yz * other.xy - self.xy * other.yz,
             xy: -self.yz * other.zx + self.zx * other.yz,
-        };
-        (s, bv)
+        }
+    }
+
+    // If the dimensions of the space are odd the sign does not change and th left and right complement are equal
+    #[inline]
+    pub fn complement(self) -> Vec3 {
+        Vec3 {
+            x: self.yz,
+            y: self.zx,
+            z: self.xy,
+        }
+    }
+
+    // the wedge product for vectors in R3 is antisymmetric, therefore ei ^ ei = 0 and the wedge product of 4 unit vectors is always 0
+    //#[inline]
+    //pub fn wedge(self, other: Self) -> Bivec3 {
+    //    bivec3(0.0, 0.0, 0.0, 0.0)
+    //}
+
+    #[inline]
+    pub fn antiwedge(self, other: Self) -> Vec3 {
+        self.complement().wedge(other.complement()).complement()
+    }
+
+    /// Computation of the geometric product in the standard basis:
+    ///
+    /// The standard basis og the glifford algebra is given by the exterior products of the basis vectors of V, up to the dimension of V
+    ///
+    /// e.g. (1, e1, e2, e3, e2∧e3, e3∧e1, e1∧e2, e1∧e2∧e3)
+    ///
+    /// and we usually write e1e2e3 for e1∧e2∧e3
+    ///
+    /// the geometric product of a and b is the tensor product ot the basis vectors, tensor product: ( for a in A {for b in B {a ⊗ b}} )
+    /// simplified by the rules for the geometric product (i.e . Cliff is a quotient algebra T(V) | I_Q of the tensor algebra T(V)):
+    ///
+    /// A ⊗ (B ⊗ C) = (A ⊗ B) ⊗ C (associativity)  | A, B, C are elements of the algebra (i.w. Multivectors)
+    /// A ⊗ (B + C) = A ⊗ B + A ⊗ C ; (A + B) ⊗ C = A ⊗ C + B ⊗ C (distributive)
+    /// aA ⊗ bB = ab (A ⊗ B)        
+    /// 1A = A1 = A                                   |the scalar 1 is the unit of Cl
+    /// v ⊗ v = g(v, v) * 1;                         | v ... Vector; 1... unit scalar, g(v, v) is the symmetric bilinear form defining the algebra (e.g. inner product (but g must not be a inner product?), euclidean metric)
+    ///
+    /// and the rules for the exterior product:
+    /// e1 ∧ e2 = -(e2 ∧ e1) (alternating)        | => ei ∧ ei = 0
+    /// (a * e1 ∧ b * e2) = ab * (e1 ∧ e2)        | where a, b are scalars of the field
+    /// (incomplete)
+    ///
+    /// e.g.
+    ///    a * e2 ∧ e3 ⊗ b * e2 ∧ e1
+    /// = -a * e3 ∧ e2 ⊗ b * e2 ∧ e1
+    /// = -ab * e3 ∧ (e2 ⊗ e2) ∧ e1
+    /// = -ab * e3 ∧ (g(e2, e2) * 1) ∧ e1
+    /// = -ab * e3 ∧ (1 * 1) ∧ e3             | (only in a Cl where g(e2, e2) = 1, e.g. in Cl<3, 0, 0>; could also be -1 or 0 in other Cl algebras)
+    /// = -ab * e3 ∧ e1
+    /// = ab * e1 ∧ e3
+    ///
+    /// g(e2, e2) can be 1, -1 or 0 => Cl(3, 0, 1) is Cl with 3 whectors where it is one, 0 where it is -1 and one where it is 0
+    #[inline]
+    pub fn g(self, other: Bivec3) -> (f32, Self) {
+        (self.dot(other), self.commutator(other))
     }
 }
 

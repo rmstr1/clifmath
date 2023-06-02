@@ -1,6 +1,4 @@
 use super::bivec3::{bivec3, Bivec3};
-use super::mat4::Mat4;
-use super::vec4::vec4;
 use std::ops::{Add, AddAssign, Div, Mul, Neg, Rem, RemAssign, Sub, SubAssign};
 
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
@@ -34,6 +32,21 @@ impl Vec3 {
             self.x * other.y - other.x * self.y,
         )
     }
+
+    // If the dimensions of the space are odd the sign does not change and th left and right complement are equal
+    #[inline]
+    pub fn complement(self) -> Bivec3 {
+        Bivec3 {
+            yz: self.x,
+            zx: self.y,
+            xy: self.z,
+        }
+    }
+
+    //#[inline]
+    //pub fn antiwedge(self, other: Self) -> Vec3 {
+    //    vec3(0.0, 0.0, 0.0, 0.0)
+    //}
 
     /// geometric product
     #[inline]
