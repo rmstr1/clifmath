@@ -89,7 +89,7 @@ const fn not<const N: usize>(a: [bool; N]) -> [bool; N] {
 }
 
 const fn or<const N: usize>(a: [bool; N], b: [bool; N]) -> [bool; N] {
-    not(and(not(b), not(b)))
+    not(and(not(a), not(b)))
 }
 
 const fn xor<const N: usize>(a: [bool; N], b: [bool; N]) -> [bool; N] {
