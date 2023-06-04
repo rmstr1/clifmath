@@ -1,3 +1,5 @@
+// #![feature(generic_const_exprs)]
+
 pub mod bivec3;
 pub mod bivecn;
 pub mod combinatorics;

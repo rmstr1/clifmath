@@ -18,3 +18,153 @@ pub const fn binomial(n: u64, k: u64) -> u64 {
 // TODO: Cayley table from signature
 // https://en.wikipedia.org/wiki/Cayley_table
 // note: the Cayley table of a group is an example of a latin square.
+
+/// compute sign and new basis for the geometric product between unit blades a and g
+/// where the blades are encoded by one-hot encoding of the basis vectors e1..eN
+/// returns Some<(sign, blade)> if product blade grade <= N and the product is nonzero, None otherwise
+pub const fn compute_unit_blade_geometric_product<const N: usize>(
+    a: [bool; N],
+    b: [bool; N],
+    signature: &[i8; N],
+) -> Option<(i8, [bool; N])> {
+    if count_entries(a) + count_entries(b) > N {
+        return None;
+    }
+
+    let duplicate_basis_elements = and(a, b);
+
+    let signature_sign = prod_masked(signature, duplicate_basis_elements);
+    if signature_sign == 0 {
+        return None;
+    }
+
+    // count the permutations for a and b that are necessary to align the same basis vectors for the geometric product
+    let a_cumsum_from_right = cumsum_from_right(sub(a, b));
+    let b_cumsum_from_left = cumsum_from_left(sub(b, a));
+
+    let a_permutations_count = sum_masked(&a_cumsum_from_right, duplicate_basis_elements);
+    let b_permutations_count = sum_masked(&b_cumsum_from_left, duplicate_basis_elements);
+
+    let permutations_sign = (-1_i8).pow(a_permutations_count + b_permutations_count); // even permutations: +1, odd permutations: -1
+
+    // count permutations to get new blade basis vector into canonical form
+    let new_blade_permutations_count = sum_masked(&a_cumsum_from_right, sub(b, a));
+    let new_blade_permutations_sign = (-1_i8).pow(new_blade_permutations_count);
+
+    let sign = signature_sign * permutations_sign * new_blade_permutations_sign;
+
+    let new_blade = xor(a, b); // non-duplicate basis elements
+
+    Some((sign, new_blade))
+}
+
+const fn count_entries<const N: usize>(a: [bool; N]) -> usize {
+    let mut index = 0;
+    let mut count = 0;
+    while index < N {
+        count += a[index] as usize;
+        index += 1;
+    }
+    count
+}
+
+const fn and<const N: usize>(a: [bool; N], b: [bool; N]) -> [bool; N] {
+    let mut ret = [false; N];
+    let mut index = 0;
+    while index < N {
+        ret[index] = a[index] && b[index];
+        index += 1;
+    }
+    ret
+}
+
+const fn not<const N: usize>(a: [bool; N]) -> [bool; N] {
+    let mut ret = [false; N];
+    let mut index = 0;
+    while index < N {
+        ret[index] = !a[index];
+        index += 1;
+    }
+    ret
+}
+
+const fn or<const N: usize>(a: [bool; N], b: [bool; N]) -> [bool; N] {
+    not(and(not(b), not(b)))
+}
+
+const fn xor<const N: usize>(a: [bool; N], b: [bool; N]) -> [bool; N] {
+    and(or(a, b), not(and(a, b)))
+}
+
+const fn sub<const N: usize>(a: [bool; N], b: [bool; N]) -> [bool; N] {
+    and(a, not(b))
+}
+
+const fn cumsum_from_left<const N: usize>(a: [bool; N]) -> [u32; N] {
+    let mut ret = [0; N];
+    let mut index = 0;
+    let mut cumsum = 0;
+    while index < N {
+        cumsum += a[index] as u32;
+        ret[index] = cumsum;
+        index += 1;
+    }
+    ret
+}
+
+const fn cumsum_from_right<const N: usize>(a: [bool; N]) -> [u32; N] {
+    let mut ret = [0; N];
+    let mut index = 0;
+    let mut cumsum = 0;
+    while index < N {
+        cumsum += a[(N - 1) - index] as u32;
+        ret[(N - 1) - index] = cumsum;
+        index += 1;
+    }
+    ret
+}
+
+const fn sum_masked<const N: usize>(a: &[u32; N], mask: [bool; N]) -> u32 {
+    let mut sum = 0;
+    let mut index = 0;
+    while index < N {
+        if mask[index] {
+            sum += a[index];
+        }
+        index += 1;
+    }
+    sum
+}
+
+const fn prod_masked<const N: usize>(a: &[i8; N], mask: [bool; N]) -> i8 {
+    let mut prod = 1;
+    let mut index = 0;
+    while index < N {
+        if mask[index] {
+            prod *= a[index];
+        }
+        index += 1;
+    }
+    prod
+}
+
+/*pub const fn compute_clifford_algebra_cayley_table_from_signature<const N: usize>(
+    signature: &[i8; N],
+) -> [[(i8, u16); N]; N] {
+    let mut table = [[(0, 0); N]; N];
+    let mut index_a = 0;
+    let mut index_b = 0;
+
+    let a = [0_u16; N * N]; // needs feature(generic_const_exprs)
+    let b = [0_u16; N * N]; // needs feature(generic_const_exprs)
+
+    while index_a < N {
+        while index_b < N {
+            // TODO
+            index_b += 1;
+        }
+        index_a += 1
+    }
+
+    table
+}*/
