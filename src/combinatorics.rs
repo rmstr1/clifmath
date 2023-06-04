@@ -19,9 +19,12 @@ pub const fn binomial(n: u64, k: u64) -> u64 {
 // https://en.wikipedia.org/wiki/Cayley_table
 // note: the Cayley table of a group is an example of a latin square.
 
-/// compute sign and new basis for the geometric product between unit blades a and g
+/// Computes the sign and new blade for the geometric product between unit blades a and b,
 /// where the blades are encoded by one-hot encoding of the basis vectors e1..eN
-/// returns Some<(sign, blade)> if product blade grade <= N and the product is nonzero, None otherwise
+///
+/// returns Some<(sign, new blade)> if the new blade has grade <= N and the sign is nonzero, None otherwise.
+///
+/// TODO: Use more oerformant variant of this without the checks?
 pub const fn compute_unit_blade_geometric_product<const N: usize>(
     a: [bool; N],
     b: [bool; N],
@@ -32,6 +35,8 @@ pub const fn compute_unit_blade_geometric_product<const N: usize>(
     }
 
     let duplicate_basis_elements = and(a, b);
+    let a_sub_b = sub(a, b); // non-dublicate basis vectors in a;
+    let b_sub_a = sub(b, a); // non-dublicate basis vectors in b;
 
     let signature_sign = prod_masked(signature, duplicate_basis_elements);
     if signature_sign == 0 {
@@ -39,21 +44,18 @@ pub const fn compute_unit_blade_geometric_product<const N: usize>(
     }
 
     // count the permutations for a and b that are necessary to align the same basis vectors for the geometric product
-    let a_cumsum_from_right = cumsum_from_right(sub(a, b));
-    let b_cumsum_from_left = cumsum_from_left(sub(b, a));
-
-    let a_permutations_count = sum_masked(&a_cumsum_from_right, duplicate_basis_elements);
-    let b_permutations_count = sum_masked(&b_cumsum_from_left, duplicate_basis_elements);
+    let a_permutations_count = sum_masked(&cumsum_from_left(a_sub_b), duplicate_basis_elements);
+    let b_permutations_count = sum_masked(&cumsum_from_right(b_sub_a), duplicate_basis_elements);
 
     let permutations_sign = (-1_i8).pow(a_permutations_count + b_permutations_count); // even permutations: +1, odd permutations: -1
 
     // count permutations to get new blade basis vector into canonical form
-    let new_blade_permutations_count = sum_masked(&a_cumsum_from_right, sub(b, a));
+    let new_blade_permutations_count = sum_masked(&cumsum_from_right(a_sub_b), b_sub_a);
     let new_blade_permutations_sign = (-1_i8).pow(new_blade_permutations_count);
 
     let sign = signature_sign * permutations_sign * new_blade_permutations_sign;
 
-    let new_blade = xor(a, b); // non-duplicate basis elements
+    let new_blade = and(a_sub_b, b_sub_a); // non-duplicate basis vectors
 
     Some((sign, new_blade))
 }
