@@ -19,6 +19,43 @@ pub const fn binomial(n: u64, k: u64) -> u64 {
 // https://en.wikipedia.org/wiki/Cayley_table
 // note: the Cayley table of a group is an example of a latin square.
 
+/// returns array of one-hot encoding of x in Bijective numeration order base (of length) K
+///
+/// e.g. for base [A, B, C], the number BC (in Bijective numeration) would be encoded as [false, true, true]
+///
+/// TODO: check correctness
+const fn bijective_numeration<const K: usize>(x: usize) -> [bool; K] {
+    let mut ret = [false; K];
+
+    if x == 0 {
+        return ret;
+    }
+
+    let mut index = x;
+    while index > 0 {
+        let r = index % K;
+        ret[r] = true;
+        index = (index - 1) / K;
+    }
+
+    ret
+}
+
+/// returns array of one-hot encoded combinations of N elements in shortlex order
+/// used for generating list of basis vector (ordered) combinations
+/// e.g. [false, true, true] is e2e3,  [false, false, false] is 1, ...
+///
+/// TODO: check correctness
+const fn shortlex_ordered<const N: usize, const N_SQUARED: usize>() -> [[bool; N]; N_SQUARED] {
+    let mut ret = [[false; N]; N_SQUARED];
+    let mut index = 0;
+    while index < N_SQUARED {
+        ret[index] = bijective_numeration::<N>(index);
+        index += 1;
+    }
+    ret
+}
+
 /// Computes the sign and new blade for the geometric product between unit blades a and b,
 /// where the blades are encoded by one-hot encoding of the basis vectors e1..eN
 ///
