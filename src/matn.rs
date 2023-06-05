@@ -3,7 +3,7 @@ use std::ops::Mul;
 use crate::vecn::VecN;
 
 /// column-major N x N matrix based on VecN
-#[derive(Copy, Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct MatN<const N: usize> {
     pub cols: [VecN<N>; N],
 }
