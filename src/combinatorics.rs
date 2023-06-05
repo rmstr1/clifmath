@@ -88,21 +88,7 @@ pub const fn generate_combinations<const N: usize, const N_OVER_K: usize>(
     ret
 }
 
-/// returns array of one-hot encoded combinations of N elements in ascending number and (TODO: same-count order)
-/// used for generating list of basis vector (ordered) combinations
-/// e.g. [false, true, true] is e2e3,  [false, false, false] is 1, ...
-///
-/// TODO: check correctness
-//const fn combinations<const N: usize, const N_OVER_K: usize>(k: usize) -> [[bool; N]; N_OVER_K] {
-//    for i in range(N_OVER_K
-//    ret
-//}
-
-/// returns array of one-hot encoded combinations of N elements in ascending number and (TODO: same-count order)
-/// used for generating list of basis vector (ordered) combinations
-/// e.g. [false, true, true] is e2e3,  [false, false, false] is 1, ...
-///
-/// TODO: check correctness
+/// returns array of one-hot encoded combinations of N elements in ascending length, and in "cool-lex" order for combinations of the same length;
 const fn generate_subsets<const N: usize, const TWO_POW_N: usize>() -> [[bool; N]; TWO_POW_N] {
     let mut ret = [[false; N]; TWO_POW_N];
 
@@ -178,7 +164,7 @@ const fn generate_subsets<const N: usize, const TWO_POW_N: usize>() -> [[bool; N
 ///
 /// returns Some<(sign, new blade)> if the new blade has grade <= N and the sign is nonzero, None otherwise.
 ///
-/// TODO: Use more oerformant variant of this without the checks?
+/// TODO: Use more performant variant of this without the checks?
 pub const fn compute_unit_blade_geometric_product<const N: usize>(
     a: [bool; N],
     b: [bool; N],
