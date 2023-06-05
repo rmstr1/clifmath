@@ -11,6 +11,21 @@ pub const fn vec3(x: f32, y: f32, z: f32) -> Vec3 {
 
 impl Vec3 {
     #[inline]
+    pub fn x(&self) -> f32 {
+        self.e[0]
+    }
+
+    #[inline]
+    pub fn y(&self) -> f32 {
+        self.e[1]
+    }
+
+    #[inline]
+    pub fn z(&self) -> f32 {
+        self.e[2]
+    }
+
+    #[inline]
     pub fn wedge(self, other: Self) -> Bivec3 {
         bivec3(
             self.e[1] * other.e[2] - other.e[1] * self.e[2],
