@@ -8,7 +8,7 @@ pub const fn factorial(n: u64) -> u64 {
 
 pub const fn binomial(n: u64, k: u64) -> u64 {
     match (n, k) {
-        (n, k) if n > k => panic!(),
+        (n, k) if n < k => panic!(),
         (_, k) if k == 0 => 1,
         (n, k) if k > (n / 2) => binomial(n, n - k),
         _ => n * binomial(n - 1, k - 1) / k,
@@ -19,38 +19,114 @@ pub const fn binomial(n: u64, k: u64) -> u64 {
 // https://en.wikipedia.org/wiki/Cayley_table
 // note: the Cayley table of a group is an example of a latin square.
 
-/// returns array of one-hot encoding of x in Bijective numeration order base (of length) K
-///
-/// e.g. for base [A, B, C], the number BC (in Bijective numeration) would be encoded as [false, true, true]
-///
-/// TODO: check correctness
-const fn bijective_numeration<const K: usize>(x: usize) -> [bool; K] {
-    let mut ret = [false; K];
-
-    if x == 0 {
-        return ret;
+/// Display blade given in one-hot encoding as string
+fn display_blade<const K: usize>(blade: &[bool; K]) -> String {
+    let d: String = blade
+        .iter()
+        .enumerate()
+        .filter_map(|(index, present)| {
+            if *present {
+                Some(format!("e{}", index))
+            } else {
+                None
+            }
+        })
+        .collect();
+    if d.len() == 0 {
+        "1".to_owned()
+    } else {
+        d
     }
-
-    let mut index = x;
-    while index > 0 {
-        let r = index % K;
-        ret[r] = true;
-        index = (index - 1) / K;
-    }
-
-    ret
 }
 
-/// returns array of one-hot encoded combinations of N elements in shortlex order
+pub struct CombinationGenerator<const N: usize> {
+    pub state: [bool; N],
+    k: usize,
+    x: usize,
+    y: usize,
+}
+
+impl<const N: usize> CombinationGenerator<N> {
+    pub const fn first(k: usize) -> Self {
+        let mut initial_combination = [false; N];
+
+        let mut index = 0;
+        while index < k {
+            initial_combination[index] = true;
+            index += 1;
+        }
+
+        Self {
+            k,
+            state: initial_combination,
+            x: 0,
+            y: 0,
+        }
+    }
+
+    // TODO: &mut cant be in const context
+    pub fn next(&mut self) -> [bool; N] {
+        let current_state = self.copy_state();
+        if self.x == 0 {
+            self.x = 1;
+            self.state[self.k] = true;
+            self.state[0] = false;
+            return current_state;
+        } else {
+            if self.x >= N - 1 {
+                return current_state;
+                // TODO: mark end of iteration
+            } else {
+                self.state[self.x] = false;
+                self.x += 1;
+                self.state[self.y] = true;
+                self.y += 1;
+
+                if !self.state[self.x] {
+                    self.state[self.x] = true;
+                    self.state[0] = false;
+                    if self.y > 1 {
+                        self.x = 1;
+                    }
+                    self.y = 0;
+                }
+
+                return current_state;
+            }
+        }
+    }
+
+    pub const fn copy_state(&self) -> [bool; N] {
+        let mut ret = [false; N];
+        let mut index = 0;
+        while index < N {
+            ret[index] = self.state[index];
+            index += 1;
+        }
+        ret
+    }
+}
+
+/// returns array of one-hot encoded combinations of N elements in ascending number and (TODO: same-count order)
 /// used for generating list of basis vector (ordered) combinations
 /// e.g. [false, true, true] is e2e3,  [false, false, false] is 1, ...
 ///
 /// TODO: check correctness
-const fn shortlex_ordered<const N: usize, const N_SQUARED: usize>() -> [[bool; N]; N_SQUARED] {
+//const fn combinations<const N: usize, const N_OVER_K: usize>(k: usize) -> [[bool; N]; N_OVER_K] {
+//    for i in range(N_OVER_K
+//    ret
+//}
+
+/// returns array of one-hot encoded combinations of N elements in ascending number and (TODO: same-count order)
+/// used for generating list of basis vector (ordered) combinations
+/// e.g. [false, true, true] is e2e3,  [false, false, false] is 1, ...
+///
+/// TODO: check correctness
+const fn subsets<const N: usize, const N_SQUARED: usize>() -> [[bool; N]; N_SQUARED] {
     let mut ret = [[false; N]; N_SQUARED];
     let mut index = 0;
     while index < N_SQUARED {
-        ret[index] = bijective_numeration::<N>(index);
+        //TODO::
         index += 1;
     }
     ret
@@ -207,3 +283,22 @@ const fn prod_masked<const N: usize>(a: &[i8; N], mask: [bool; N]) -> i8 {
 
     table
 }*/
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_combinations() {
+        const N: usize = 5;
+        const K: usize = 3;
+        let mut combination_generator = CombinationGenerator::<N>::first(K);
+
+        let index = 0;
+        for _ in 0..binomial(N as u64, K as u64) as usize {
+            let combinantion = combination_generator.next();
+            println!("{}", display_blade(&combinantion));
+        }
+        assert_eq!(true, true);
+    }
+}
