@@ -1,4 +1,6 @@
-use std::ops::{Add, AddAssign, Div, Mul, Neg, Rem, RemAssign, Sub, SubAssign};
+use std::ops::{
+    Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Rem, RemAssign, Sub, SubAssign,
+};
 
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct VecN<const N: usize> {
@@ -167,12 +169,26 @@ impl<const N: usize> Mul for VecN<N> {
     }
 }
 
+impl<const N: usize> MulAssign for VecN<N> {
+    #[inline]
+    fn mul_assign(&mut self, rhs: Self) {
+        *self = *self * rhs;
+    }
+}
+
 impl<const N: usize> Mul<f32> for VecN<N> {
     type Output = Self;
 
     #[inline]
     fn mul(self, rhs: f32) -> Self {
         Self::new(self.e.map(|val| val * rhs))
+    }
+}
+
+impl<const N: usize> MulAssign<f32> for VecN<N> {
+    #[inline]
+    fn mul_assign(&mut self, rhs: f32) {
+        *self = *self * rhs;
     }
 }
 
@@ -198,12 +214,26 @@ impl<const N: usize> Div for VecN<N> {
     }
 }
 
+impl<const N: usize> DivAssign for VecN<N> {
+    #[inline]
+    fn div_assign(&mut self, rhs: Self) {
+        *self = *self / rhs
+    }
+}
+
 impl<const N: usize> Div<f32> for VecN<N> {
     type Output = Self;
 
     #[inline]
     fn div(self, rhs: f32) -> Self {
         Self::new(self.e.map(|val| val / rhs))
+    }
+}
+
+impl<const N: usize> DivAssign<f32> for VecN<N> {
+    #[inline]
+    fn div_assign(&mut self, rhs: f32) {
+        *self = *self / rhs
     }
 }
 
@@ -233,6 +263,13 @@ impl<const N: usize> Rem<f32> for VecN<N> {
     #[inline]
     fn rem(self, rhs: f32) -> Self {
         Self::new(self.e.map(|val| val % rhs))
+    }
+}
+
+impl<const N: usize> RemAssign<f32> for VecN<N> {
+    #[inline]
+    fn rem_assign(&mut self, rhs: f32) {
+        *self = *self % rhs
     }
 }
 
