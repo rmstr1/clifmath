@@ -170,10 +170,6 @@ pub const fn compute_unit_blade_geometric_product<const N: usize>(
     b: &[bool; N],
     signature: &[i8; N],
 ) -> Option<(i8, [bool; N])> {
-    if count_entries(a) + count_entries(b) > N {
-        return None;
-    }
-
     let duplicate_basis_elements = and(a, b);
     let a_sub_b = sub(a, b); // non-dublicate basis vectors in a;
     let b_sub_a = sub(b, a); // non-dublicate basis vectors in b;
@@ -195,19 +191,9 @@ pub const fn compute_unit_blade_geometric_product<const N: usize>(
 
     let sign = signature_sign * permutations_sign * new_blade_permutations_sign;
 
-    let new_blade = and(&a_sub_b, &b_sub_a); // non-duplicate basis vectors
+    let new_blade = or(&a_sub_b, &b_sub_a); // non-duplicate basis vectors
 
     Some((sign, new_blade))
-}
-
-const fn count_entries<const N: usize>(a: &[bool; N]) -> usize {
-    let mut index = 0;
-    let mut count = 0;
-    while index < N {
-        count += a[index] as usize;
-        index += 1;
-    }
-    count
 }
 
 const fn and<const N: usize>(a: &[bool; N], b: &[bool; N]) -> [bool; N] {
@@ -289,13 +275,13 @@ const fn prod_masked<const N: usize>(a: &[i8; N], mask: [bool; N]) -> i8 {
 pub const fn compute_clifford_algebra_cayley_table<const N: usize, const TWO_POW_N: usize>(
     signature: &[i8; N],
 ) -> [[Option<(i8, [bool; N])>; TWO_POW_N]; TWO_POW_N] {
-    let mut table = [[None; TWO_POW_N]; TWO_POW_N];
-    let mut index_a = 0;
-    let mut index_b = 0;
+    let mut table = [[Some((0, [true; N])); TWO_POW_N]; TWO_POW_N];
 
     let combinations = generate_subsets::<N, TWO_POW_N>();
 
+    let mut index_a = 0;
     while index_a < TWO_POW_N {
+        let mut index_b = 0;
         while index_b < TWO_POW_N {
             table[index_a][index_b] = compute_unit_blade_geometric_product(
                 &combinations[index_a],
@@ -305,7 +291,7 @@ pub const fn compute_clifford_algebra_cayley_table<const N: usize, const TWO_POW
 
             index_b += 1;
         }
-        index_a += 1
+        index_a += 1;
     }
 
     table
@@ -329,15 +315,44 @@ mod tests {
     //    assert_eq!(true, true);
     //}
 
-    #[test]
-    fn test_subsets() {
-        println!("test generate_subsets:");
-        const N: usize = 4;
+    //#[test]
+    //fn test_subsets() {
+    //    println!("test generate_subsets:");
+    //    const N: usize = 4;
+    //
+    //    let combinations = generate_subsets::<N, { 2_usize.pow(N as u32) }>();
+    //    for combination in combinations {
+    //        //println!("{}", display_blade(&combination));
+    //        print!("{: >10} ", display_blade(&combination));
+    //    }
+    //
+    //    println!("");
+    //    assert_eq!(true, true);
+    //}
 
-        let combinations = generate_subsets::<N, { 2_usize.pow(N as u32) }>();
-        for combination in combinations {
-            //println!("{}", display_blade(&combination));
-            print!("{: >10} ", display_blade(&combination));
+    #[test]
+    fn test_cayley_table() {
+        println!("test cayley table:");
+        const N: usize = 4;
+        let signature = [1, 1, 1, 0]; //[1; N]
+
+        let table =
+            compute_clifford_algebra_cayley_table::<N, { 2_usize.pow(N as u32) }>(&signature);
+
+        for row in table {
+            for entry in row {
+                let display = if let Some((sign, blade)) = entry {
+                    if sign > 0 {
+                        " ".to_string() + &display_blade(&blade)
+                    } else {
+                        "-".to_string() + &display_blade(&blade)
+                    }
+                } else {
+                    "0".to_string()
+                };
+                print!("{: >11} ", display);
+            }
+            println!("");
         }
 
         println!("");
