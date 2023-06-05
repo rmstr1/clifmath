@@ -166,8 +166,8 @@ const fn generate_subsets<const N: usize, const TWO_POW_N: usize>() -> [[bool; N
 ///
 /// TODO: Use more performant variant of this without the checks?
 pub const fn compute_unit_blade_geometric_product<const N: usize>(
-    a: [bool; N],
-    b: [bool; N],
+    a: &[bool; N],
+    b: &[bool; N],
     signature: &[i8; N],
 ) -> Option<(i8, [bool; N])> {
     if count_entries(a) + count_entries(b) > N {
@@ -195,12 +195,12 @@ pub const fn compute_unit_blade_geometric_product<const N: usize>(
 
     let sign = signature_sign * permutations_sign * new_blade_permutations_sign;
 
-    let new_blade = and(a_sub_b, b_sub_a); // non-duplicate basis vectors
+    let new_blade = and(&a_sub_b, &b_sub_a); // non-duplicate basis vectors
 
     Some((sign, new_blade))
 }
 
-const fn count_entries<const N: usize>(a: [bool; N]) -> usize {
+const fn count_entries<const N: usize>(a: &[bool; N]) -> usize {
     let mut index = 0;
     let mut count = 0;
     while index < N {
@@ -210,7 +210,7 @@ const fn count_entries<const N: usize>(a: [bool; N]) -> usize {
     count
 }
 
-const fn and<const N: usize>(a: [bool; N], b: [bool; N]) -> [bool; N] {
+const fn and<const N: usize>(a: &[bool; N], b: &[bool; N]) -> [bool; N] {
     let mut ret = [false; N];
     let mut index = 0;
     while index < N {
@@ -230,16 +230,12 @@ const fn not<const N: usize>(a: &[bool; N]) -> [bool; N] {
     ret
 }
 
-const fn or<const N: usize>(a: [bool; N], b: [bool; N]) -> [bool; N] {
-    not(&and(not(&a), not(&b)))
+const fn or<const N: usize>(a: &[bool; N], b: &[bool; N]) -> [bool; N] {
+    not(&and(&not(a), &not(b)))
 }
 
-const fn xor<const N: usize>(a: [bool; N], b: [bool; N]) -> [bool; N] {
-    and(or(a, b), not(&and(a, b)))
-}
-
-const fn sub<const N: usize>(a: [bool; N], b: [bool; N]) -> [bool; N] {
-    and(a, not(&b))
+const fn sub<const N: usize>(a: &[bool; N], b: &[bool; N]) -> [bool; N] {
+    and(a, &not(b))
 }
 
 const fn cumsum_from_left<const N: usize>(a: [bool; N]) -> [u32; N] {
@@ -290,26 +286,30 @@ const fn prod_masked<const N: usize>(a: &[i8; N], mask: [bool; N]) -> i8 {
     prod
 }
 
-/*pub const fn compute_clifford_algebra_cayley_table_from_signature<const N: usize>(
+pub const fn compute_clifford_algebra_cayley_table<const N: usize, const TWO_POW_N: usize>(
     signature: &[i8; N],
-) -> [[(i8, u16); N]; N] {
-    let mut table = [[(0, 0); N]; N];
+) -> [[Option<(i8, [bool; N])>; TWO_POW_N]; TWO_POW_N] {
+    let mut table = [[None; TWO_POW_N]; TWO_POW_N];
     let mut index_a = 0;
     let mut index_b = 0;
 
-    let a = [0_u16; N * N]; // needs feature(generic_const_exprs)
-    let b = [0_u16; N * N]; // needs feature(generic_const_exprs)
+    let combinations = generate_subsets::<N, TWO_POW_N>();
 
-    while index_a < N {
-        while index_b < N {
-            // TODO
+    while index_a < TWO_POW_N {
+        while index_b < TWO_POW_N {
+            table[index_a][index_b] = compute_unit_blade_geometric_product(
+                &combinations[index_a],
+                &combinations[index_b],
+                signature,
+            );
+
             index_b += 1;
         }
         index_a += 1
     }
 
     table
-}*/
+}
 
 #[cfg(test)]
 mod tests {
@@ -332,13 +332,15 @@ mod tests {
     #[test]
     fn test_subsets() {
         println!("test generate_subsets:");
-        const N: usize = 5;
+        const N: usize = 4;
 
         let combinations = generate_subsets::<N, { 2_usize.pow(N as u32) }>();
         for combination in combinations {
-            println!("{}", display_blade(&combination));
+            //println!("{}", display_blade(&combination));
+            print!("{: >10} ", display_blade(&combination));
         }
 
+        println!("");
         assert_eq!(true, true);
     }
 }
