@@ -39,6 +39,9 @@ fn display_blade<const K: usize>(blade: &[bool; K]) -> String {
     }
 }
 
+/// generate list of all combinations N oder k, in "cool-lex" order
+/// Ruskey, F., Williams, A. (2005). Generating Combinations by Prefix Shifts. In: Wang, L. (eds) Computing and Combinatorics. COCOON 2005. Lecture Notes in Computer Science, vol 3595. Springer, Berlin, Heidelberg. https://doi.org/10.1007/11533719_58
+/// TODO: remove N_OVER_K generic parameter when feature generic_const_exprs is stabilized
 pub const fn generate_combinations<const N: usize, const N_OVER_K: usize>(
     k: usize,
 ) -> [[bool; N]; N_OVER_K] {
@@ -100,14 +103,73 @@ pub const fn generate_combinations<const N: usize, const N_OVER_K: usize>(
 /// e.g. [false, true, true] is e2e3,  [false, false, false] is 1, ...
 ///
 /// TODO: check correctness
-const fn subsets<const N: usize, const N_SQUARED: usize>() -> [[bool; N]; N_SQUARED] {
-    let mut ret = [[false; N]; N_SQUARED];
+const fn generate_subsets<const N: usize, const TWO_POW_N: usize>() -> [[bool; N]; TWO_POW_N] {
+    let mut ret = [[false; N]; TWO_POW_N];
+
     let mut index = 0;
     let mut grade = 0;
-    while index < N_SQUARED {
-        //TODO::
-        index += 1;
+
+    while grade <= N {
+        let n_combinations_in_grade = binomial(N as u64, grade as u64) as usize;
+        if grade <= N / 2 {
+            let mut state = [false; N];
+            let mut x = 0;
+            let mut y = 0;
+
+            // init first vector of grade
+            let mut j = 0;
+            while j < grade {
+                state[j] = true;
+                j += 1;
+            }
+
+            let mut subindex = 0;
+            while subindex < n_combinations_in_grade {
+                ret[index] = state;
+
+                if x == 0 {
+                    x = 1;
+                    state[grade] = true;
+                    state[0] = false;
+                } else {
+                    if x >= N - 1 {
+                        // TODO: mark end of iteration
+                    } else {
+                        state[x] = false;
+                        x += 1;
+                        state[y] = true;
+                        y += 1;
+
+                        if !state[x] {
+                            state[x] = true;
+                            state[0] = false;
+                            if y > 1 {
+                                x = 1;
+                            }
+                            y = 0;
+                        }
+                    }
+                }
+                subindex += 1;
+                index += 1;
+            }
+        } else {
+            // for second half of the grades, invert the elements at inverse index;
+            // then we naturally get the index of the anti-blade as TWO_POW_N - 1 - index
+            // TODO: or revert order per-blade?
+            // TODO: middle-grade anti-blade for even N?
+            let mut subindex = 0;
+            while subindex < n_combinations_in_grade {
+                ret[index] = not(&ret[TWO_POW_N - 1 - index]);
+
+                subindex += 1;
+                index += 1;
+            }
+        }
+
+        grade += 1;
     }
+
     ret
 }
 
@@ -172,7 +234,7 @@ const fn and<const N: usize>(a: [bool; N], b: [bool; N]) -> [bool; N] {
     ret
 }
 
-const fn not<const N: usize>(a: [bool; N]) -> [bool; N] {
+const fn not<const N: usize>(a: &[bool; N]) -> [bool; N] {
     let mut ret = [false; N];
     let mut index = 0;
     while index < N {
@@ -183,15 +245,15 @@ const fn not<const N: usize>(a: [bool; N]) -> [bool; N] {
 }
 
 const fn or<const N: usize>(a: [bool; N], b: [bool; N]) -> [bool; N] {
-    not(and(not(a), not(b)))
+    not(&and(not(&a), not(&b)))
 }
 
 const fn xor<const N: usize>(a: [bool; N], b: [bool; N]) -> [bool; N] {
-    and(or(a, b), not(and(a, b)))
+    and(or(a, b), not(&and(a, b)))
 }
 
 const fn sub<const N: usize>(a: [bool; N], b: [bool; N]) -> [bool; N] {
-    and(a, not(b))
+    and(a, not(&b))
 }
 
 const fn cumsum_from_left<const N: usize>(a: [bool; N]) -> [u32; N] {
@@ -267,12 +329,26 @@ const fn prod_masked<const N: usize>(a: &[i8; N], mask: [bool; N]) -> i8 {
 mod tests {
     use super::*;
 
-    #[test]
-    fn test_combinations() {
-        const N: usize = 5;
-        const K: usize = 3;
+    //#[test]
+    //fn test_combinations() {
+    //    println!("test generate_combinations:");
+    //    const N: usize = 5;
+    //    const K: usize = 3;
+    //
+    //    let combinations = generate_combinations::<N, { binomial(N as u64, K as u64) as usize }>(K);
+    //    for combination in combinations {
+    //        println!("{}", display_blade(&combination));
+    //    }
+    //
+    //    assert_eq!(true, true);
+    //}
 
-        let combinations = generate_combinations::<N, { binomial(N as u64, K as u64) as usize }>(K);
+    #[test]
+    fn test_subsets() {
+        println!("test generate_subsets:");
+        const N: usize = 5;
+
+        let combinations = generate_subsets::<N, { 2_usize.pow(N as u32) }>();
         for combination in combinations {
             println!("{}", display_blade(&combination));
         }
