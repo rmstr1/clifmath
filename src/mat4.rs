@@ -10,15 +10,15 @@ impl Mat4 {
             vec4(1.0, 0.0, 0.0, 0.0),
             vec4(0.0, 1.0, 0.0, 0.0),
             vec4(0.0, 0.0, 1.0, 0.0),
-            vec4(vec.x, vec.y, vec.z, 1.0),
+            vec4(vec.e[0], vec.e[1], vec.e[2], 1.0),
         ])
     }
 
     pub fn scale(vec: Vec3) -> Self {
         Self::from_cols([
-            vec4(vec.x, 0.0, 0.0, 0.0),
-            vec4(0.0, vec.y, 0.0, 0.0),
-            vec4(0.0, 0.0, vec.z, 0.0),
+            vec4(vec.e[0], 0.0, 0.0, 0.0),
+            vec4(0.0, vec.e[1], 0.0, 0.0),
+            vec4(0.0, 0.0, vec.e[2], 0.0),
             vec4(0.0, 0.0, 0.0, 1.0),
         ])
     }

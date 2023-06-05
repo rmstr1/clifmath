@@ -20,7 +20,7 @@ pub const fn binomial(n: u64, k: u64) -> u64 {
 // note: the Cayley table of a group is an example of a latin square.
 
 /// Display blade given in one-hot encoding as string
-fn display_blade<const K: usize>(blade: &[bool; K]) -> String {
+pub fn display_blade<const K: usize>(blade: &[bool; K]) -> String {
     let d: String = blade
         .iter()
         .enumerate()
@@ -89,6 +89,7 @@ pub const fn generate_combinations<const N: usize, const N_OVER_K: usize>(
 }
 
 /// returns array of one-hot encoded combinations of N elements in ascending length, and in "cool-lex" order for combinations of the same length;
+/// TODO: lexicographical order
 const fn generate_subsets<const N: usize, const TWO_POW_N: usize>() -> [[bool; N]; TWO_POW_N] {
     let mut ret = [[false; N]; TWO_POW_N];
 

@@ -36,7 +36,7 @@ impl Rotor3 {
     #[inline]
     pub fn from_axis_and_angle(axis: Vec3, theta: f32) -> Self {
         let v = axis * (theta / 2.0).sin();
-        Self::new((theta / 2.0).cos(), bivec3(v.x, v.y, v.z))
+        Self::new((theta / 2.0).cos(), bivec3(v.e[0], v.e[1], v.e[2]))
     }
 
     #[inline]
@@ -65,7 +65,7 @@ impl Rotor3 {
         let col_y = vec3(-2.0 * (sc - ab), ss - aa + bb - cc, 2.0 * (sa + bc));
         let col_z = vec3(2.0 * (sb + ca), -2.0 * (sa - bc), ss - aa - bb + cc);
 
-        Mat3::from_cols(col_x, col_y, col_z)
+        Mat3::from_cols([col_x, col_y, col_z])
     }
 
     pub fn to_mat4(&self) -> Mat4 {

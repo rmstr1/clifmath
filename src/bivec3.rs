@@ -1,4 +1,4 @@
-use super::vec3::Vec3;
+use super::vec3::{vec3, Vec3};
 use std::ops::{Add, Mul, Neg};
 
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
@@ -48,11 +48,7 @@ impl Bivec3 {
     /// If the dimensions of the space are odd the sign does not change and th left and right complement are equal
     #[inline]
     pub fn complement(self) -> Vec3 {
-        Vec3 {
-            x: self.yz,
-            y: self.zx,
-            z: self.xy,
-        }
+        vec3(self.yz, self.zx, self.xy)
     }
 
     // the wedge product for vectors in R3 is antisymmetric, therefore ei ^ ei = 0 and the wedge product of 4 unit vectors is always 0

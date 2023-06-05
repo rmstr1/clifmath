@@ -1,4 +1,3 @@
-use super::bivecn::BivecN;
 use std::ops::{Add, AddAssign, Div, Mul, Neg, Rem, RemAssign, Sub, SubAssign};
 
 #[derive(Copy, Clone, Debug, PartialEq)]
@@ -33,18 +32,18 @@ impl<const N: usize> VecN<N> {
 
     /// geometric product
     //#[inline]
-    //pub fn geom(self, other: Self) -> (f32, BivecN<(N over 2)>) {
+    //pub fn g(self, other: Self) -> (f32, Bivec3) {
     //    (self.dot(other), self.wedge(other))
     //}
 
     #[inline]
-    pub fn length(self) -> f32 {
-        self.dot(self).sqrt()
+    pub fn length_squared(self) -> f32 {
+        self.dot(self)
     }
 
     #[inline]
-    pub fn length_squared(self) -> f32 {
-        self.dot(self)
+    pub fn length(self) -> f32 {
+        self.dot(self).sqrt()
     }
 
     #[inline]
