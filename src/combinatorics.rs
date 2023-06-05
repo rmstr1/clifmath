@@ -39,72 +39,50 @@ fn display_blade<const K: usize>(blade: &[bool; K]) -> String {
     }
 }
 
-pub struct CombinationGenerator<const N: usize> {
-    pub state: [bool; N],
+pub const fn generate_combinations<const N: usize, const N_OVER_K: usize>(
     k: usize,
-    x: usize,
-    y: usize,
-}
+) -> [[bool; N]; N_OVER_K] {
+    let mut ret = [[false; N]; N_OVER_K];
+    let mut state = [false; N];
 
-impl<const N: usize> CombinationGenerator<N> {
-    pub const fn first(k: usize) -> Self {
-        let mut initial_combination = [false; N];
-
-        let mut index = 0;
-        while index < k {
-            initial_combination[index] = true;
-            index += 1;
-        }
-
-        Self {
-            k,
-            state: initial_combination,
-            x: 0,
-            y: 0,
-        }
+    let mut index = 0;
+    while index < k {
+        state[index] = true;
+        index += 1;
     }
+    let mut x = 0;
+    let mut y = 0;
 
-    // TODO: &mut cant be in const context
-    pub fn next(&mut self) -> [bool; N] {
-        let current_state = self.copy_state();
-        if self.x == 0 {
-            self.x = 1;
-            self.state[self.k] = true;
-            self.state[0] = false;
-            return current_state;
+    let mut index = 0;
+    while index < N_OVER_K {
+        ret[index] = state;
+
+        if x == 0 {
+            x = 1;
+            state[k] = true;
+            state[0] = false;
         } else {
-            if self.x >= N - 1 {
-                return current_state;
+            if x >= N - 1 {
                 // TODO: mark end of iteration
             } else {
-                self.state[self.x] = false;
-                self.x += 1;
-                self.state[self.y] = true;
-                self.y += 1;
+                state[x] = false;
+                x += 1;
+                state[y] = true;
+                y += 1;
 
-                if !self.state[self.x] {
-                    self.state[self.x] = true;
-                    self.state[0] = false;
-                    if self.y > 1 {
-                        self.x = 1;
+                if !state[x] {
+                    state[x] = true;
+                    state[0] = false;
+                    if y > 1 {
+                        x = 1;
                     }
-                    self.y = 0;
+                    y = 0;
                 }
-
-                return current_state;
             }
         }
+        index += 1;
     }
-
-    pub const fn copy_state(&self) -> [bool; N] {
-        let mut ret = [false; N];
-        let mut index = 0;
-        while index < N {
-            ret[index] = self.state[index];
-            index += 1;
-        }
-        ret
-    }
+    ret
 }
 
 /// returns array of one-hot encoded combinations of N elements in ascending number and (TODO: same-count order)
@@ -125,6 +103,7 @@ impl<const N: usize> CombinationGenerator<N> {
 const fn subsets<const N: usize, const N_SQUARED: usize>() -> [[bool; N]; N_SQUARED] {
     let mut ret = [[false; N]; N_SQUARED];
     let mut index = 0;
+    let mut grade = 0;
     while index < N_SQUARED {
         //TODO::
         index += 1;
@@ -292,13 +271,12 @@ mod tests {
     fn test_combinations() {
         const N: usize = 5;
         const K: usize = 3;
-        let mut combination_generator = CombinationGenerator::<N>::first(K);
 
-        let index = 0;
-        for _ in 0..binomial(N as u64, K as u64) as usize {
-            let combinantion = combination_generator.next();
-            println!("{}", display_blade(&combinantion));
+        let combinations = generate_combinations::<N, { binomial(N as u64, K as u64) as usize }>(K);
+        for combination in combinations {
+            println!("{}", display_blade(&combination));
         }
+
         assert_eq!(true, true);
     }
 }
