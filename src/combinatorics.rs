@@ -33,10 +33,6 @@ pub const fn binomial(n: usize, mut k: usize) -> usize {
     b
 }
 
-pub const fn binomial_const_generic<const N: usize, const K: usize>() -> usize {
-    binomial(N, K)
-}
-
 // TODO: Cayley table from signature
 // https://en.wikipedia.org/wiki/Cayley_table
 // note: the Cayley table of a group is an example of a latin square.
@@ -64,9 +60,9 @@ pub fn display_blade<const K: usize>(blade: &[bool; K]) -> String {
 /// generate list of all combinations N oder k, in "cool-lex" order
 /// Ruskey, F., Williams, A. (2005). Generating Combinations by Prefix Shifts. In: Wang, L. (eds) Computing and Combinatorics. COCOON 2005. Lecture Notes in Computer Science, vol 3595. Springer, Berlin, Heidelberg. https://doi.org/10.1007/11533719_58
 /// TODO: remove N_OVER_K generic parameter when feature generic_const_exprs is stabilized
-pub const fn generate_combinations<const N: usize, const K: usize>(
-) -> [[bool; N]; binomial_const_generic::<N, K>()] {
-    let mut ret = [[false; N]; binomial_const_generic::<N, K>()];
+pub const fn generate_combinations<const N: usize, const K: usize>() -> [[bool; N]; binomial(N, K)]
+{
+    let mut ret = [[false; N]; binomial(N, K)];
     let mut state = [false; N];
 
     let mut index = 0;
@@ -78,7 +74,7 @@ pub const fn generate_combinations<const N: usize, const K: usize>(
     let mut y = 0;
 
     let mut index = 0;
-    while index < binomial_const_generic::<N, K>() {
+    while index < binomial(N, K) {
         ret[index] = state;
 
         if x == 0 {

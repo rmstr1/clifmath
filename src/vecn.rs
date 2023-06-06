@@ -1,4 +1,4 @@
-use super::combinatorics::binomial_const_generic;
+use super::combinatorics::binomial;
 use crate::bivecn::BivecN;
 use std::ops::{
     Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Rem, RemAssign, Sub, SubAssign,
@@ -35,8 +35,8 @@ impl<const N: usize> VecN<N> {
 
     // TODO: check correctness
     #[inline]
-    pub fn wedge_generic(self, other: Self) -> BivecN<{ binomial_const_generic::<N, 2>() }> {
-        let mut ret = [0.0; binomial_const_generic::<N, 2>()];
+    pub fn wedge_generic(self, other: Self) -> BivecN<{ binomial(N, 2) }> {
+        let mut ret = [0.0; binomial(N, 2)];
         let mut index = 0;
         for index_a in 0..N {
             for index_b in 0..N {
