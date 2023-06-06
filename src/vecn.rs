@@ -7,7 +7,7 @@ pub struct VecN<const N: usize> {
     pub e: [f32; N],
 }
 
-const fn signature<const N: usize>(p: usize, q: usize, z: usize) -> [i8; N] {
+const fn signature<const N: usize>(p: usize, q: usize, r: usize) -> [i8; N] {
     let mut ret = [0; N];
     let mut index = 0;
     while index < p {
@@ -18,7 +18,7 @@ const fn signature<const N: usize>(p: usize, q: usize, z: usize) -> [i8; N] {
         ret[index] = -1;
         index += 1;
     }
-    while index < p + q + z {
+    while index < p + q + r {
         ret[index] = 0;
         index += 1;
     }
@@ -44,6 +44,8 @@ impl<const N: usize> VecN<N> {
             .into_iter()
             .zip(other.e.into_iter())
             .map(|(a, b)| a * b)
+            //.zip(Self::SIGNATURE.into_iter())
+            //.map(|((a, b), sign)| sign as f32 * a * b)
             .sum()
     }
 
