@@ -7,7 +7,27 @@ pub struct VecN<const N: usize> {
     pub e: [f32; N],
 }
 
+const fn signature<const N: usize>(p: usize, q: usize, z: usize) -> [i8; N] {
+    let mut ret = [0; N];
+    let mut index = 0;
+    while index < p {
+        ret[index] = 1;
+        index += 1;
+    }
+    while index < p + q {
+        ret[index] = -1;
+        index += 1;
+    }
+    while index < p + q + z {
+        ret[index] = 0;
+        index += 1;
+    }
+    ret
+}
+
 impl<const N: usize> VecN<N> {
+    pub const SIGNATURE: [i8; N] = signature(N, 0, 0); //TODO: neg and zero sigature; dot product and norm depending on signature
+
     #[inline]
     pub const fn new(e: [f32; N]) -> Self {
         Self { e }
