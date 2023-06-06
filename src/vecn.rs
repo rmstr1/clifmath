@@ -1,3 +1,5 @@
+use super::combinatorics::binomial_const_generic;
+use crate::bivecn::BivecN;
 use std::ops::{
     Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Rem, RemAssign, Sub, SubAssign,
 };
@@ -7,26 +9,8 @@ pub struct VecN<const N: usize> {
     pub e: [f32; N],
 }
 
-const fn signature<const N: usize>(p: usize, q: usize, r: usize) -> [i8; N] {
-    let mut ret = [0; N];
-    let mut index = 0;
-    while index < p {
-        ret[index] = 1;
-        index += 1;
-    }
-    while index < p + q {
-        ret[index] = -1;
-        index += 1;
-    }
-    while index < p + q + r {
-        ret[index] = 0;
-        index += 1;
-    }
-    ret
-}
-
 impl<const N: usize> VecN<N> {
-    pub const SIGNATURE: [i8; N] = signature(N, 0, 0); //TODO: neg and zero sigature; dot product and norm depending on signature
+    //pub const SIGNATURE: [i8; N] = signature(N, 0, 0); //TODO: neg and zero sigature; dot product and norm depending on signature
 
     #[inline]
     pub const fn new(e: [f32; N]) -> Self {
@@ -49,10 +33,24 @@ impl<const N: usize> VecN<N> {
             .sum()
     }
 
-    // TODO: wait for const generics addition
-    //#[inline]
-    //pub fn wedge(self, other: Self) -> BivecN<(N over 2)> {
-    //}
+    // TODO: check correctness
+    #[inline]
+    pub fn wedge_generic(self, other: Self) -> BivecN<{ binomial_const_generic::<N, 2>() }> {
+        let mut ret = [0.0; binomial_const_generic::<N, 2>()];
+        let mut index = 0;
+        for index_a in 0..N {
+            for index_b in 0..N {
+                if index_a > index_b {
+                    ret[index] += self.e[index_a] * other.e[index_b];
+                    index += 1;
+                } else if index_b > index_a {
+                    ret[index] -= self.e[index_a] * other.e[index_b];
+                    index += 1;
+                }
+            }
+        }
+        BivecN::new(ret)
+    }
 
     /// geometric product
     //#[inline]

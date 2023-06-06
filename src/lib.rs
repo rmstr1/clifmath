@@ -2,6 +2,7 @@
 
 pub mod bivec3;
 pub mod bivecn;
+pub mod clif;
 pub mod combinatorics;
 pub mod mat3;
 pub mod mat4;
