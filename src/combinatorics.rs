@@ -6,13 +6,41 @@ pub const fn factorial(n: u64) -> u64 {
     }
 }
 
-pub const fn binomial(n: u64, k: u64) -> u64 {
+pub const fn binomial(n: usize, k: usize) -> usize {
     match (n, k) {
         (n, k) if n < k => panic!(),
         (_, k) if k == 0 => 1,
         (n, k) if k > (n / 2) => binomial(n, n - k),
         _ => n * binomial(n - 1, k - 1) / k,
     }
+}
+
+pub const fn binomial_const<const N: usize, const K: usize>() -> usize {
+    let mut k = K;
+    if K > N {
+        return 0;
+    };
+    if (K == 0) || (K == N) {
+        return 1;
+    };
+    if 2 * K > N {
+        k = N - K
+    };
+
+    let mut b = N - k + 1;
+    let mut f = b;
+
+    let mut j = 2;
+    while j <= k {
+        f += 1;
+
+        b *= f;
+        b /= j;
+
+        j += 1;
+    }
+
+    b
 }
 
 // TODO: Cayley table from signature
@@ -42,14 +70,13 @@ pub fn display_blade<const K: usize>(blade: &[bool; K]) -> String {
 /// generate list of all combinations N oder k, in "cool-lex" order
 /// Ruskey, F., Williams, A. (2005). Generating Combinations by Prefix Shifts. In: Wang, L. (eds) Computing and Combinatorics. COCOON 2005. Lecture Notes in Computer Science, vol 3595. Springer, Berlin, Heidelberg. https://doi.org/10.1007/11533719_58
 /// TODO: remove N_OVER_K generic parameter when feature generic_const_exprs is stabilized
-pub const fn generate_combinations<const N: usize, const N_OVER_K: usize>(
-    k: usize,
-) -> [[bool; N]; N_OVER_K] {
-    let mut ret = [[false; N]; N_OVER_K];
+pub const fn generate_combinations<const N: usize, const K: usize>(
+) -> [[bool; N]; binomial_const::<N, K>()] {
+    let mut ret = [[false; N]; binomial_const::<N, K>()];
     let mut state = [false; N];
 
     let mut index = 0;
-    while index < k {
+    while index < K {
         state[index] = true;
         index += 1;
     }
@@ -57,12 +84,12 @@ pub const fn generate_combinations<const N: usize, const N_OVER_K: usize>(
     let mut y = 0;
 
     let mut index = 0;
-    while index < N_OVER_K {
+    while index < binomial_const::<N, K>() {
         ret[index] = state;
 
         if x == 0 {
             x = 1;
-            state[k] = true;
+            state[K] = true;
             state[0] = false;
         } else {
             if x >= N - 1 {
@@ -90,14 +117,14 @@ pub const fn generate_combinations<const N: usize, const N_OVER_K: usize>(
 
 /// returns array of one-hot encoded combinations of N elements in ascending length, and in "cool-lex" order for combinations of the same length;
 /// TODO: lexicographical order
-const fn generate_subsets<const N: usize, const TWO_POW_N: usize>() -> [[bool; N]; TWO_POW_N] {
-    let mut ret = [[false; N]; TWO_POW_N];
+const fn generate_subsets<const N: usize>() -> [[bool; N]; N * N] {
+    let mut ret = [[false; N]; N * N];
 
     let mut index = 0;
     let mut grade = 0;
 
     while grade <= N {
-        let n_combinations_in_grade = binomial(N as u64, grade as u64) as usize;
+        let n_combinations_in_grade = binomial(N, grade);
         if grade <= N / 2 {
             let mut state = [false; N];
             let mut x = 0;
@@ -147,7 +174,7 @@ const fn generate_subsets<const N: usize, const TWO_POW_N: usize>() -> [[bool; N
             // TODO: middle-grade anti-blade for even N?
             let mut subindex = 0;
             while subindex < n_combinations_in_grade {
-                ret[index] = not(&ret[TWO_POW_N - 1 - index]);
+                ret[index] = not(&ret[(N * N) - 1 - index]);
 
                 subindex += 1;
                 index += 1;
@@ -273,17 +300,17 @@ const fn prod_masked<const N: usize>(a: &[i8; N], mask: [bool; N]) -> i8 {
     prod
 }
 
-pub const fn compute_clifford_algebra_cayley_table<const N: usize, const TWO_POW_N: usize>(
+pub const fn compute_clifford_algebra_cayley_table<const N: usize>(
     signature: &[i8; N],
-) -> [[Option<(i8, [bool; N])>; TWO_POW_N]; TWO_POW_N] {
-    let mut table = [[Some((0, [true; N])); TWO_POW_N]; TWO_POW_N];
+) -> [[Option<(i8, [bool; N])>; N * N]; N * N] {
+    let mut table = [[Some((0, [true; N])); N * N]; N * N];
 
-    let combinations = generate_subsets::<N, TWO_POW_N>();
+    let combinations = generate_subsets::<N>();
 
     let mut index_a = 0;
-    while index_a < TWO_POW_N {
+    while index_a < N * N {
         let mut index_b = 0;
-        while index_b < TWO_POW_N {
+        while index_b < N * N {
             table[index_a][index_b] = compute_unit_blade_geometric_product(
                 &combinations[index_a],
                 &combinations[index_b],
@@ -337,8 +364,7 @@ mod tests {
         const N: usize = 4;
         let signature = [1, 1, 1, 0]; //[1; N]
 
-        let table =
-            compute_clifford_algebra_cayley_table::<N, { 2_usize.pow(N as u32) }>(&signature);
+        let table = compute_clifford_algebra_cayley_table::<N>(&signature);
 
         for row in table {
             for entry in row {
