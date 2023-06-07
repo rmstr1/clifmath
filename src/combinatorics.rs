@@ -107,7 +107,7 @@ pub const fn generate_combinations<const N: usize, const K: usize>() -> [[bool; 
 
 /// returns array of one-hot encoded combinations of N elements in ascending length, and in "cool-lex" order for combinations of the same length;
 /// TODO: lexicographical order
-const fn generate_subsets<const N: usize>() -> [[bool; N]; 2_usize.pow(N as u32)] {
+pub const fn generate_subsets<const N: usize>() -> [[bool; N]; 2_usize.pow(N as u32)] {
     let mut ret = [[false; N]; 2_usize.pow(N as u32)];
 
     let mut index = 0;
@@ -197,13 +197,17 @@ pub const fn compute_unit_blade_geometric_product<const N: usize>(
         return None;
     }
 
-    // count the permutations for a and b that are necessary to align the same basis vectors for the geometric product
-    let a_permutations_count = sum_masked(&cumsum_from_left(a_sub_b), duplicate_basis_elements);
-    let b_permutations_count = sum_masked(&cumsum_from_right(b_sub_a), duplicate_basis_elements);
+    // count the permutations for a and b that are necessary to align the same basis vectors for the geometric product:
+    // i.e. count the how often each e_i of a needs to be moved to the right to match the duplicate e_i of b,
+    let a_permutations_count = sum_masked(&cumsum_from_right(a_sub_b), duplicate_basis_elements);
+    // and count the how often each e_i of b needs to be moved to the left to match the duplicate e_i of a
+    let b_permutations_count = sum_masked(&cumsum_from_left(b_sub_a), duplicate_basis_elements);
 
+    // and sum the permutations. if the number of permutations is odd, the sign is -1.
     let permutations_sign = (-1_i8).pow(a_permutations_count + b_permutations_count); // even permutations: +1, odd permutations: -1
 
     // count permutations to get new blade basis vector into canonical form
+    // i.e. count hof many times each e_i of b needs to be moved to the left to get to its canonical position
     let new_blade_permutations_count = sum_masked(&cumsum_from_right(a_sub_b), b_sub_a);
     let new_blade_permutations_sign = (-1_i8).pow(new_blade_permutations_count);
 
@@ -290,29 +294,76 @@ const fn prod_masked<const N: usize>(a: &[i8; N], mask: [bool; N]) -> i8 {
     prod
 }
 
+const fn is_equal<const N: usize>(a: &[bool; N], b: &[bool; N]) -> bool {
+    let mut index = 0;
+    while index < N {
+        if a[index] != b[index] {
+            return false;
+        }
+        index += 1;
+    }
+    true
+}
+
+/// returns the index of the combination in combinations
+pub const fn combination_index_mapping<const N: usize>(
+    combination: &[bool; N],
+    combinations: &[[bool; N]; 2_usize.pow(N as u32)],
+) -> usize {
+    let mut index = 0;
+    while index < 2_usize.pow(N as u32) {
+        if is_equal(combination, &combinations[index]) {
+            break;
+        }
+        index += 1;
+    }
+    index
+}
+
 pub const fn compute_clifford_algebra_cayley_table<const N: usize>(
     signature: &[i8; N],
 ) -> [[Option<(i8, [bool; N])>; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)] {
-    let mut table = [[Some((0, [true; N])); 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
+    let mut table = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
 
     let combinations = generate_subsets::<N>();
+
+    let mut row = 0;
+    while row < 2_usize.pow(N as u32) {
+        let mut col = 0;
+        while col < 2_usize.pow(N as u32) {
+            table[row][col] = compute_unit_blade_geometric_product(
+                &combinations[row],
+                &combinations[col],
+                signature,
+            );
+
+            col += 1;
+        }
+        row += 1;
+    }
+
+    table
+}
+
+pub const fn index_table_from_combinations<const N: usize>(
+    input_table: &[[Option<(i8, [bool; N])>; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)],
+    combinations: &[[bool; N]; 2_usize.pow(N as u32)],
+) -> [[Option<(i8, usize)>; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)] {
+    let mut ret = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
 
     let mut index_a = 0;
     while index_a < 2_usize.pow(N as u32) {
         let mut index_b = 0;
         while index_b < 2_usize.pow(N as u32) {
-            table[index_a][index_b] = compute_unit_blade_geometric_product(
-                &combinations[index_a],
-                &combinations[index_b],
-                signature,
-            );
-
+            if let Some((sig, blade)) = input_table[index_a][index_b] {
+                ret[index_a][index_b] =
+                    Some((sig, combination_index_mapping(&blade, combinations)));
+            }
             index_b += 1;
         }
         index_a += 1;
     }
-
-    table
+    ret
 }
 
 #[cfg(test)]
@@ -351,16 +402,17 @@ mod tests {
     #[test]
     fn test_cayley_table() {
         println!("test generate_subsets:");
-        const N: usize = 4;
+        const N: usize = 3;
+        let signature = [1, 1, 1]; //[1; N]
+
         let combinations = generate_subsets::<N>();
         for combination in combinations {
             //println!("{}", display_blade(&combination));
-            print!("{: >10} ", display_blade(&combination));
+            print!("{: >11} ", display_blade(&combination));
         }
         println!("");
 
         println!("test cayley table:");
-        let signature = [1, 1, 1, 0]; //[1; N]
 
         let table = compute_clifford_algebra_cayley_table::<N>(&signature);
 
@@ -376,6 +428,26 @@ mod tests {
                     "0".to_string()
                 };
                 print!("{: >11} ", display);
+            }
+            println!("");
+        }
+
+        println!("");
+        println!("test index table:");
+        let index_table = index_table_from_combinations(&table, &combinations);
+
+        for row in index_table {
+            for entry in row {
+                let display = if let Some((sign, blade_index)) = entry {
+                    if sign > 0 {
+                        " ".to_string() + &blade_index.to_string()
+                    } else {
+                        "-".to_string() + &blade_index.to_string()
+                    }
+                } else {
+                    "0".to_string()
+                };
+                print!("{: >3}  ", display);
             }
             println!("");
         }
