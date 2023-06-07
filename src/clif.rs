@@ -29,7 +29,6 @@ where
 
 impl<const P: usize, const Q: usize, const R: usize> Clif<P, Q, R>
 where
-    [(); P + Q + R]: Sized,
     [(); 2_usize.pow((P + Q + R) as u32)]: Sized,
     [[(); 2_usize.pow((P + Q + R) as u32)]; 2_usize.pow((P + Q + R) as u32)]: Sized,
 {

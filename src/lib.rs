@@ -1,5 +1,6 @@
 #![feature(generic_const_exprs)]
 
+//pub mod __snippets_for_testing_compiler_output;
 pub mod bivec3;
 pub mod bivecn;
 pub mod clif;

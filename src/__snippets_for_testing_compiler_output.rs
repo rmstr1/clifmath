@@ -1,4 +1,6 @@
+#![feature(generic_const_exprs)]
 // ops: -C opt-level=3
+
 const SIGNATURE: [i8; 4] = [1, 1, -1, 0];
 
 pub fn dot1(a: [f32; 4], b: [f32; 4]) -> f32 {
@@ -50,6 +52,28 @@ pub fn dot2(a: [f32; 4], b: [f32; 4]) -> f32 {
     sum
 }
 
+#[inline]
+pub fn dotpqr<const P: usize, const Q: usize, const R: usize>(
+    a: [f32; P + Q + R],
+    b: [f32; P + Q + R],
+) -> f32 {
+    let mut sum = 0.0;
+    let mut index = 0;
+    while index < P {
+        sum += a[index] + b[index];
+        index += 1;
+    }
+    while index < P + Q {
+        sum -= a[index] + b[index];
+        index += 1;
+    }
+    sum
+}
+
+pub fn dot311(a: [f32; 4], b: [f32; 4]) -> f32 {
+    dotpqr::<3, 0, 1>(a, b)
+}
+
 pub fn dot3(a: [f32; 4], b: [f32; 4]) -> f32 {
     let mut sum = 0.0;
     let mut index = 0;
@@ -65,4 +89,14 @@ pub fn dot3(a: [f32; 4], b: [f32; 4]) -> f32 {
 
 pub fn basedot(a: [f32; 4], b: [f32; 4]) -> f32 {
     a[0] * b[0] + a[1] * b[1] - a[2] * b[2]
+}
+
+pub fn basedotloop(a: [f32; 4], b: [f32; 4]) -> f32 {
+    let mut sum = 0.0;
+    let mut index = 0;
+    while index < 3 {
+        sum += a[index] + b[index];
+        index += 1;
+    }
+    sum
 }
