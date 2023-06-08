@@ -1,11 +1,3 @@
-pub const fn factorial(n: u64) -> u64 {
-    match n {
-        0 | 1 => 1,
-        2..=20 => factorial(n - 1) * n,
-        _ => panic!(),
-    }
-}
-
 pub const fn binomial(n: usize, mut k: usize) -> usize {
     if k > n {
         return 0;
@@ -183,7 +175,7 @@ pub const fn generate_subsets<const N: usize>() -> [[bool; N]; 2_usize.pow(N as 
 /// returns Some<(sign, new blade)> if the new blade has grade <= N and the sign is nonzero, None otherwise.
 ///
 /// TODO: Use more performant variant of this without the checks?
-pub const fn compute_unit_blade_geometric_product<const N: usize>(
+pub const fn gprod_unit_blades<const N: usize>(
     a: &[bool; N],
     b: &[bool; N],
     signature: &[i8; N],
@@ -360,11 +352,7 @@ where
     while row < 2_usize.pow(N as u32) {
         let mut col = 0;
         while col < 2_usize.pow(N as u32) {
-            table[row][col] = compute_unit_blade_geometric_product(
-                &combinations[row],
-                &combinations[col],
-                signature,
-            );
+            table[row][col] = gprod_unit_blades(&combinations[row], &combinations[col], signature);
 
             col += 1;
         }

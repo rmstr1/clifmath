@@ -1,5 +1,6 @@
 #![feature(generic_const_exprs)]
 // ops: -C opt-level=3
+// other code: https://bivector.net/lib.html
 
 const SIGNATURE: [i8; 4] = [1, 1, -1, 0];
 

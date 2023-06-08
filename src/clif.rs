@@ -57,7 +57,7 @@ where
     }
 
     #[inline]
-    pub const fn empty() -> Self {
+    pub const fn zero() -> Self {
         Self::new([0.0; 2_usize.pow((P + Q + R) as u32)])
     }
 
