@@ -60,11 +60,11 @@ pub fn dotpqr<const P: usize, const Q: usize, const R: usize>(
     let mut sum = 0.0;
     let mut index = 0;
     while index < P {
-        sum += a[index] + b[index];
+        sum += a[index] * b[index];
         index += 1;
     }
     while index < P + Q {
-        sum -= a[index] + b[index];
+        sum -= a[index] * b[index];
         index += 1;
     }
     sum
@@ -95,7 +95,7 @@ pub fn basedotloop(a: [f32; 4], b: [f32; 4]) -> f32 {
     let mut sum = 0.0;
     let mut index = 0;
     while index < 3 {
-        sum += a[index] + b[index];
+        sum += a[index] * b[index];
         index += 1;
     }
     sum

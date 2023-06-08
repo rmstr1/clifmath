@@ -192,26 +192,30 @@ pub const fn compute_unit_blade_geometric_product<const N: usize>(
     let a_sub_b = sub(a, b); // non-dublicate basis vectors in a;
     let b_sub_a = sub(b, a); // non-dublicate basis vectors in b;
 
-    let signature_sign = prod_masked(signature, duplicate_basis_elements);
+    let signature_sign = prod_masked(signature, &duplicate_basis_elements);
     if signature_sign == 0 {
         return None;
     }
 
     // count the permutations for a and b that are necessary to align the same basis vectors for the geometric product:
     // i.e. count the how often each e_i of a needs to be moved to the right to match the duplicate e_i of b,
-    let a_permutations_count = sum_masked(&cumsum_from_right(a_sub_b), duplicate_basis_elements);
+    let a_permutations_count = sum_masked(&cumsum_from_right(&a_sub_b), &duplicate_basis_elements);
     // and count the how often each e_i of b needs to be moved to the left to match the duplicate e_i of a
-    let b_permutations_count = sum_masked(&cumsum_from_left(b_sub_a), duplicate_basis_elements);
+    let b_permutations_count = sum_masked(
+        &saturating_sub(&cumsum_from_left(&b), 1),
+        &duplicate_basis_elements,
+    );
 
     // and sum the permutations. if the number of permutations is odd, the sign is -1.
     let permutations_sign = (-1_i8).pow(a_permutations_count + b_permutations_count); // even permutations: +1, odd permutations: -1
 
     // count permutations to get new blade basis vector into canonical form
     // i.e. count hof many times each e_i of b needs to be moved to the left to get to its canonical position
-    let new_blade_permutations_count = sum_masked(&cumsum_from_right(a_sub_b), b_sub_a);
-    let new_blade_permutations_sign = (-1_i8).pow(new_blade_permutations_count);
+    let sort_remaining_basis_vecrots_permutations_count =
+        sum_masked(&cumsum_from_right(&a_sub_b), &b_sub_a);
+    let sort_remaining_sign = (-1_i8).pow(sort_remaining_basis_vecrots_permutations_count);
 
-    let sign = signature_sign * permutations_sign * new_blade_permutations_sign;
+    let sign = signature_sign * permutations_sign * sort_remaining_sign;
 
     let new_blade = or(&a_sub_b, &b_sub_a); // non-duplicate basis vectors
 
@@ -246,7 +250,7 @@ const fn sub<const N: usize>(a: &[bool; N], b: &[bool; N]) -> [bool; N] {
     and(a, &not(b))
 }
 
-const fn cumsum_from_left<const N: usize>(a: [bool; N]) -> [u32; N] {
+const fn cumsum_from_left<const N: usize>(a: &[bool; N]) -> [u32; N] {
     let mut ret = [0; N];
     let mut index = 0;
     let mut cumsum = 0;
@@ -258,7 +262,7 @@ const fn cumsum_from_left<const N: usize>(a: [bool; N]) -> [u32; N] {
     ret
 }
 
-const fn cumsum_from_right<const N: usize>(a: [bool; N]) -> [u32; N] {
+const fn cumsum_from_right<const N: usize>(a: &[bool; N]) -> [u32; N] {
     let mut ret = [0; N];
     let mut index = 0;
     let mut cumsum = 0;
@@ -270,7 +274,17 @@ const fn cumsum_from_right<const N: usize>(a: [bool; N]) -> [u32; N] {
     ret
 }
 
-const fn sum_masked<const N: usize>(a: &[u32; N], mask: [bool; N]) -> u32 {
+const fn saturating_sub<const N: usize>(a: &[u32; N], rhs: u32) -> [u32; N] {
+    let mut ret = [0; N];
+    let mut index = 0;
+    while index < N {
+        ret[index] = a[index].saturating_sub(rhs);
+        index += 1;
+    }
+    ret
+}
+
+const fn sum_masked<const N: usize>(a: &[u32; N], mask: &[bool; N]) -> u32 {
     let mut sum = 0;
     let mut index = 0;
     while index < N {
@@ -282,7 +296,7 @@ const fn sum_masked<const N: usize>(a: &[u32; N], mask: [bool; N]) -> u32 {
     sum
 }
 
-const fn prod_masked<const N: usize>(a: &[i8; N], mask: [bool; N]) -> i8 {
+const fn prod_masked<const N: usize>(a: &[i8; N], mask: &[bool; N]) -> i8 {
     let mut prod = 1;
     let mut index = 0;
     while index < N {
@@ -402,8 +416,8 @@ mod tests {
     #[test]
     fn test_cayley_table() {
         println!("test generate_subsets:");
-        const N: usize = 3;
-        let signature = [1, 1, 1]; //[1; N]
+        const N: usize = 4;
+        let signature = [1, 1, 1, 0]; //[1; N]
 
         let combinations = generate_subsets::<N>();
         for combination in combinations {
@@ -415,6 +429,12 @@ mod tests {
         println!("test cayley table:");
 
         let table = compute_clifford_algebra_cayley_table::<N>(&signature);
+
+        if let Some((sign, blade)) = table[3][1] {
+            print!("{: >3}", sign);
+            print!("{: >3}  ", display_blade(&blade));
+            println!("");
+        }
 
         for row in table {
             for entry in row {
