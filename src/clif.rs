@@ -62,13 +62,11 @@ where
     }
 
     #[inline]
-    pub fn gprod(&self, other: &Self) -> Self {
+    fn index_table_product(&self, other: &Self, index_table: &IndexTable<{ P + Q + R }>) -> Self {
         let mut ret = [0.0; 2_usize.pow((P + Q + R) as u32)];
         for index_self in 0..2_usize.pow((P + Q + R) as u32) {
             for index_other in 0..2_usize.pow((P + Q + R) as u32) {
-                if let Some((sign, new_blade_index)) =
-                    Self::GPROD_INDEX_TABLE[index_self][index_other]
-                {
+                if let Some((sign, new_blade_index)) = index_table[index_self][index_other] {
                     if sign > 0 {
                         ret[new_blade_index] += self.coefs[index_self] * other.coefs[index_other];
                     } else {
@@ -78,63 +76,26 @@ where
             }
         }
         Self::new(ret)
+    }
+
+    #[inline]
+    pub fn gprod(&self, other: &Self) -> Self {
+        self.index_table_product(other, &Self::GPROD_INDEX_TABLE)
     }
 
     #[inline]
     pub fn antigprod(&self, other: &Self) -> Self {
-        let mut ret = [0.0; 2_usize.pow((P + Q + R) as u32)];
-        for index_self in 0..2_usize.pow((P + Q + R) as u32) {
-            for index_other in 0..2_usize.pow((P + Q + R) as u32) {
-                if let Some((sign, new_blade_index)) =
-                    Self::ANTIGPROD_INDEX_TABLE[index_self][index_other]
-                {
-                    if sign > 0 {
-                        ret[new_blade_index] += self.coefs[index_self] * other.coefs[index_other];
-                    } else {
-                        ret[new_blade_index] -= self.coefs[index_self] * other.coefs[index_other];
-                    }
-                }
-            }
-        }
-        Self::new(ret)
+        self.index_table_product(other, &Self::ANTIGPROD_INDEX_TABLE)
     }
 
     #[inline]
     pub fn wedge(&self, other: &Self) -> Self {
-        let mut ret = [0.0; 2_usize.pow((P + Q + R) as u32)];
-        for index_self in 0..2_usize.pow((P + Q + R) as u32) {
-            for index_other in 0..2_usize.pow((P + Q + R) as u32) {
-                if let Some((sign, new_blade_index)) =
-                    Self::WEDGE_INDEX_TABLE[index_self][index_other]
-                {
-                    if sign > 0 {
-                        ret[new_blade_index] += self.coefs[index_self] * other.coefs[index_other];
-                    } else {
-                        ret[new_blade_index] -= self.coefs[index_self] * other.coefs[index_other];
-                    }
-                }
-            }
-        }
-        Self::new(ret)
+        self.index_table_product(other, &Self::WEDGE_INDEX_TABLE)
     }
 
     #[inline]
     pub fn antiwedge(&self, other: &Self) -> Self {
-        let mut ret = [0.0; 2_usize.pow((P + Q + R) as u32)];
-        for index_self in 0..2_usize.pow((P + Q + R) as u32) {
-            for index_other in 0..2_usize.pow((P + Q + R) as u32) {
-                if let Some((sign, new_blade_index)) =
-                    Self::ANTIWEDGE_INDEX_TABLE[index_self][index_other]
-                {
-                    if sign > 0 {
-                        ret[new_blade_index] += self.coefs[index_self] * other.coefs[index_other];
-                    } else {
-                        ret[new_blade_index] -= self.coefs[index_self] * other.coefs[index_other];
-                    }
-                }
-            }
-        }
-        Self::new(ret)
+        self.index_table_product(other, &Self::ANTIWEDGE_INDEX_TABLE)
     }
 }
 
