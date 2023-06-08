@@ -319,6 +319,10 @@ const fn is_equal<const N: usize>(a: &[bool; N], b: &[bool; N]) -> bool {
     true
 }
 
+const fn all_false<const N: usize>(a: &[bool; N]) -> bool {
+    is_equal(a, &[false; N])
+}
+
 /// returns the index of the combination in combinations
 pub const fn combination_index_mapping<const N: usize>(
     combination: &[bool; N],
@@ -334,9 +338,20 @@ pub const fn combination_index_mapping<const N: usize>(
     index
 }
 
-pub const fn compute_clifford_algebra_cayley_table<const N: usize>(
-    signature: &[i8; N],
-) -> [[Option<(i8, [bool; N])>; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)] {
+pub type Coefs<const N: usize> = [f32; 2_usize.pow((N) as u32)];
+
+pub type Combinations<const N: usize> = [[bool; N]; 2_usize.pow(N as u32)];
+
+pub type CayleyTable<const N: usize> =
+    [[Option<(i8, [bool; N])>; 2_usize.pow((N) as u32)]; 2_usize.pow((N) as u32)];
+
+pub type IndexTable<const N: usize> =
+    [[Option<(i8, usize)>; 2_usize.pow((N) as u32)]; 2_usize.pow((N) as u32)];
+
+pub const fn gprod_cayley_table<const N: usize>(signature: &[i8; N]) -> CayleyTable<N>
+where
+    [(); 2_usize.pow((N) as u32)]:,
+{
     let mut table = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
 
     let combinations = generate_subsets::<N>();
@@ -359,10 +374,67 @@ pub const fn compute_clifford_algebra_cayley_table<const N: usize>(
     table
 }
 
-pub const fn index_table_from_combinations<const N: usize>(
-    input_table: &[[Option<(i8, [bool; N])>; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)],
-    combinations: &[[bool; N]; 2_usize.pow(N as u32)],
-) -> [[Option<(i8, usize)>; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)] {
+pub const fn dualize_table<const N: usize>(table: &CayleyTable<N>) -> CayleyTable<N>
+where
+    [(); 2_usize.pow((N) as u32)]:,
+{
+    let size = 2_usize.pow(N as u32);
+    let mut dualized = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
+
+    let mut row = 0;
+    while row < size {
+        let mut col = 0;
+        while col < size {
+            dualized[row][col] = if let Some((sign, blade)) = table[size - 1 - col][size - 1 - row]
+            {
+                Some((sign, not(&blade)))
+            } else {
+                None
+            };
+            col += 1;
+        }
+        row += 1;
+    }
+
+    dualized
+}
+
+pub const fn wedge_table_from_gprod_table<const N: usize>(
+    gprod_table: &CayleyTable<N>,
+    combinations: &Combinations<N>,
+) -> CayleyTable<N>
+where
+    [(); 2_usize.pow((N) as u32)]:,
+{
+    let size = 2_usize.pow(N as u32);
+    let mut wedge_table = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
+
+    let mut row = 0;
+    while row < size {
+        let mut col = 0;
+        while col < size {
+            wedge_table[row][col] = if all_false(&and(&combinations[row], &combinations[col])) {
+                // same as the geometric product if the two bases dont contain any of the same basis vector
+                gprod_table[row][col]
+            } else {
+                // None otherwise
+                None
+            };
+            col += 1;
+        }
+        row += 1;
+    }
+
+    wedge_table
+}
+
+pub const fn index_table<const N: usize>(
+    input_table: &CayleyTable<N>,
+    combinations: &Combinations<N>,
+) -> IndexTable<N>
+where
+    [(); 2_usize.pow((N) as u32)]:,
+{
     let mut ret = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
 
     let mut index_a = 0;
@@ -428,7 +500,7 @@ mod tests {
 
         println!("test cayley table:");
 
-        let table = compute_clifford_algebra_cayley_table::<N>(&signature);
+        let table = gprod_cayley_table::<N>(&signature);
 
         if let Some((sign, blade)) = table[3][1] {
             print!("{: >3}", sign);
@@ -454,7 +526,7 @@ mod tests {
 
         println!("");
         println!("test index table:");
-        let index_table = index_table_from_combinations(&table, &combinations);
+        let index_table = index_table(&table, &combinations);
 
         for row in index_table {
             for entry in row {
