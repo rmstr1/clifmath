@@ -1,21 +1,21 @@
 use crate::combinatorics::*;
 
 const fn signature<const N: usize>(p: usize, q: usize, r: usize) -> [i8; N] {
-    let mut ret = [0; N];
+    let mut res = [0; N];
     let mut index = 0;
     while index < p {
-        ret[index] = 1;
+        res[index] = 1;
         index += 1;
     }
     while index < p + q {
-        ret[index] = -1;
+        res[index] = -1;
         index += 1;
     }
     while index < p + q + r {
-        ret[index] = 0;
+        res[index] = 0;
         index += 1;
     }
-    ret
+    res
 }
 
 pub struct Clif<const P: usize, const Q: usize, const R: usize>
@@ -63,19 +63,19 @@ where
 
     #[inline]
     fn index_table_product(&self, other: &Self, index_table: &IndexTable<{ P + Q + R }>) -> Self {
-        let mut ret = [0.0; 2_usize.pow((P + Q + R) as u32)];
+        let mut res = [0.0; 2_usize.pow((P + Q + R) as u32)];
         for index_self in 0..2_usize.pow((P + Q + R) as u32) {
             for index_other in 0..2_usize.pow((P + Q + R) as u32) {
                 if let Some((sign, new_blade_index)) = index_table[index_self][index_other] {
                     if sign > 0 {
-                        ret[new_blade_index] += self.coefs[index_self] * other.coefs[index_other];
+                        res[new_blade_index] += self.coefs[index_self] * other.coefs[index_other];
                     } else {
-                        ret[new_blade_index] -= self.coefs[index_self] * other.coefs[index_other];
+                        res[new_blade_index] -= self.coefs[index_self] * other.coefs[index_other];
                     }
                 }
             }
         }
-        Self::new(ret)
+        Self::new(res)
     }
 
     #[inline]

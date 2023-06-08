@@ -16,11 +16,11 @@ impl<const N: usize> MatN<N> {
 
     #[inline]
     pub fn unit() -> Self {
-        let mut ret = Self::from_cols([VecN::<N>::zero(); N]);
+        let mut res = Self::from_cols([VecN::<N>::zero(); N]);
         for index in 0..N {
-            ret.cols[index].e[index] = 1.0;
+            res.cols[index].e[index] = 1.0;
         }
-        ret
+        res
     }
 
     #[inline]

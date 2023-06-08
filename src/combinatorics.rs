@@ -54,7 +54,7 @@ pub fn display_blade<const K: usize>(blade: &[bool; K]) -> String {
 /// TODO: remove N_OVER_K generic parameter when feature generic_const_exprs is stabilized
 pub const fn generate_combinations<const N: usize, const K: usize>() -> [[bool; N]; binomial(N, K)]
 {
-    let mut ret = [[false; N]; binomial(N, K)];
+    let mut res = [[false; N]; binomial(N, K)];
     let mut state = [false; N];
 
     let mut index = 0;
@@ -67,7 +67,7 @@ pub const fn generate_combinations<const N: usize, const K: usize>() -> [[bool; 
 
     let mut index = 0;
     while index < binomial(N, K) {
-        ret[index] = state;
+        res[index] = state;
 
         if x == 0 {
             x = 1;
@@ -94,13 +94,13 @@ pub const fn generate_combinations<const N: usize, const K: usize>() -> [[bool; 
         }
         index += 1;
     }
-    ret
+    res
 }
 
 /// returns array of one-hot encoded combinations of N elements in ascending length, and in "cool-lex" order for combinations of the same length;
 /// TODO: lexicographical order
 pub const fn generate_subsets<const N: usize>() -> [[bool; N]; 2_usize.pow(N as u32)] {
-    let mut ret = [[false; N]; 2_usize.pow(N as u32)];
+    let mut res = [[false; N]; 2_usize.pow(N as u32)];
 
     let mut index = 0;
     let mut grade = 0;
@@ -121,7 +121,7 @@ pub const fn generate_subsets<const N: usize>() -> [[bool; N]; 2_usize.pow(N as 
 
             let mut subindex = 0;
             while subindex < n_combinations_in_grade {
-                ret[index] = state;
+                res[index] = state;
 
                 if x == 0 {
                     x = 1;
@@ -156,7 +156,7 @@ pub const fn generate_subsets<const N: usize>() -> [[bool; N]; 2_usize.pow(N as 
             // TODO: middle-grade anti-blade for even N?
             let mut subindex = 0;
             while subindex < n_combinations_in_grade {
-                ret[index] = not(&ret[2_usize.pow(N as u32) - 1 - index]);
+                res[index] = not(&res[2_usize.pow(N as u32) - 1 - index]);
 
                 subindex += 1;
                 index += 1;
@@ -166,7 +166,7 @@ pub const fn generate_subsets<const N: usize>() -> [[bool; N]; 2_usize.pow(N as 
         grade += 1;
     }
 
-    ret
+    res
 }
 
 /// Computes the sign and new blade for the geometric product between unit blades a and b,
@@ -215,23 +215,23 @@ pub const fn gprod_unit_blades<const N: usize>(
 }
 
 const fn and<const N: usize>(a: &[bool; N], b: &[bool; N]) -> [bool; N] {
-    let mut ret = [false; N];
+    let mut res = [false; N];
     let mut index = 0;
     while index < N {
-        ret[index] = a[index] && b[index];
+        res[index] = a[index] && b[index];
         index += 1;
     }
-    ret
+    res
 }
 
 const fn not<const N: usize>(a: &[bool; N]) -> [bool; N] {
-    let mut ret = [false; N];
+    let mut res = [false; N];
     let mut index = 0;
     while index < N {
-        ret[index] = !a[index];
+        res[index] = !a[index];
         index += 1;
     }
-    ret
+    res
 }
 
 const fn or<const N: usize>(a: &[bool; N], b: &[bool; N]) -> [bool; N] {
@@ -243,37 +243,37 @@ const fn sub<const N: usize>(a: &[bool; N], b: &[bool; N]) -> [bool; N] {
 }
 
 const fn cumsum_from_left<const N: usize>(a: &[bool; N]) -> [u32; N] {
-    let mut ret = [0; N];
+    let mut res = [0; N];
     let mut index = 0;
     let mut cumsum = 0;
     while index < N {
         cumsum += a[index] as u32;
-        ret[index] = cumsum;
+        res[index] = cumsum;
         index += 1;
     }
-    ret
+    res
 }
 
 const fn cumsum_from_right<const N: usize>(a: &[bool; N]) -> [u32; N] {
-    let mut ret = [0; N];
+    let mut res = [0; N];
     let mut index = 0;
     let mut cumsum = 0;
     while index < N {
         cumsum += a[(N - 1) - index] as u32;
-        ret[(N - 1) - index] = cumsum;
+        res[(N - 1) - index] = cumsum;
         index += 1;
     }
-    ret
+    res
 }
 
 const fn saturating_sub<const N: usize>(a: &[u32; N], rhs: u32) -> [u32; N] {
-    let mut ret = [0; N];
+    let mut res = [0; N];
     let mut index = 0;
     while index < N {
-        ret[index] = a[index].saturating_sub(rhs);
+        res[index] = a[index].saturating_sub(rhs);
         index += 1;
     }
-    ret
+    res
 }
 
 const fn sum_masked<const N: usize>(a: &[u32; N], mask: &[bool; N]) -> u32 {
@@ -423,21 +423,21 @@ pub const fn index_table<const N: usize>(
 where
     [(); 2_usize.pow((N) as u32)]:,
 {
-    let mut ret = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
+    let mut res = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
 
     let mut index_a = 0;
     while index_a < 2_usize.pow(N as u32) {
         let mut index_b = 0;
         while index_b < 2_usize.pow(N as u32) {
             if let Some((sig, blade)) = input_table[index_a][index_b] {
-                ret[index_a][index_b] =
+                res[index_a][index_b] =
                     Some((sig, combination_index_mapping(&blade, combinations)));
             }
             index_b += 1;
         }
         index_a += 1;
     }
-    ret
+    res
 }
 
 #[cfg(test)]

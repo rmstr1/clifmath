@@ -52,12 +52,12 @@ impl Mat4 {
 
     #[inline]
     pub fn to_array_col_major(&self) -> [f32; 4 * 4] {
-        let mut ret = [0.0; 4 * 4];
+        let mut res = [0.0; 4 * 4];
         for col_index in 0..4 {
             for row_index in 0..4 {
-                ret[col_index * 4 + row_index] = self.cols[col_index].e[row_index]
+                res[col_index * 4 + row_index] = self.cols[col_index].e[row_index]
             }
         }
-        ret
+        res
     }
 }

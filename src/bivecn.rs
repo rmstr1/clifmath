@@ -22,11 +22,11 @@ impl<const N: usize> Add<Self> for BivecN<N> {
 
     #[inline]
     fn add(self, rhs: Self) -> Self {
-        let mut ret = [0.0; N];
+        let mut res = [0.0; N];
         for index in 0..N {
-            ret[index] = self.e[index] + rhs.e[index];
+            res[index] = self.e[index] + rhs.e[index];
         }
-        Self::new(ret)
+        Self::new(res)
     }
 }
 

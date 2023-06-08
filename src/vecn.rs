@@ -36,20 +36,20 @@ impl<const N: usize> VecN<N> {
     // TODO: check correctness
     #[inline]
     pub fn wedge_generic(self, other: Self) -> BivecN<{ binomial(N, 2) }> {
-        let mut ret = [0.0; binomial(N, 2)];
+        let mut res = [0.0; binomial(N, 2)];
         let mut index = 0;
         for index_a in 0..N {
             for index_b in 0..N {
                 if index_a > index_b {
-                    ret[index] += self.e[index_a] * other.e[index_b];
+                    res[index] += self.e[index_a] * other.e[index_b];
                     index += 1;
                 } else if index_b > index_a {
-                    ret[index] -= self.e[index_a] * other.e[index_b];
+                    res[index] -= self.e[index_a] * other.e[index_b];
                     index += 1;
                 }
             }
         }
-        BivecN::new(ret)
+        BivecN::new(res)
     }
 
     /// geometric product
@@ -90,11 +90,11 @@ impl<const N: usize> VecN<N> {
 
     #[inline]
     pub fn lerp(self, other: Self, t: f32) -> Self {
-        let mut ret = [0.0; N];
+        let mut res = [0.0; N];
         for index in 0..N {
-            ret[index] = (1.0 - t) * self.e[index] + t * other.e[index];
+            res[index] = (1.0 - t) * self.e[index] + t * other.e[index];
         }
-        Self::new(ret)
+        Self::new(res)
     }
 
     #[inline]
@@ -123,11 +123,11 @@ impl<const N: usize> Add for VecN<N> {
 
     #[inline]
     fn add(self, rhs: Self) -> Self {
-        let mut ret = [0.0; N];
+        let mut res = [0.0; N];
         for index in 0..N {
-            ret[index] = self.e[index] + rhs.e[index];
+            res[index] = self.e[index] + rhs.e[index];
         }
-        Self::new(ret)
+        Self::new(res)
     }
 }
 
@@ -152,11 +152,11 @@ impl<const N: usize> Sub for VecN<N> {
 
     #[inline]
     fn sub(self, rhs: Self) -> Self {
-        let mut ret = [0.0; N];
+        let mut res = [0.0; N];
         for index in 0..N {
-            ret[index] = self.e[index] - rhs.e[index];
+            res[index] = self.e[index] - rhs.e[index];
         }
-        Self::new(ret)
+        Self::new(res)
     }
 }
 
@@ -181,11 +181,11 @@ impl<const N: usize> Mul for VecN<N> {
 
     #[inline]
     fn mul(self, rhs: Self) -> Self {
-        let mut ret = [0.0; N];
+        let mut res = [0.0; N];
         for index in 0..N {
-            ret[index] = self.e[index] * rhs.e[index];
+            res[index] = self.e[index] * rhs.e[index];
         }
-        Self::new(ret)
+        Self::new(res)
     }
 }
 
@@ -226,11 +226,11 @@ impl<const N: usize> Div for VecN<N> {
 
     #[inline]
     fn div(self, rhs: Self) -> Self {
-        let mut ret = [0.0; N];
+        let mut res = [0.0; N];
         for index in 0..N {
-            ret[index] = self.e[index] / rhs.e[index];
+            res[index] = self.e[index] / rhs.e[index];
         }
-        Self::new(ret)
+        Self::new(res)
     }
 }
 
@@ -262,11 +262,11 @@ impl<const N: usize> Rem for VecN<N> {
 
     #[inline]
     fn rem(self, rhs: Self) -> Self {
-        let mut ret = [0.0; N];
+        let mut res = [0.0; N];
         for index in 0..N {
-            ret[index] = self.e[index] % rhs.e[index];
+            res[index] = self.e[index] % rhs.e[index];
         }
-        Self::new(ret)
+        Self::new(res)
     }
 }
 
