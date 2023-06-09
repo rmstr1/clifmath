@@ -3,8 +3,10 @@
 //pub mod __snippets_for_testing_compiler_output;
 pub mod bivec3;
 pub mod bivecn;
+pub mod blade_encoding;
 pub mod clif;
 pub mod combinatorics;
+pub mod kvecn;
 pub mod mat3;
 pub mod mat4;
 pub mod matn;

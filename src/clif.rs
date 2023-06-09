@@ -1,11 +1,12 @@
+use crate::blade_encoding::BladeEncoding;
 use crate::combinatorics::*;
 
 pub type Coefs<const N: usize> = [f32; 2_usize.pow((N) as u32)];
 
-pub type Combinations<const N: usize> = [[bool; N]; 2_usize.pow(N as u32)];
+pub type Blades<const N: usize> = [BladeEncoding<N>; 2_usize.pow(N as u32)];
 
 pub type CayleyTable<const N: usize> =
-    [[Option<(i8, [bool; N])>; 2_usize.pow((N) as u32)]; 2_usize.pow((N) as u32)];
+    [[Option<(i8, BladeEncoding<N>)>; 2_usize.pow((N) as u32)]; 2_usize.pow((N) as u32)];
 
 pub type IndexTable<const N: usize> =
     [[Option<(i8, usize)>; 2_usize.pow((N) as u32)]; 2_usize.pow((N) as u32)];
@@ -25,7 +26,7 @@ where
     pub const N: usize = P + Q + R;
     pub const DIM: usize = 2_usize.pow((P + Q + R) as u32);
     pub const SIGNATURE: [i8; P + Q + R] = signature(P, Q, R);
-    pub const COMBINATIONS: Combinations<{ P + Q + R }> = generate_subsets::<{ P + Q + R }>();
+    pub const COMBINATIONS: Blades<{ P + Q + R }> = generate_blade::<{ P + Q + R }>();
 
     pub const GPROD_CAYLEY_TABLE: CayleyTable<{ P + Q + R }> =
         gprod_cayley_table::<{ P + Q + R }>(&Self::SIGNATURE);
@@ -120,13 +121,13 @@ where
 {
     let mut table = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
 
-    let combinations = generate_subsets::<N>();
+    let blades = generate_blade::<N>();
 
     let mut row = 0;
     while row < 2_usize.pow(N as u32) {
         let mut col = 0;
         while col < 2_usize.pow(N as u32) {
-            table[row][col] = gprod_unit_blades(&combinations[row], &combinations[col], signature);
+            table[row][col] = blades[row].gprod_unit_blades(&blades[col], signature);
 
             col += 1;
         }
@@ -149,7 +150,7 @@ where
         while col < size {
             dualized[row][col] = if let Some((sign, blade)) = table[size - 1 - col][size - 1 - row]
             {
-                Some((sign, not(&blade)))
+                Some((sign, blade.not()))
             } else {
                 None
             };
@@ -163,7 +164,7 @@ where
 
 pub const fn wedge_table_from_gprod_table<const N: usize>(
     gprod_table: &CayleyTable<N>,
-    combinations: &Combinations<N>,
+    blades: &Blades<N>,
 ) -> CayleyTable<N>
 where
     [(); 2_usize.pow((N) as u32)]:,
@@ -175,7 +176,7 @@ where
     while row < size {
         let mut col = 0;
         while col < size {
-            wedge_table[row][col] = if all_false(&and(&combinations[row], &combinations[col])) {
+            wedge_table[row][col] = if blades[row].and(&blades[col]).all_false() {
                 // same as the geometric product if the two bases dont contain any of the same basis vector
                 gprod_table[row][col]
             } else {
@@ -190,14 +191,14 @@ where
     wedge_table
 }
 
-/// returns the index of the combination in combinations
-pub const fn combination_index_mapping<const N: usize>(
-    combination: &[bool; N],
-    combinations: &[[bool; N]; 2_usize.pow(N as u32)],
+/// returns the index of the combination in blades
+pub const fn blade_to_index_mapping<const N: usize>(
+    combination: &BladeEncoding<N>,
+    blades: &[BladeEncoding<N>; 2_usize.pow(N as u32)],
 ) -> usize {
     let mut index = 0;
     while index < 2_usize.pow(N as u32) {
-        if is_equal(combination, &combinations[index]) {
+        if combination.is_equal(&blades[index]) {
             break;
         }
         index += 1;
@@ -207,7 +208,7 @@ pub const fn combination_index_mapping<const N: usize>(
 
 pub const fn index_table<const N: usize>(
     input_table: &CayleyTable<N>,
-    combinations: &Combinations<N>,
+    blades: &Blades<N>,
 ) -> IndexTable<N>
 where
     [(); 2_usize.pow((N) as u32)]:,
@@ -219,8 +220,7 @@ where
         let mut index_b = 0;
         while index_b < 2_usize.pow(N as u32) {
             if let Some((sig, blade)) = input_table[index_a][index_b] {
-                res[index_a][index_b] =
-                    Some((sig, combination_index_mapping(&blade, combinations)));
+                res[index_a][index_b] = Some((sig, blade_to_index_mapping(&blade, blades)));
             }
             index_b += 1;
         }
@@ -233,26 +233,6 @@ where
 // https://en.wikipedia.org/wiki/Cayley_table
 // note: the Cayley table of a group is an example of a latin square.
 
-/// Display blade given in one-hot encoding as string
-pub fn display_blade<const K: usize>(blade: &[bool; K]) -> String {
-    let d: String = blade
-        .iter()
-        .enumerate()
-        .filter_map(|(index, present)| {
-            if *present {
-                Some(format!("e{}", index))
-            } else {
-                None
-            }
-        })
-        .collect();
-    if d.len() == 0 {
-        "1".to_owned()
-    } else {
-        d
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -260,9 +240,13 @@ mod tests {
     #[test]
     fn test_cayley_table() {
         println!("test clif:");
-        //let clif1 = Clif::<3, 0, 1>::zero();
-        //let clif2 = Clif::<3, 0, 1>::zero();
-        //let gporod = clif1.gprod(&clif2);
+        let clif1 = Clif::<3, 0, 0>::new([0.0, 2.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
+        let clif2 = Clif::<3, 0, 0>::new([0.0, 0.0, 2.0, 2.0, 0.0, 0.0, 0.0, 0.0]);
+        let res = clif1.gprod(&clif2);
+        println!("{:?}", clif1.coefs);
+        println!("{:?}", clif2.coefs);
+        println!("{:?}", res.coefs);
+
         //let cl = Clif::<3, 0, 1>::zero();
 
         println!("{}", Clif::<3, 0, 1>::N);
@@ -274,9 +258,9 @@ mod tests {
             for entry in row {
                 let display = if let Some((sign, blade)) = entry {
                     if sign > 0 {
-                        " ".to_string() + &display_blade(&blade)
+                        " ".to_string() + &blade.display()
                     } else {
-                        "-".to_string() + &display_blade(&blade)
+                        "-".to_string() + &blade.display()
                     }
                 } else {
                     "0".to_string()
