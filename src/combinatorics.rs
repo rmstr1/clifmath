@@ -25,30 +25,6 @@ pub const fn binomial(n: usize, mut k: usize) -> usize {
     b
 }
 
-// TODO: Cayley table from signature
-// https://en.wikipedia.org/wiki/Cayley_table
-// note: the Cayley table of a group is an example of a latin square.
-
-/// Display blade given in one-hot encoding as string
-pub fn display_blade<const K: usize>(blade: &[bool; K]) -> String {
-    let d: String = blade
-        .iter()
-        .enumerate()
-        .filter_map(|(index, present)| {
-            if *present {
-                Some(format!("e{}", index))
-            } else {
-                None
-            }
-        })
-        .collect();
-    if d.len() == 0 {
-        "1".to_owned()
-    } else {
-        d
-    }
-}
-
 /// generate list of all combinations N oder k, in "cool-lex" order
 /// Ruskey, F., Williams, A. (2005). Generating Combinations by Prefix Shifts. In: Wang, L. (eds) Computing and Combinatorics. COCOON 2005. Lecture Notes in Computer Science, vol 3595. Springer, Berlin, Heidelberg. https://doi.org/10.1007/11533719_58
 /// TODO: remove N_OVER_K generic parameter when feature generic_const_exprs is stabilized
@@ -214,7 +190,7 @@ pub const fn gprod_unit_blades<const N: usize>(
     Some((sign, new_blade))
 }
 
-const fn and<const N: usize>(a: &[bool; N], b: &[bool; N]) -> [bool; N] {
+pub const fn and<const N: usize>(a: &[bool; N], b: &[bool; N]) -> [bool; N] {
     let mut res = [false; N];
     let mut index = 0;
     while index < N {
@@ -224,7 +200,7 @@ const fn and<const N: usize>(a: &[bool; N], b: &[bool; N]) -> [bool; N] {
     res
 }
 
-const fn not<const N: usize>(a: &[bool; N]) -> [bool; N] {
+pub const fn not<const N: usize>(a: &[bool; N]) -> [bool; N] {
     let mut res = [false; N];
     let mut index = 0;
     while index < N {
@@ -300,7 +276,7 @@ const fn prod_masked<const N: usize>(a: &[i8; N], mask: &[bool; N]) -> i8 {
     prod
 }
 
-const fn is_equal<const N: usize>(a: &[bool; N], b: &[bool; N]) -> bool {
+pub const fn is_equal<const N: usize>(a: &[bool; N], b: &[bool; N]) -> bool {
     let mut index = 0;
     while index < N {
         if a[index] != b[index] {
@@ -311,228 +287,6 @@ const fn is_equal<const N: usize>(a: &[bool; N], b: &[bool; N]) -> bool {
     true
 }
 
-const fn all_false<const N: usize>(a: &[bool; N]) -> bool {
+pub const fn all_false<const N: usize>(a: &[bool; N]) -> bool {
     is_equal(a, &[false; N])
-}
-
-/// returns the index of the combination in combinations
-pub const fn combination_index_mapping<const N: usize>(
-    combination: &[bool; N],
-    combinations: &[[bool; N]; 2_usize.pow(N as u32)],
-) -> usize {
-    let mut index = 0;
-    while index < 2_usize.pow(N as u32) {
-        if is_equal(combination, &combinations[index]) {
-            break;
-        }
-        index += 1;
-    }
-    index
-}
-
-pub type Coefs<const N: usize> = [f32; 2_usize.pow((N) as u32)];
-
-pub type Combinations<const N: usize> = [[bool; N]; 2_usize.pow(N as u32)];
-
-pub type CayleyTable<const N: usize> =
-    [[Option<(i8, [bool; N])>; 2_usize.pow((N) as u32)]; 2_usize.pow((N) as u32)];
-
-pub type IndexTable<const N: usize> =
-    [[Option<(i8, usize)>; 2_usize.pow((N) as u32)]; 2_usize.pow((N) as u32)];
-
-pub const fn gprod_cayley_table<const N: usize>(signature: &[i8; N]) -> CayleyTable<N>
-where
-    [(); 2_usize.pow((N) as u32)]:,
-{
-    let mut table = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
-
-    let combinations = generate_subsets::<N>();
-
-    let mut row = 0;
-    while row < 2_usize.pow(N as u32) {
-        let mut col = 0;
-        while col < 2_usize.pow(N as u32) {
-            table[row][col] = gprod_unit_blades(&combinations[row], &combinations[col], signature);
-
-            col += 1;
-        }
-        row += 1;
-    }
-
-    table
-}
-
-pub const fn dualize_table<const N: usize>(table: &CayleyTable<N>) -> CayleyTable<N>
-where
-    [(); 2_usize.pow((N) as u32)]:,
-{
-    let size = 2_usize.pow(N as u32);
-    let mut dualized = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
-
-    let mut row = 0;
-    while row < size {
-        let mut col = 0;
-        while col < size {
-            dualized[row][col] = if let Some((sign, blade)) = table[size - 1 - col][size - 1 - row]
-            {
-                Some((sign, not(&blade)))
-            } else {
-                None
-            };
-            col += 1;
-        }
-        row += 1;
-    }
-
-    dualized
-}
-
-pub const fn wedge_table_from_gprod_table<const N: usize>(
-    gprod_table: &CayleyTable<N>,
-    combinations: &Combinations<N>,
-) -> CayleyTable<N>
-where
-    [(); 2_usize.pow((N) as u32)]:,
-{
-    let size = 2_usize.pow(N as u32);
-    let mut wedge_table = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
-
-    let mut row = 0;
-    while row < size {
-        let mut col = 0;
-        while col < size {
-            wedge_table[row][col] = if all_false(&and(&combinations[row], &combinations[col])) {
-                // same as the geometric product if the two bases dont contain any of the same basis vector
-                gprod_table[row][col]
-            } else {
-                // None otherwise
-                None
-            };
-            col += 1;
-        }
-        row += 1;
-    }
-
-    wedge_table
-}
-
-pub const fn index_table<const N: usize>(
-    input_table: &CayleyTable<N>,
-    combinations: &Combinations<N>,
-) -> IndexTable<N>
-where
-    [(); 2_usize.pow((N) as u32)]:,
-{
-    let mut res = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
-
-    let mut index_a = 0;
-    while index_a < 2_usize.pow(N as u32) {
-        let mut index_b = 0;
-        while index_b < 2_usize.pow(N as u32) {
-            if let Some((sig, blade)) = input_table[index_a][index_b] {
-                res[index_a][index_b] =
-                    Some((sig, combination_index_mapping(&blade, combinations)));
-            }
-            index_b += 1;
-        }
-        index_a += 1;
-    }
-    res
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    //#[test]
-    //fn test_combinations() {
-    //    println!("test generate_combinations:");
-    //    const N: usize = 5;
-    //    const K: usize = 3;
-    //
-    //    let combinations = generate_combinations::<N, { binomial(N as u64, K as u64) as usize }>(K);
-    //    for combination in combinations {
-    //        println!("{}", display_blade(&combination));
-    //    }
-    //
-    //    assert_eq!(true, true);
-    //}
-
-    //#[test]
-    //fn test_subsets() {
-    //    println!("test generate_subsets:");
-    //    const N: usize = 4;
-    //
-    //    let combinations = generate_subsets::<N, { 2_usize.pow(N as u32) }>();
-    //    for combination in combinations {
-    //        //println!("{}", display_blade(&combination));
-    //        print!("{: >10} ", display_blade(&combination));
-    //    }
-    //
-    //    println!("");
-    //    assert_eq!(true, true);
-    //}
-
-    #[test]
-    fn test_cayley_table() {
-        println!("test generate_subsets:");
-        const N: usize = 4;
-        let signature = [1, 1, 1, 0]; //[1; N]
-
-        let combinations = generate_subsets::<N>();
-        for combination in combinations {
-            //println!("{}", display_blade(&combination));
-            print!("{: >11} ", display_blade(&combination));
-        }
-        println!("");
-
-        println!("test cayley table:");
-
-        let table = gprod_cayley_table::<N>(&signature);
-
-        if let Some((sign, blade)) = table[3][1] {
-            print!("{: >3}", sign);
-            print!("{: >3}  ", display_blade(&blade));
-            println!("");
-        }
-
-        for row in table {
-            for entry in row {
-                let display = if let Some((sign, blade)) = entry {
-                    if sign > 0 {
-                        " ".to_string() + &display_blade(&blade)
-                    } else {
-                        "-".to_string() + &display_blade(&blade)
-                    }
-                } else {
-                    "0".to_string()
-                };
-                print!("{: >11} ", display);
-            }
-            println!("");
-        }
-
-        println!("");
-        println!("test index table:");
-        let index_table = index_table(&table, &combinations);
-
-        for row in index_table {
-            for entry in row {
-                let display = if let Some((sign, blade_index)) = entry {
-                    if sign > 0 {
-                        " ".to_string() + &blade_index.to_string()
-                    } else {
-                        "-".to_string() + &blade_index.to_string()
-                    }
-                } else {
-                    "0".to_string()
-                };
-                print!("{: >3}  ", display);
-            }
-            println!("");
-        }
-
-        println!("");
-        assert_eq!(true, true);
-    }
 }
