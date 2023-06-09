@@ -9,9 +9,9 @@ pub fn dot1(a: [f32; 4], b: [f32; 4]) -> f32 {
         .zip(b.into_iter())
         .zip(SIGNATURE.iter())
         .filter_map(|((a, b), sign)| {
-            if sign < &0 {
+            if sign > &0 {
                 Some(a * b)
-            } else if sign > &0 {
+            } else if sign < &0 {
                 Some(-(a * b))
             } else {
                 None
@@ -26,13 +26,11 @@ pub fn dotopt(a: [f32; 4], b: [f32; 4]) -> f32 {
     a.into_iter()
         .zip(b.into_iter())
         .zip(OPTSIGNATURE.iter())
-        .filter_map(
-            |((a, b), sign)| match sign {
-                Some(true) => Some(a * b),
-                Some(false) => Some(-a * b),
-                None => None,
-            }, //if sign < &0 {Some(a * b)} else if sign > &0 {Some(-(a * b))} else {None}
-        )
+        .filter_map(|((a, b), sign)| match sign {
+            Some(true) => Some(a * b),
+            Some(false) => Some(-a * b),
+            None => None,
+        })
         .sum()
 }
 
@@ -43,7 +41,7 @@ pub fn dot2(a: [f32; 4], b: [f32; 4]) -> f32 {
         let a = a[index];
         let b = b[index];
         let sign = SIGNATURE[index];
-        if sign < 0 {
+        if sign > 0 {
             sum += a * b
         } else if sign > 0 {
             sum -= a * b

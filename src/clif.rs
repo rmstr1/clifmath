@@ -11,6 +11,7 @@ pub type CayleyTable<const N: usize> =
 pub type IndexTable<const N: usize> =
     [[Option<(i8, usize)>; 2_usize.pow((N) as u32)]; 2_usize.pow((N) as u32)];
 
+#[derive(Clone)]
 pub struct Clif<const P: usize, const Q: usize, const R: usize>
 where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
@@ -21,7 +22,6 @@ where
 impl<const P: usize, const Q: usize, const R: usize> Clif<P, Q, R>
 where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
-    [[(); 2_usize.pow((P + Q + R) as u32)]; 2_usize.pow((P + Q + R) as u32)]:,
 {
     pub const N: usize = P + Q + R;
     pub const DIM: usize = 2_usize.pow((P + Q + R) as u32);
