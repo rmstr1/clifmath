@@ -76,7 +76,7 @@ pub const fn generate_combinations<const N: usize, const K: usize>(
 
 /// returns array combinations of N blades in ascending length, and in "cool-lex" order for combinations of the same length;
 /// TODO: lexicographical order?
-pub const fn generate_blade<const N: usize>() -> [BladeEncoding<N>; 2_usize.pow(N as u32)] {
+pub const fn generate_blades<const N: usize>() -> [BladeEncoding<N>; 2_usize.pow(N as u32)] {
     let mut res = [BladeEncoding::<N>::empty(); 2_usize.pow(N as u32)];
 
     let mut index = 0;

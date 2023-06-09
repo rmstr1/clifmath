@@ -26,7 +26,7 @@ where
     pub const N: usize = P + Q + R;
     pub const DIM: usize = 2_usize.pow((P + Q + R) as u32);
     pub const SIGNATURE: [i8; P + Q + R] = signature(P, Q, R);
-    pub const COMBINATIONS: Blades<{ P + Q + R }> = generate_blade::<{ P + Q + R }>();
+    pub const COMBINATIONS: Blades<{ P + Q + R }> = generate_blades::<{ P + Q + R }>();
 
     pub const GPROD_CAYLEY_TABLE: CayleyTable<{ P + Q + R }> =
         gprod_cayley_table::<{ P + Q + R }>(&Self::SIGNATURE);
@@ -121,7 +121,7 @@ where
 {
     let mut table = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
 
-    let blades = generate_blade::<N>();
+    let blades = generate_blades::<N>();
 
     let mut row = 0;
     while row < 2_usize.pow(N as u32) {
