@@ -1,3 +1,5 @@
+use std::string::ToString;
+
 #[derive(Copy, Clone, Debug)]
 pub struct BladeEncoding<const N: usize> {
     pub encoding: [bool; N],
@@ -32,13 +34,28 @@ impl<const N: usize> BladeEncoding<N> {
         Self::new(res)
     }
 
-    const fn or(&self, other: &Self) -> Self {
+    pub const fn or(&self, other: &Self) -> Self {
         self.not().and(&other.not()).not()
         //not(&and(&not(self), &not(other)))
     }
 
-    const fn sub(&self, other: &Self) -> Self {
+    pub const fn sub(&self, other: &Self) -> Self {
         self.and(&other.not())
+    }
+
+    pub const fn is_equal(&self, other: &Self) -> bool {
+        let mut index = 0;
+        while index < N {
+            if self.encoding[index] != other.encoding[index] {
+                return false;
+            }
+            index += 1;
+        }
+        true
+    }
+
+    pub const fn all_false(&self) -> bool {
+        self.is_equal(&Self::new([false; N]))
     }
 
     const fn cumsum_from_left(&self) -> [u32; N] {
@@ -63,41 +80,6 @@ impl<const N: usize> BladeEncoding<N> {
             index += 1;
         }
         res
-    }
-
-    pub const fn is_equal(&self, other: &Self) -> bool {
-        let mut index = 0;
-        while index < N {
-            if self.encoding[index] != other.encoding[index] {
-                return false;
-            }
-            index += 1;
-        }
-        true
-    }
-
-    pub const fn all_false(&self) -> bool {
-        self.is_equal(&Self::new([false; N]))
-    }
-
-    pub fn display(&self) -> String {
-        let d: String = self
-            .encoding
-            .iter()
-            .enumerate()
-            .filter_map(|(index, present)| {
-                if *present {
-                    Some(format!("e{}", index))
-                } else {
-                    None
-                }
-            })
-            .collect();
-        if d.len() == 0 {
-            "1".to_owned()
-        } else {
-            d
-        }
     }
 
     /// Computes the sign and new blade for the geometric product between unit blades a and b,
@@ -175,4 +157,26 @@ const fn prod_masked<const N: usize>(a: &[i8; N], mask: &BladeEncoding<N>) -> i8
         index += 1;
     }
     prod
+}
+
+impl<const N: usize> ToString for BladeEncoding<N> {
+    fn to_string(&self) -> String {
+        let d: String = self
+            .encoding
+            .iter()
+            .enumerate()
+            .filter_map(|(index, present)| {
+                if *present {
+                    Some(format!("e{}", index))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        if d.len() == 0 {
+            "1".to_owned()
+        } else {
+            d
+        }
+    }
 }

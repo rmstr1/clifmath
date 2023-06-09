@@ -237,6 +237,27 @@ where
 mod tests {
     use super::*;
 
+    fn display_table<T, const N: usize>(table: &[[Option<(i8, T)>; N]; N])
+    where
+        T: std::string::ToString,
+    {
+        for row in table {
+            for entry in row {
+                let display = if let Some((sign, blade)) = entry {
+                    if sign > &0 {
+                        " ".to_string() + &blade.to_string()
+                    } else {
+                        "-".to_string() + &blade.to_string()
+                    }
+                } else {
+                    "0".to_string()
+                };
+                print!("{: >11} ", display);
+            }
+            println!("");
+        }
+    }
+
     #[test]
     fn test_cayley_table() {
         println!("test clif:");
@@ -254,40 +275,21 @@ mod tests {
         println!("{:?}", Clif::<3, 0, 1>::SIGNATURE);
         println!("{:?}", Clif::<3, 0, 1>::COMBINATIONS);
 
-        for row in Clif::<3, 0, 1>::GPROD_CAYLEY_TABLE {
-            for entry in row {
-                let display = if let Some((sign, blade)) = entry {
-                    if sign > 0 {
-                        " ".to_string() + &blade.display()
-                    } else {
-                        "-".to_string() + &blade.display()
-                    }
-                } else {
-                    "0".to_string()
-                };
-                print!("{: >11} ", display);
-            }
-            println!("");
-        }
-
+        println!("gprod cayley table:");
+        display_table(&Clif::<3, 0, 1>::GPROD_CAYLEY_TABLE);
         println!("");
-        println!("test index table:");
 
-        for row in Clif::<3, 0, 1>::GPROD_INDEX_TABLE {
-            for entry in row {
-                let display = if let Some((sign, blade_index)) = entry {
-                    if sign > 0 {
-                        " ".to_string() + &blade_index.to_string()
-                    } else {
-                        "-".to_string() + &blade_index.to_string()
-                    }
-                } else {
-                    "0".to_string()
-                };
-                print!("{: >3}  ", display);
-            }
-            println!("");
-        }
+        println!("anti gprod cayley table:");
+        display_table(&Clif::<3, 0, 1>::ANTIGPROD_CAYLEY_TABLE);
+        println!("");
+
+        println!("wedge cayley table:");
+        display_table(&Clif::<3, 0, 1>::WEDGE_CAYLEY_TABLE);
+        println!("");
+
+        println!("gprod index table:");
+        display_table(&Clif::<3, 0, 1>::GPROD_INDEX_TABLE);
+        println!("");
 
         println!("");
         assert_eq!(true, true);
