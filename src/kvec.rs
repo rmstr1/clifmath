@@ -1,5 +1,6 @@
 use crate::clif::Clif;
 use crate::combinatorics::binomial;
+use std::ops::{Add, Div, Mul, Neg, Sub};
 
 // --- Traits for constraining const generics
 pub struct Assert<const COND: bool> {}
@@ -22,8 +23,6 @@ where
 
 impl<const K: usize, const P: usize, const Q: usize, const R: usize> KVec<K, P, Q, R>
 where
-    [(); 2_usize.pow((P + Q + R) as u32)]:,
-    [(); P + Q + R + 1]:,
     [(); binomial(P + Q + R, K)]:,
     Assert<{ K <= P + Q + R }>: IsTrue,
 {
@@ -38,7 +37,11 @@ where
     }
 
     #[inline]
-    pub fn dot(&self, other: Self) -> f32 {
+    pub fn dot(&self, other: Self) -> f32
+    where
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); P + Q + R + 1]:,
+    {
         let mut sum = 0.0;
         for index in 0..binomial(P + Q + R, K) {
             if let Some((sign, _)) = Clif::<P, Q, R>::GPROD_CAYLEY_TABLE[index][index] {
@@ -56,6 +59,8 @@ where
     #[inline]
     pub fn wedge<const K2: usize>(&self, other: KVec<K2, P, Q, R>) -> KVec<{ K + K2 }, P, Q, R>
     where
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); P + Q + R + 1]:,
         [(); binomial(P + Q + R, K2)]:,
         [(); binomial(P + Q + R, K + K2)]:,
         Assert<{ K2 <= P + Q + R }>: IsTrue,
@@ -83,6 +88,179 @@ where
         }
 
         KVec::<{ K + K2 }, P, Q, R>::new(res)
+    }
+
+    #[inline]
+    pub fn lerp(self, other: Self, t: f32) -> Self {
+        let mut res = [0.0; binomial(P + Q + R, K)];
+        for index in 0..binomial(P + Q + R, K) {
+            res[index] = (1.0 - t) * self.coefs[index] + t * other.coefs[index];
+        }
+        Self::new(res)
+    }
+
+    #[inline]
+    pub fn length_squared(self) -> f32
+    where
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); P + Q + R + 1]:,
+    {
+        self.dot(self)
+    }
+
+    #[inline]
+    pub fn length(self) -> f32
+    where
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); P + Q + R + 1]:,
+    {
+        self.dot(self).sqrt()
+    }
+
+    #[inline]
+    pub fn normalize(self) -> Self
+    where
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); P + Q + R + 1]:,
+    {
+        let l = self.length();
+        if l < 1.0e-9 {
+            return Self::new([0.0; binomial(P + Q + R, K)]);
+        };
+        self / l
+    }
+}
+
+impl<const K: usize, const P: usize, const Q: usize, const R: usize> Add for KVec<K, P, Q, R>
+where
+    [(); binomial(P + Q + R, K)]:,
+    Assert<{ K <= P + Q + R }>: IsTrue,
+{
+    type Output = Self;
+
+    #[inline]
+    fn add(self, rhs: Self) -> Self {
+        let mut res = [0.0; binomial(P + Q + R, K)];
+        for index in 0..binomial(P + Q + R, K) {
+            res[index] = self.coefs[index] + rhs.coefs[index];
+        }
+        Self::new(res)
+    }
+}
+
+impl<const K: usize, const P: usize, const Q: usize, const R: usize> Add<f32> for KVec<K, P, Q, R>
+where
+    [(); binomial(P + Q + R, K)]:,
+    Assert<{ K <= P + Q + R }>: IsTrue,
+{
+    type Output = Self;
+
+    #[inline]
+    fn add(self, rhs: f32) -> Self {
+        Self::new(self.coefs.map(|val| val + rhs))
+    }
+}
+
+impl<const K: usize, const P: usize, const Q: usize, const R: usize> Mul for KVec<K, P, Q, R>
+where
+    [(); binomial(P + Q + R, K)]:,
+    Assert<{ K <= P + Q + R }>: IsTrue,
+{
+    type Output = Self;
+
+    #[inline]
+    fn mul(self, rhs: Self) -> Self {
+        let mut res = [0.0; binomial(P + Q + R, K)];
+        for index in 0..binomial(P + Q + R, K) {
+            res[index] = self.coefs[index] * rhs.coefs[index];
+        }
+        Self::new(res)
+    }
+}
+
+impl<const K: usize, const P: usize, const Q: usize, const R: usize> Mul<f32> for KVec<K, P, Q, R>
+where
+    [(); binomial(P + Q + R, K)]:,
+    Assert<{ K <= P + Q + R }>: IsTrue,
+{
+    type Output = Self;
+
+    #[inline]
+    fn mul(self, rhs: f32) -> Self {
+        Self::new(self.coefs.map(|val| val * rhs))
+    }
+}
+
+impl<const K: usize, const P: usize, const Q: usize, const R: usize> Sub for KVec<K, P, Q, R>
+where
+    [(); binomial(P + Q + R, K)]:,
+    Assert<{ K <= P + Q + R }>: IsTrue,
+{
+    type Output = Self;
+
+    #[inline]
+    fn sub(self, rhs: Self) -> Self {
+        let mut res = [0.0; binomial(P + Q + R, K)];
+        for index in 0..binomial(P + Q + R, K) {
+            res[index] = self.coefs[index] - rhs.coefs[index];
+        }
+        Self::new(res)
+    }
+}
+
+impl<const K: usize, const P: usize, const Q: usize, const R: usize> Sub<f32> for KVec<K, P, Q, R>
+where
+    [(); binomial(P + Q + R, K)]:,
+    Assert<{ K <= P + Q + R }>: IsTrue,
+{
+    type Output = Self;
+
+    #[inline]
+    fn sub(self, rhs: f32) -> Self {
+        Self::new(self.coefs.map(|val| val - rhs))
+    }
+}
+
+impl<const K: usize, const P: usize, const Q: usize, const R: usize> Div for KVec<K, P, Q, R>
+where
+    [(); binomial(P + Q + R, K)]:,
+    Assert<{ K <= P + Q + R }>: IsTrue,
+{
+    type Output = Self;
+
+    #[inline]
+    fn div(self, rhs: Self) -> Self {
+        let mut res = [0.0; binomial(P + Q + R, K)];
+        for index in 0..binomial(P + Q + R, K) {
+            res[index] = self.coefs[index] / rhs.coefs[index];
+        }
+        Self::new(res)
+    }
+}
+
+impl<const K: usize, const P: usize, const Q: usize, const R: usize> Div<f32> for KVec<K, P, Q, R>
+where
+    [(); binomial(P + Q + R, K)]:,
+    Assert<{ K <= P + Q + R }>: IsTrue,
+{
+    type Output = Self;
+
+    #[inline]
+    fn div(self, rhs: f32) -> Self {
+        Self::new(self.coefs.map(|val| val / rhs))
+    }
+}
+
+impl<const K: usize, const P: usize, const Q: usize, const R: usize> Neg for KVec<K, P, Q, R>
+where
+    [(); binomial(P + Q + R, K)]:,
+    Assert<{ K <= P + Q + R }>: IsTrue,
+{
+    type Output = Self;
+
+    #[inline]
+    fn neg(self) -> Self {
+        Self::new(self.coefs.map(|val| -val))
     }
 }
 
