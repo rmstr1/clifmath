@@ -1,5 +1,6 @@
 use crate::blade_encoding::BladeEncoding;
 use crate::combinatorics::*;
+use crate::kvec::{Assert, IsTrue, KVec};
 
 pub type Coefs<const N: usize> = [f32; 2_usize.pow((N) as u32)];
 
@@ -100,6 +101,22 @@ where
     pub fn antiwedge(&self, other: &Self) -> Self {
         self.index_table_product(other, &Self::ANTIWEDGE_INDEX_TABLE)
     }
+
+    #[inline]
+    pub const fn grade_project<const K: usize>(&self) -> KVec<K, P, Q, R>
+    where
+        [(); binomial(P + Q + R, K)]:,
+        Assert<{ K <= P + Q + R }>: IsTrue,
+    {
+        let grade_offset = Self::GRADE_OFFSETS[K];
+        let mut res = [0.0; binomial(P + Q + R, K)];
+        let mut index = 0;
+        while index < binomial(P + Q + R, K) {
+            res[index] = self.coefs[index + grade_offset];
+            index += 1;
+        }
+        KVec::<K, P, Q, R>::new(res)
+    }
 }
 
 const fn signature<const N: usize>(p: usize, q: usize, r: usize) -> [i8; N] {
@@ -133,7 +150,7 @@ const fn grade_offsets<const N: usize>() -> [usize; N + 1] {
     res
 }
 
-pub const fn gprod_cayley_table<const N: usize>(signature: &[i8; N]) -> CayleyTable<N>
+const fn gprod_cayley_table<const N: usize>(signature: &[i8; N]) -> CayleyTable<N>
 where
     [(); 2_usize.pow((N) as u32)]:,
 {
@@ -155,7 +172,7 @@ where
     table
 }
 
-pub const fn dualize_table<const N: usize>(table: &CayleyTable<N>) -> CayleyTable<N>
+const fn dualize_table<const N: usize>(table: &CayleyTable<N>) -> CayleyTable<N>
 where
     [(); 2_usize.pow((N) as u32)]:,
 {
@@ -180,7 +197,7 @@ where
     dualized
 }
 
-pub const fn wedge_table_from_gprod_table<const N: usize>(
+const fn wedge_table_from_gprod_table<const N: usize>(
     gprod_table: &CayleyTable<N>,
     blades: &Blades<N>,
 ) -> CayleyTable<N>
@@ -210,7 +227,7 @@ where
 }
 
 /// returns the index of the combination in blades
-pub const fn blade_to_index_mapping<const N: usize>(
+const fn blade_to_index_mapping<const N: usize>(
     combination: &BladeEncoding<N>,
     blades: &[BladeEncoding<N>; 2_usize.pow(N as u32)],
 ) -> usize {
@@ -224,7 +241,7 @@ pub const fn blade_to_index_mapping<const N: usize>(
     index
 }
 
-pub const fn index_table<const N: usize>(
+const fn index_table<const N: usize>(
     input_table: &CayleyTable<N>,
     blades: &Blades<N>,
 ) -> IndexTable<N>
@@ -281,10 +298,12 @@ mod tests {
         println!("test clif:");
         let clif1 = Clif::<3, 0, 0>::new([0.0, 2.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
         let clif2 = Clif::<3, 0, 0>::new([0.0, 0.0, 2.0, 2.0, 0.0, 0.0, 0.0, 0.0]);
+        let d = clif2.grade_project::<1>();
         let res = clif1.gprod(&clif2);
         println!("{:?}", clif1.coefs);
         println!("{:?}", clif2.coefs);
         println!("{:?}", res.coefs);
+        println!("{:?}", d.coefs);
 
         //let cl = Clif::<3, 0, 1>::zero();
 
