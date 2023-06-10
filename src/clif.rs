@@ -5,6 +5,8 @@ pub type Coefs<const N: usize> = [f32; 2_usize.pow((N) as u32)];
 
 pub type Blades<const N: usize> = [BladeEncoding<N>; 2_usize.pow(N as u32)];
 
+pub type GradeOffsets<const N: usize> = [usize; N + 1];
+
 pub type CayleyTable<const N: usize> =
     [[Option<(i8, BladeEncoding<N>)>; 2_usize.pow((N) as u32)]; 2_usize.pow((N) as u32)];
 
@@ -22,11 +24,13 @@ where
 impl<const P: usize, const Q: usize, const R: usize> Clif<P, Q, R>
 where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
+    [(); P + Q + R + 1]:,
 {
     pub const N: usize = P + Q + R;
     pub const DIM: usize = 2_usize.pow((P + Q + R) as u32);
     pub const SIGNATURE: [i8; P + Q + R] = signature(P, Q, R);
     pub const COMBINATIONS: Blades<{ P + Q + R }> = generate_blades::<{ P + Q + R }>();
+    pub const GRADE_OFFSETS: [usize; P + Q + R + 1] = grade_offsets::<{ P + Q + R }>();
 
     pub const GPROD_CAYLEY_TABLE: CayleyTable<{ P + Q + R }> =
         gprod_cayley_table::<{ P + Q + R }>(&Self::SIGNATURE);
@@ -65,10 +69,11 @@ where
         for index_self in 0..2_usize.pow((P + Q + R) as u32) {
             for index_other in 0..2_usize.pow((P + Q + R) as u32) {
                 if let Some((sign, new_blade_index)) = index_table[index_self][index_other] {
+                    let prod = self.coefs[index_self] * other.coefs[index_other];
                     if sign > 0 {
-                        res[new_blade_index] += self.coefs[index_self] * other.coefs[index_other];
+                        res[new_blade_index] += prod;
                     } else {
-                        res[new_blade_index] -= self.coefs[index_self] * other.coefs[index_other];
+                        res[new_blade_index] -= prod;
                     }
                 }
             }
@@ -112,6 +117,19 @@ const fn signature<const N: usize>(p: usize, q: usize, r: usize) -> [i8; N] {
         res[index] = 0;
         index += 1;
     }
+    res
+}
+
+const fn grade_offsets<const N: usize>() -> [usize; N + 1] {
+    let mut res = [0; N + 1];
+    let mut cumsum = 0;
+    let mut k = 0;
+    while k <= N {
+        res[k] = cumsum;
+        cumsum += binomial(N, k);
+        k += 1;
+    }
+
     res
 }
 
@@ -271,9 +289,15 @@ mod tests {
         //let cl = Clif::<3, 0, 1>::zero();
 
         println!("{}", Clif::<3, 0, 1>::N);
+        println!("");
         println!("{}", Clif::<3, 0, 1>::DIM);
+        println!("");
         println!("{:?}", Clif::<3, 0, 1>::SIGNATURE);
+        println!("");
         println!("{:?}", Clif::<3, 0, 1>::COMBINATIONS);
+        println!("");
+        println!("{:?}", Clif::<3, 0, 1>::GRADE_OFFSETS);
+        println!("");
 
         println!("gprod cayley table:");
         display_table(&Clif::<3, 0, 1>::GPROD_CAYLEY_TABLE);
