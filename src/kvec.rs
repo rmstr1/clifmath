@@ -270,7 +270,6 @@ mod tests {
 
     #[test]
     fn test_dot_product() {
-        println!("test clif:");
         let vec1 = KVec::<1, 3, 0, 0>::new([1.0, 2.0, 3.0]);
         let vec2 = KVec::<1, 3, 0, 0>::new([4.0, 5.0, 6.0]);
         assert!(vec1.dot(vec2) == 1.0 * 4.0 + 2.0 * 5.0 + 3.0 * 6.0);
@@ -278,7 +277,6 @@ mod tests {
 
     #[test]
     fn test_wedge_product() {
-        println!("test clif:");
         let vec1 = KVec::<1, 3, 0, 0>::new([2.0, 0.0, 0.0]);
         let vec2 = KVec::<1, 3, 0, 0>::new([0.0, 2.0, 0.0]);
         let vec3 = KVec::<1, 3, 0, 0>::new([0.0, 0.0, 2.0]);

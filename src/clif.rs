@@ -103,6 +103,52 @@ where
     }
 
     #[inline]
+    pub fn inner_table_product(&self, other: &Self, table: &CayleyTable<{ P + Q + R }>) -> f32 {
+        let mut res = 0.0;
+        for index in 0..2_usize.pow((P + Q + R) as u32) {
+            if let Some((sign, _)) = table[index][index] {
+                let prod = self.coefs[index] * other.coefs[index];
+                if sign > 0 {
+                    res += prod;
+                } else {
+                    res -= prod;
+                }
+            }
+        }
+        res
+    }
+
+    #[inline]
+    pub fn dot(&self, other: &Self) -> f32 {
+        self.inner_table_product(other, &Self::GPROD_CAYLEY_TABLE)
+    }
+
+    #[inline]
+    pub fn antidot(&self, other: &Self) -> f32 {
+        self.inner_table_product(other, &Self::ANTIGPROD_CAYLEY_TABLE)
+    }
+
+    #[inline]
+    pub fn reverse(&self) -> Self {
+        unimplemented!()
+    }
+
+    #[inline]
+    pub fn antireverse(&self) -> Self {
+        unimplemented!()
+    }
+
+    #[inline]
+    pub fn left_complement(&self) -> Self {
+        unimplemented!()
+    }
+
+    #[inline]
+    pub fn right_complement(&self) -> Self {
+        unimplemented!()
+    }
+
+    #[inline]
     pub const fn grade_project<const K: usize>(&self) -> KVec<K, P, Q, R>
     where
         [(); binomial(P + Q + R, K)]:,
@@ -298,12 +344,14 @@ mod tests {
         println!("test clif:");
         let clif1 = Clif::<3, 0, 0>::new([0.0, 2.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
         let clif2 = Clif::<3, 0, 0>::new([0.0, 0.0, 2.0, 2.0, 0.0, 0.0, 0.0, 0.0]);
-        let d = clif2.grade_project::<1>();
+        let gp = clif2.grade_project::<1>();
         let res = clif1.gprod(&clif2);
+        let d = clif1.dot(&clif2);
         println!("{:?}", clif1.coefs);
         println!("{:?}", clif2.coefs);
         println!("{:?}", res.coefs);
-        println!("{:?}", d.coefs);
+        println!("{:?}", gp.coefs);
+        println!("{:?}", d);
 
         //let cl = Clif::<3, 0, 1>::zero();
 
