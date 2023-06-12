@@ -6,14 +6,13 @@ pub type Coefs<const N: usize> = [f32; 2_usize.pow((N) as u32)];
 
 pub type Blades<const N: usize> = [BladeEncoding<N>; 2_usize.pow(N as u32)];
 
-pub type GradeOffsets<const N: usize> = [usize; N + 1];
-
 pub type CayleyTable<const N: usize> =
     [[Option<(i8, BladeEncoding<N>)>; 2_usize.pow((N) as u32)]; 2_usize.pow((N) as u32)];
 
 pub type IndexTable<const N: usize> =
     [[Option<(i8, usize)>; 2_usize.pow((N) as u32)]; 2_usize.pow((N) as u32)];
 
+/// Clifford Algebra with signature <P, Q, R>
 #[derive(Clone)]
 pub struct Clif<const P: usize, const Q: usize, const R: usize>
 where
@@ -32,9 +31,10 @@ where
     pub const SIGNATURE: [i8; P + Q + R] = signature(P, Q, R);
     pub const COMBINATIONS: Blades<{ P + Q + R }> = generate_blades::<{ P + Q + R }>();
     pub const GRADE_OFFSETS: [usize; P + Q + R + 1] = grade_offsets::<{ P + Q + R }>();
-    pub const REVERSION_PARITIES: [i8; 2_usize.pow((P + Q + R) as u32)] =
+
+    pub const REVERSION_SIGNS: [i8; 2_usize.pow((P + Q + R) as u32)] =
         reversion_parities::<{ P + Q + R }>(&Self::COMBINATIONS);
-    pub const ANTIREVERSION_PARITIES: [i8; 2_usize.pow((P + Q + R) as u32)] =
+    pub const ANTIREVERSION_SIGNS: [i8; 2_usize.pow((P + Q + R) as u32)] =
         antireversion_parities::<{ P + Q + R }>(&Self::COMBINATIONS);
     pub const LEFT_COMPLEMENT_SIGNS: [i8; 2_usize.pow((P + Q + R) as u32)] =
         left_complement_parities::<{ P + Q + R }>(&Self::COMBINATIONS);
@@ -142,7 +142,7 @@ where
     pub fn reverse(&self) -> Self {
         let mut res = self.coefs.clone();
         for index in 0..2_usize.pow((P + Q + R) as u32) {
-            if Self::REVERSION_PARITIES[index] == -1 {
+            if Self::REVERSION_SIGNS[index] == -1 {
                 res[index] = -res[index];
             }
         }
@@ -153,7 +153,7 @@ where
     pub fn antireverse(&self) -> Self {
         let mut res = self.coefs.clone();
         for index in 0..2_usize.pow((P + Q + R) as u32) {
-            if Self::ANTIREVERSION_PARITIES[index] == -1 {
+            if Self::ANTIREVERSION_SIGNS[index] == -1 {
                 res[index] = -res[index];
             }
         }
@@ -410,10 +410,6 @@ where
     res
 }
 
-// TODO: Cayley table from signature
-// https://en.wikipedia.org/wiki/Cayley_table
-// note: the Cayley table of a group is an example of a latin square.
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -465,10 +461,10 @@ mod tests {
         println!("{:?}\n", Clif::<3, 0, 1>::COMBINATIONS);
         println!("GRADE_OFFSETS");
         println!("{:?}\n", Clif::<3, 0, 1>::GRADE_OFFSETS);
-        println!("REVERSION_PARITIES");
-        println!("{:?}\n", Clif::<3, 0, 1>::REVERSION_PARITIES);
-        println!("ANTIREVERSION_PARITIES");
-        println!("{:?}\n", Clif::<3, 0, 1>::ANTIREVERSION_PARITIES);
+        println!("REVERSION_SIGNS");
+        println!("{:?}\n", Clif::<3, 0, 1>::REVERSION_SIGNS);
+        println!("ANTIREVERSION_SIGNS");
+        println!("{:?}\n", Clif::<3, 0, 1>::ANTIREVERSION_SIGNS);
         println!("LEFT_COMPLEMENT_SIGNS");
         println!("{:?}\n", Clif::<3, 0, 1>::LEFT_COMPLEMENT_SIGNS);
         println!("RIGHT_COMPLEMENT_SIGNS");

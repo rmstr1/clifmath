@@ -131,7 +131,44 @@ where
     }
 
     #[inline]
-    pub fn left_complement(self) -> KVec<{ P + Q + R - K }, P, Q, R>
+    fn reversion_core(&self, signs: &[i8; 2_usize.pow((P + Q + R) as u32)]) -> Self
+    where
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); P + Q + R + 1]:,
+    {
+        let grade_offset: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
+        let mut res = self.coefs.clone();
+        for index in 0..binomial(P + Q + R, K) {
+            if signs[index + grade_offset] == -1 {
+                res[index] = -res[index];
+            }
+        }
+        Self::new(res)
+    }
+
+    #[inline]
+    pub fn reverse(&self) -> Self
+    where
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); P + Q + R + 1]:,
+    {
+        self.reversion_core(&Clif::<P, Q, R>::REVERSION_SIGNS)
+    }
+
+    #[inline]
+    pub fn antireverse(&self) -> Self
+    where
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); P + Q + R + 1]:,
+    {
+        self.reversion_core(&Clif::<P, Q, R>::ANTIREVERSION_SIGNS)
+    }
+
+    #[inline]
+    fn dualization_core(
+        &self,
+        signs: &[i8; 2_usize.pow((P + Q + R) as u32)],
+    ) -> KVec<{ P + Q + R - K }, P, Q, R>
     where
         [(); 2_usize.pow((P + Q + R) as u32)]:,
         [(); P + Q + R + 1]:,
@@ -144,13 +181,24 @@ where
         for index in 0..binomial(P + Q + R, K) {
             let dual_coef = self.coefs
                 [Clif::<P, Q, R>::DUAL_INDICES[index + grade_offset_res] - grade_offset_self];
-            if Clif::<P, Q, R>::LEFT_COMPLEMENT_SIGNS[index + grade_offset_res] == 1 {
+            if signs[index + grade_offset_res] == 1 {
                 res[index] = dual_coef;
             } else {
                 res[index] = -dual_coef;
             }
         }
         KVec::<{ P + Q + R - K }, P, Q, R>::new(res)
+    }
+
+    #[inline]
+    pub fn left_complement(self) -> KVec<{ P + Q + R - K }, P, Q, R>
+    where
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); P + Q + R + 1]:,
+        [(); binomial(P + Q + R, P + Q + R - K)]:,
+        Assert<{ P + Q + R - K <= P + Q + R }>: IsTrue,
+    {
+        self.dualization_core(&Clif::<P, Q, R>::LEFT_COMPLEMENT_SIGNS)
     }
 
     #[inline]
@@ -161,51 +209,7 @@ where
         [(); binomial(P + Q + R, P + Q + R - K)]:,
         Assert<{ P + Q + R - K <= P + Q + R }>: IsTrue,
     {
-        let grade_offset_self: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
-        let grade_offset_res: usize = Clif::<P, Q, R>::GRADE_OFFSETS[P + Q + R - K];
-        let mut res = [0.0; binomial(P + Q + R, P + Q + R - K)];
-        for index in 0..binomial(P + Q + R, K) {
-            let dual_coef = self.coefs
-                [Clif::<P, Q, R>::DUAL_INDICES[index + grade_offset_res] - grade_offset_self];
-            if Clif::<P, Q, R>::RIGHT_COMPLEMENT_SIGNS[index + grade_offset_res] == 1 {
-                res[index] = dual_coef;
-            } else {
-                res[index] = -dual_coef;
-            }
-        }
-        KVec::<{ P + Q + R - K }, P, Q, R>::new(res)
-    }
-
-    #[inline]
-    pub fn reverse(&self) -> Self
-    where
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); P + Q + R + 1]:,
-    {
-        let grade_offset: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
-        let mut res = self.coefs.clone();
-        for index in 0..binomial(P + Q + R, K) {
-            if Clif::<P, Q, R>::REVERSION_PARITIES[index + grade_offset] == -1 {
-                res[index] = -res[index];
-            }
-        }
-        Self::new(res)
-    }
-
-    #[inline]
-    pub fn antireverse(&self) -> Self
-    where
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); P + Q + R + 1]:,
-    {
-        let grade_offset: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
-        let mut res = self.coefs.clone();
-        for index in 0..binomial(P + Q + R, K) {
-            if Clif::<P, Q, R>::ANTIREVERSION_PARITIES[index + grade_offset] == -1 {
-                res[index] = -res[index];
-            }
-        }
-        Self::new(res)
+        self.dualization_core(&Clif::<P, Q, R>::RIGHT_COMPLEMENT_SIGNS)
     }
 }
 

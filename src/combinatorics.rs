@@ -29,7 +29,7 @@ pub const fn binomial(n: usize, mut k: usize) -> usize {
 /// computes the parity of reverting a permutation of n elements with neighbour-swaps.
 /// i.e. returns 1 if the permutation can be reverted in an even number of neighbour-swaps, -1 if it can be reverted in an odd number of neighbour-swaps.
 pub const fn reversion_parity(n: usize) -> i8 {
-    if n as i32 * (n as i32 - 1) / 2 % 2 == 0 {
+    if ((n as i32 - 1) * n as i32 / 2) % 2 == 0 {
         1
     } else {
         -1
