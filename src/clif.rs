@@ -32,6 +32,8 @@ where
     pub const SIGNATURE: [i8; P + Q + R] = signature(P, Q, R);
     pub const COMBINATIONS: Blades<{ P + Q + R }> = generate_blades::<{ P + Q + R }>();
     pub const GRADE_OFFSETS: [usize; P + Q + R + 1] = grade_offsets::<{ P + Q + R }>();
+    pub const REVERSION_PARITIES: [i8; 2_usize.pow((P + Q + R) as u32)] =
+        reversion_parities::<{ P + Q + R }>(&Self::COMBINATIONS);
 
     pub const GPROD_CAYLEY_TABLE: CayleyTable<{ P + Q + R }> =
         gprod_cayley_table::<{ P + Q + R }>(&Self::SIGNATURE);
@@ -130,7 +132,13 @@ where
 
     #[inline]
     pub fn reverse(&self) -> Self {
-        unimplemented!()
+        let mut res = self.coefs.clone();
+        for index in 0..2_usize.pow((P + Q + R) as u32) {
+            if Self::REVERSION_PARITIES[index] == -1 {
+                res[index] = -res[index];
+            }
+        }
+        Self::new(res)
     }
 
     #[inline]
@@ -193,6 +201,16 @@ const fn grade_offsets<const N: usize>() -> [usize; N + 1] {
         k += 1;
     }
 
+    res
+}
+
+const fn reversion_parities<const N: usize>(blades: &Blades<N>) -> [i8; 2_usize.pow((N) as u32)] {
+    let mut res = [0; 2_usize.pow((N) as u32)];
+    let mut index = 0;
+    while index <= N {
+        res[index] = blades[index].reversion_parity();
+        index += 1;
+    }
     res
 }
 

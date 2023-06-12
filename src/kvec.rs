@@ -100,7 +100,7 @@ where
     }
 
     #[inline]
-    pub fn length_squared(self) -> f32
+    pub fn norm_squared(self) -> f32
     where
         [(); 2_usize.pow((P + Q + R) as u32)]:,
         [(); P + Q + R + 1]:,
@@ -109,7 +109,7 @@ where
     }
 
     #[inline]
-    pub fn length(self) -> f32
+    pub fn norm(self) -> f32
     where
         [(); 2_usize.pow((P + Q + R) as u32)]:,
         [(); P + Q + R + 1]:,
@@ -123,11 +123,37 @@ where
         [(); 2_usize.pow((P + Q + R) as u32)]:,
         [(); P + Q + R + 1]:,
     {
-        let l = self.length();
+        let l = self.norm();
         if l < 1.0e-9 {
             return Self::new([0.0; binomial(P + Q + R, K)]);
         };
         self / l
+    }
+
+    #[inline]
+    pub fn left_complement(self) -> Self {
+        unimplemented!()
+    }
+
+    #[inline]
+    pub fn right_complement(self) -> Self {
+        unimplemented!()
+    }
+
+    #[inline]
+    pub fn reverse(&self) -> Self
+    where
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); P + Q + R + 1]:,
+    {
+        let grade_offset: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
+        let mut res = self.coefs.clone();
+        for index in 0..binomial(P + Q + R, K) {
+            if Clif::<P, Q, R>::REVERSION_PARITIES[index + grade_offset] == -1 {
+                res[index] = -res[index];
+            }
+        }
+        Self::new(res)
     }
 }
 

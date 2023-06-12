@@ -1,3 +1,4 @@
+use super::combinatorics::reversion_parity;
 use std::string::ToString;
 
 #[derive(Copy, Clone, Debug)]
@@ -122,6 +123,22 @@ impl<const N: usize> BladeEncoding<N> {
         let new_blade = a_sub_b.or(&b_sub_a); // non-duplicate basis vectors
 
         Some((sign, new_blade))
+    }
+
+    const fn count(&self) -> usize {
+        let mut index = 0;
+        let mut sum = 0;
+        while index < N {
+            if self.encoding[index] {
+                sum += 1;
+            }
+            index += 1;
+        }
+        sum
+    }
+
+    pub const fn reversion_parity(&self) -> i8 {
+        reversion_parity(self.count())
     }
 }
 

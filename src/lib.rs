@@ -5,6 +5,7 @@ pub mod bivec3;
 pub mod bivecn;
 pub mod blade_encoding;
 pub mod clif;
+pub mod clif_even;
 pub mod combinatorics;
 pub mod kvec;
 pub mod mat3;
