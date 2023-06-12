@@ -155,6 +155,22 @@ where
         }
         Self::new(res)
     }
+
+    #[inline]
+    pub fn antireverse(&self) -> Self
+    where
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); P + Q + R + 1]:,
+    {
+        let grade_offset: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
+        let mut res = self.coefs.clone();
+        for index in 0..binomial(P + Q + R, K) {
+            if Clif::<P, Q, R>::ANTIREVERSION_PARITIES[index + grade_offset] == -1 {
+                res[index] = -res[index];
+            }
+        }
+        Self::new(res)
+    }
 }
 
 impl<const K: usize, const P: usize, const Q: usize, const R: usize> Add for KVec<K, P, Q, R>

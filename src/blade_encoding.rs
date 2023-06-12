@@ -125,7 +125,7 @@ impl<const N: usize> BladeEncoding<N> {
         Some((sign, new_blade))
     }
 
-    const fn count(&self) -> usize {
+    const fn grade(&self) -> usize {
         let mut index = 0;
         let mut sum = 0;
         while index < N {
@@ -137,8 +137,16 @@ impl<const N: usize> BladeEncoding<N> {
         sum
     }
 
+    const fn antigrade(&self) -> usize {
+        N - self.grade()
+    }
+
     pub const fn reversion_parity(&self) -> i8 {
-        reversion_parity(self.count())
+        reversion_parity(self.grade())
+    }
+
+    pub const fn antireversion_parity(&self) -> i8 {
+        self.reversion_parity() * (-1_i8).pow((self.grade() * self.antigrade()) as u32)
     }
 }
 
