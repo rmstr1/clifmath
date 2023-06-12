@@ -215,7 +215,7 @@ const fn grade_offsets<const N: usize>() -> [usize; N + 1] {
 const fn reversion_parities<const N: usize>(blades: &Blades<N>) -> [i8; 2_usize.pow((N) as u32)] {
     let mut res = [0; 2_usize.pow((N) as u32)];
     let mut index = 0;
-    while index <= N {
+    while index < 2_usize.pow(N as u32) {
         res[index] = blades[index].reversion_parity();
         index += 1;
     }
@@ -227,7 +227,7 @@ const fn antireversion_parities<const N: usize>(
 ) -> [i8; 2_usize.pow((N) as u32)] {
     let mut res = [0; 2_usize.pow((N) as u32)];
     let mut index = 0;
-    while index <= N {
+    while index < 2_usize.pow(N as u32) {
         res[index] = blades[index].antireversion_parity();
         index += 1;
     }
@@ -402,6 +402,10 @@ mod tests {
         println!("{:?}", Clif::<3, 0, 1>::COMBINATIONS);
         println!("");
         println!("{:?}", Clif::<3, 0, 1>::GRADE_OFFSETS);
+        println!("");
+        println!("{:?}", Clif::<3, 0, 1>::REVERSION_PARITIES);
+        println!("");
+        println!("{:?}", Clif::<3, 0, 1>::ANTIREVERSION_PARITIES);
         println!("");
 
         println!("gprod cayley table:");

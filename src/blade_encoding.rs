@@ -146,7 +146,7 @@ impl<const N: usize> BladeEncoding<N> {
     }
 
     pub const fn antireversion_parity(&self) -> i8 {
-        self.reversion_parity() * (-1_i8).pow((self.grade() * self.antigrade()) as u32)
+        reversion_parity(self.antigrade())
     }
 }
 
