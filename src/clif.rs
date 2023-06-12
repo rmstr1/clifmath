@@ -36,6 +36,12 @@ where
         reversion_parities::<{ P + Q + R }>(&Self::COMBINATIONS);
     pub const ANTIREVERSION_PARITIES: [i8; 2_usize.pow((P + Q + R) as u32)] =
         antireversion_parities::<{ P + Q + R }>(&Self::COMBINATIONS);
+    pub const LEFT_COMPLEMENT_SIGNS: [i8; 2_usize.pow((P + Q + R) as u32)] =
+        left_complement_parities::<{ P + Q + R }>(&Self::COMBINATIONS);
+    pub const RIGHT_COMPLEMENT_SIGNS: [i8; 2_usize.pow((P + Q + R) as u32)] =
+        right_complement_parities::<{ P + Q + R }>(&Self::COMBINATIONS);
+    pub const DUAL_INDICES: [usize; 2_usize.pow((P + Q + R) as u32)] =
+        dual_index_mapping::<{ P + Q + R }>(&Self::COMBINATIONS);
 
     pub const GPROD_CAYLEY_TABLE: CayleyTable<{ P + Q + R }> =
         gprod_cayley_table::<{ P + Q + R }>(&Self::SIGNATURE);
@@ -156,12 +162,30 @@ where
 
     #[inline]
     pub fn left_complement(&self) -> Self {
-        unimplemented!()
+        let mut res = [0.0; 2_usize.pow((P + Q + R) as u32)];
+        for index in 0..2_usize.pow((P + Q + R) as u32) {
+            let dual_coef = self.coefs[Self::DUAL_INDICES[index]];
+            if Self::LEFT_COMPLEMENT_SIGNS[index] == 1 {
+                res[index] = dual_coef;
+            } else {
+                res[index] = -dual_coef;
+            }
+        }
+        Self::new(res)
     }
 
     #[inline]
     pub fn right_complement(&self) -> Self {
-        unimplemented!()
+        let mut res = [0.0; 2_usize.pow((P + Q + R) as u32)];
+        for index in 0..2_usize.pow((P + Q + R) as u32) {
+            let dual_coef = self.coefs[Self::DUAL_INDICES[index]];
+            if Self::RIGHT_COMPLEMENT_SIGNS[index] == 1 {
+                res[index] = dual_coef;
+            } else {
+                res[index] = -dual_coef;
+            }
+        }
+        Self::new(res)
     }
 
     #[inline]
@@ -229,6 +253,30 @@ const fn antireversion_parities<const N: usize>(
     let mut index = 0;
     while index < 2_usize.pow(N as u32) {
         res[index] = blades[index].antireversion_parity();
+        index += 1;
+    }
+    res
+}
+
+const fn left_complement_parities<const N: usize>(
+    blades: &Blades<N>,
+) -> [i8; 2_usize.pow((N) as u32)] {
+    let mut res = [0; 2_usize.pow((N) as u32)];
+    let mut index = 0;
+    while index < 2_usize.pow(N as u32) {
+        res[index] = blades[index].product_sorting_parity(&blades[index].not());
+        index += 1;
+    }
+    res
+}
+
+const fn right_complement_parities<const N: usize>(
+    blades: &Blades<N>,
+) -> [i8; 2_usize.pow((N) as u32)] {
+    let mut res = [0; 2_usize.pow((N) as u32)];
+    let mut index = 0;
+    while index < 2_usize.pow(N as u32) {
+        res[index] = blades[index].not().product_sorting_parity(&blades[index]);
         index += 1;
     }
     res
@@ -313,8 +361,11 @@ where
 /// returns the index of the combination in blades
 const fn blade_to_index_mapping<const N: usize>(
     combination: &BladeEncoding<N>,
-    blades: &[BladeEncoding<N>; 2_usize.pow(N as u32)],
-) -> usize {
+    blades: &Blades<N>,
+) -> usize
+where
+    [(); 2_usize.pow((N) as u32)]:,
+{
     let mut index = 0;
     while index < 2_usize.pow(N as u32) {
         if combination.is_equal(&blades[index]) {
@@ -323,6 +374,17 @@ const fn blade_to_index_mapping<const N: usize>(
         index += 1;
     }
     index
+}
+
+/// returns the index of the combination in blades
+const fn dual_index_mapping<const N: usize>(blades: &Blades<N>) -> [usize; 2_usize.pow(N as u32)] {
+    let mut res = [0; 2_usize.pow(N as u32)];
+    let mut index = 0;
+    while index < 2_usize.pow(N as u32) {
+        res[index] = blade_to_index_mapping(&blades[index].not(), &blades);
+        index += 1;
+    }
+    res
 }
 
 const fn index_table<const N: usize>(
@@ -393,20 +455,26 @@ mod tests {
 
         //let cl = Clif::<3, 0, 1>::zero();
 
-        println!("{}", Clif::<3, 0, 1>::N);
-        println!("");
-        println!("{}", Clif::<3, 0, 1>::DIM);
-        println!("");
-        println!("{:?}", Clif::<3, 0, 1>::SIGNATURE);
-        println!("");
-        println!("{:?}", Clif::<3, 0, 1>::COMBINATIONS);
-        println!("");
-        println!("{:?}", Clif::<3, 0, 1>::GRADE_OFFSETS);
-        println!("");
-        println!("{:?}", Clif::<3, 0, 1>::REVERSION_PARITIES);
-        println!("");
-        println!("{:?}", Clif::<3, 0, 1>::ANTIREVERSION_PARITIES);
-        println!("");
+        println!("N");
+        println!("{}\n", Clif::<3, 0, 1>::N);
+        println!("DIM");
+        println!("{}\n", Clif::<3, 0, 1>::DIM);
+        println!("SIGNATURE");
+        println!("{:?}\n", Clif::<3, 0, 1>::SIGNATURE);
+        println!("COMBINATIONS");
+        println!("{:?}\n", Clif::<3, 0, 1>::COMBINATIONS);
+        println!("GRADE_OFFSETS");
+        println!("{:?}\n", Clif::<3, 0, 1>::GRADE_OFFSETS);
+        println!("REVERSION_PARITIES");
+        println!("{:?}\n", Clif::<3, 0, 1>::REVERSION_PARITIES);
+        println!("ANTIREVERSION_PARITIES");
+        println!("{:?}\n", Clif::<3, 0, 1>::ANTIREVERSION_PARITIES);
+        println!("LEFT_COMPLEMENT_SIGNS");
+        println!("{:?}\n", Clif::<3, 0, 1>::LEFT_COMPLEMENT_SIGNS);
+        println!("RIGHT_COMPLEMENT_SIGNS");
+        println!("{:?}\n", Clif::<3, 0, 1>::RIGHT_COMPLEMENT_SIGNS);
+        println!("DUAL_INDICES");
+        println!("{:?}\n", Clif::<3, 0, 1>::DUAL_INDICES);
 
         println!("gprod cayley table:");
         display_table(&Clif::<3, 0, 1>::GPROD_CAYLEY_TABLE);

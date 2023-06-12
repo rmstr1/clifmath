@@ -114,9 +114,7 @@ impl<const N: usize> BladeEncoding<N> {
 
         // count permutations to get new blade basis vector into canonical form
         // i.e. count hof many times each e_i of b needs to be moved to the left to get to its canonical position
-        let sort_remaining_basis_vecrots_permutations_count =
-            sum_masked(&a_sub_b.cumsum_from_right(), &b_sub_a);
-        let sort_remaining_sign = (-1_i8).pow(sort_remaining_basis_vecrots_permutations_count);
+        let sort_remaining_sign = self.product_sorting_parity(b);
 
         let sign = signature_sign * permutations_sign * sort_remaining_sign;
 
@@ -147,6 +145,13 @@ impl<const N: usize> BladeEncoding<N> {
 
     pub const fn antireversion_parity(&self) -> i8 {
         reversion_parity(self.antigrade())
+    }
+
+    pub const fn product_sorting_parity(&self, other: &Self) -> i8 {
+        let a_sub_b = self.sub(other);
+        let b_sub_a = other.sub(self);
+        let permutations_count = sum_masked(&a_sub_b.cumsum_from_right(), &b_sub_a);
+        (-1_i8).pow(permutations_count)
     }
 }
 

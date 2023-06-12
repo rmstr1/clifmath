@@ -131,13 +131,49 @@ where
     }
 
     #[inline]
-    pub fn left_complement(self) -> Self {
-        unimplemented!()
+    pub fn left_complement(self) -> KVec<{ P + Q + R - K }, P, Q, R>
+    where
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); P + Q + R + 1]:,
+        [(); binomial(P + Q + R, P + Q + R - K)]:,
+        Assert<{ P + Q + R - K <= P + Q + R }>: IsTrue,
+    {
+        let grade_offset_self: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
+        let grade_offset_res: usize = Clif::<P, Q, R>::GRADE_OFFSETS[P + Q + R - K];
+        let mut res = [0.0; binomial(P + Q + R, P + Q + R - K)];
+        for index in 0..binomial(P + Q + R, K) {
+            let dual_coef = self.coefs
+                [Clif::<P, Q, R>::DUAL_INDICES[index + grade_offset_res] - grade_offset_self];
+            if Clif::<P, Q, R>::LEFT_COMPLEMENT_SIGNS[index + grade_offset_res] == 1 {
+                res[index] = dual_coef;
+            } else {
+                res[index] = -dual_coef;
+            }
+        }
+        KVec::<{ P + Q + R - K }, P, Q, R>::new(res)
     }
 
     #[inline]
-    pub fn right_complement(self) -> Self {
-        unimplemented!()
+    pub fn right_complement(self) -> KVec<{ P + Q + R - K }, P, Q, R>
+    where
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); P + Q + R + 1]:,
+        [(); binomial(P + Q + R, P + Q + R - K)]:,
+        Assert<{ P + Q + R - K <= P + Q + R }>: IsTrue,
+    {
+        let grade_offset_self: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
+        let grade_offset_res: usize = Clif::<P, Q, R>::GRADE_OFFSETS[P + Q + R - K];
+        let mut res = [0.0; binomial(P + Q + R, P + Q + R - K)];
+        for index in 0..binomial(P + Q + R, K) {
+            let dual_coef = self.coefs
+                [Clif::<P, Q, R>::DUAL_INDICES[index + grade_offset_res] - grade_offset_self];
+            if Clif::<P, Q, R>::RIGHT_COMPLEMENT_SIGNS[index + grade_offset_res] == 1 {
+                res[index] = dual_coef;
+            } else {
+                res[index] = -dual_coef;
+            }
+        }
+        KVec::<{ P + Q + R - K }, P, Q, R>::new(res)
     }
 
     #[inline]
@@ -328,5 +364,15 @@ mod tests {
         assert!(bv13.coefs == [0.0, 4.0, 0.0]);
         let bv32 = vec3.wedge(vec2);
         assert!(bv32.coefs == [0.0, 0.0, -4.0]);
+    }
+
+    #[test]
+    fn test_complements() {
+        let vec1 = KVec::<1, 3, 0, 1>::new([1.0, 2.0, 3.0, 4.0]);
+        let vec2 = KVec::<2, 3, 0, 1>::new([5.0, 6.0, 7.0, 8.0, 9.0, 10.0]);
+        let vec1_complement = vec1.left_complement();
+        assert!(vec1_complement.coefs == [4.0, -3.0, 2.0, -1.0]);
+        let vec2_complement = vec2.left_complement();
+        assert!(vec2_complement.coefs == [9.0, 10.0, -8.0, -7.0, 5.0, 6.0]);
     }
 }
