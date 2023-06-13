@@ -1,6 +1,5 @@
 use super::blade_encoding::BladeEncoding;
 use super::clif::*;
-use super::combinatorics::binomial;
 
 pub type EvenBlades<const N: usize> = [BladeEncoding<N>; 2_usize.pow((N - 1) as u32)];
 
@@ -42,7 +41,11 @@ where
     }
 
     #[inline]
-    fn index_table_product(&self, other: &Self, index_table: &EvenIndexTable<{ P + Q + R }>) -> Self {
+    fn index_table_product(
+        &self,
+        other: &Self,
+        index_table: &EvenIndexTable<{ P + Q + R }>,
+    ) -> Self {
         let mut res = [0.0; 2_usize.pow((P + Q + R - 1) as u32)];
         for index_self in 0..2_usize.pow((P + Q + R - 1) as u32) {
             for index_other in 0..2_usize.pow((P + Q + R - 1) as u32) {
@@ -165,7 +168,7 @@ mod tests {
 
     #[test]
     fn test_tables() {
-        let clif_even1 = ClifEven::<3, 0, 0>::new([2.0, 0.0, 1.0, 0.0,]);
+        let clif_even1 = ClifEven::<3, 0, 0>::new([2.0, 0.0, 1.0, 0.0]);
         let clif_even2 = ClifEven::<3, 0, 0>::new([2.0, 0.0, 0.0, 1.0]);
         let res = clif_even1.gprod(&clif_even2);
         println!("{:?}", res.coefs);
