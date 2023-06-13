@@ -1,68 +1,53 @@
-use crate::bivec3::{bivec3, Bivec3};
-use crate::mat3::Mat3;
-use crate::mat4::Mat4;
-use crate::vec3::{vec3, Vec3};
-use crate::vec4::vec4;
-use std::ops::Mul;
+use super::clif_even::ClifEven;
+use super::kvec::KVec;
+use super::mat3::Mat3;
+use super::mat4::Mat4;
 
-//https://www.av8n.com/physics/rotations.htm
-
-#[derive(Copy, Clone, Debug, Default, PartialEq)]
-pub struct Rotor3 {
-    s: f32,     // scalar part
-    bv: Bivec3, // bivector part
-}
-
-#[inline]
-pub const fn rotor3(s: f32, bv: Bivec3) -> Rotor3 {
-    Rotor3::new(s, bv)
-}
+pub type Rotor3 = ClifEven<3, 0, 0>;
 
 impl Rotor3 {
     #[inline]
-    pub const fn new(s: f32, bv: Bivec3) -> Self {
-        Self { s, bv }
+    pub const fn from_scalar_and_bivec(s: f32, bv: KVec<2, 3, 0, 0>) -> Self {
+        let coefs = [s, bv.coefs[0], bv.coefs[1], bv.coefs[2]];
+        Self::new(coefs)
     }
 
     /// plane: unit bivector defining the rotation plane,
     /// theta: angle of rotation, [0, TAU), right hand rule
     #[inline]
-    pub fn from_plane_and_angle(plane: Bivec3, theta: f32) -> Self {
-        Self::new((theta / 2.0).cos(), plane * (theta / 2.0).sin())
-    }
-
-    /// axis: unit vector along rotation axis,
-    /// theta: angle of rotation, [0, TAU), right hand rule
-    #[inline]
-    pub fn from_axis_and_angle(axis: Vec3, theta: f32) -> Self {
-        let v = axis * (theta / 2.0).sin();
-        Self::new(
-            (theta / 2.0).cos(),
-            bivec3(v.coefs[0], v.coefs[1], v.coefs[2]),
-        )
+    pub fn from_angle_and_plane(theta: f32, plane: KVec<2, 3, 0, 0>) -> Self {
+        Self::from_scalar_and_bivec((theta / 2.0).cos(), plane * (theta / 2.0).sin())
     }
 
     #[inline]
-    pub fn reverse(&self) -> Self {
-        Rotor3 {
-            s: self.s,
-            bv: -self.bv,
-        }
+    pub const fn s(&self) -> f32 {
+        self.coefs[0]
+    }
+
+    #[inline]
+    pub const fn bv(&self) -> KVec<2, 3, 0, 0> {
+        let coefs = [self.coefs[1], self.coefs[2], self.coefs[3]];
+        KVec::<2, 3, 0, 0>::new(coefs)
     }
 
     pub fn to_mat3(&self) -> Mat3 {
-        let ss = self.s.powi(2);
-        let aa = self.bv.yz.powi(2);
-        let bb = self.bv.zx.powi(2);
-        let cc = self.bv.xy.powi(2);
+        let s = self.coefs[0];
+        let xy = self.coefs[1];
+        let zx = -self.coefs[2];
+        let yz = self.coefs[3];
 
-        let sa = self.s * self.bv.yz;
-        let sb = self.s * self.bv.zx;
-        let sc = self.s * self.bv.xy;
+        let ss = s.powi(2);
+        let aa = xy.powi(2);
+        let bb = zx.powi(2);
+        let cc = yz.powi(2);
 
-        let ab = self.bv.yz * self.bv.zx;
-        let bc = self.bv.zx * self.bv.xy;
-        let ca = self.bv.xy * self.bv.yz;
+        let sa = s * xy;
+        let sb = s * zx;
+        let sc = s * yz;
+
+        let ab = xy * zx;
+        let bc = zx * yz;
+        let ca = yz * xy;
 
         let col_x = [ss + aa - bb - cc, 2.0 * (sc + ab), -2.0 * (sb - ca)];
         let col_y = [-2.0 * (sc - ab), ss - aa + bb - cc, 2.0 * (sa + bc)];
@@ -72,18 +57,23 @@ impl Rotor3 {
     }
 
     pub fn to_mat4(&self) -> Mat4 {
-        let ss = self.s.powi(2);
-        let aa = self.bv.yz.powi(2);
-        let bb = self.bv.zx.powi(2);
-        let cc = self.bv.xy.powi(2);
+        let s = self.coefs[0];
+        let xy = self.coefs[1];
+        let zx = -self.coefs[2];
+        let yz = self.coefs[3];
 
-        let sa = self.s * self.bv.yz;
-        let sb = self.s * self.bv.zx;
-        let sc = self.s * self.bv.xy;
+        let ss = s.powi(2);
+        let aa = xy.powi(2);
+        let bb = zx.powi(2);
+        let cc = yz.powi(2);
 
-        let ab = self.bv.yz * self.bv.zx;
-        let bc = self.bv.zx * self.bv.xy;
-        let ca = self.bv.xy * self.bv.yz;
+        let sa = s * xy;
+        let sb = s * zx;
+        let sc = s * yz;
+
+        let ab = xy * zx;
+        let bc = zx * yz;
+        let ca = yz * xy;
 
         let col_x = [ss + aa - bb - cc, 2.0 * (sc + ab), -2.0 * (sb - ca), 0.0];
         let col_y = [-2.0 * (sc - ab), ss - aa + bb - cc, 2.0 * (sa + bc), 0.0];
@@ -95,24 +85,11 @@ impl Rotor3 {
 
     /// Fast rotation without geometric product
     /// TODO: use bv, v wedge or commutator product instead of complement + cross product?
+    /// TODO: check correctness after left_complement!
     #[inline]
-    pub fn rotate_vec3(&self, other: Vec3) -> Vec3 {
-        let v = self.bv.complement();
+    pub fn rotate_vec3(&self, other: KVec<1, 3, 0, 0>) -> KVec<1, 3, 0, 0> {
+        let v = self.bv().left_complement();
         let t = v.cross(other) * 2.0;
-        other + t * self.s + v.cross(t)
-    }
-}
-
-/// composition of rotors by the geometric product
-impl Mul for Rotor3 {
-    type Output = Self;
-
-    #[inline]
-    fn mul(self, rhs: Self) -> Self {
-        let (s_bvprod, bv_bvprod) = self.bv.g(rhs.bv);
-        Self {
-            s: self.s * rhs.s + s_bvprod,
-            bv: self.bv * rhs.s + rhs.bv * self.s + bv_bvprod,
-        }
+        other + t * self.s() + v.cross(t)
     }
 }

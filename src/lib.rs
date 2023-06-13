@@ -1,7 +1,6 @@
 #![feature(generic_const_exprs)]
 
 //pub mod __snippets_for_testing_compiler_output;
-pub mod bivec3;
 pub mod blade_encoding;
 pub mod clif;
 pub mod clif_even;

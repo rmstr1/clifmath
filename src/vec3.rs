@@ -1,4 +1,3 @@
-use super::bivec3::{bivec3, Bivec3};
 use super::kvec::KVec;
 use super::rotor3::Rotor3;
 
