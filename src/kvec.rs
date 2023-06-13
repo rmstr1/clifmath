@@ -1,7 +1,7 @@
 use crate::clif::Clif;
 use crate::combinatorics::binomial;
 use crate::util::{Assert, IsTrue};
-use std::ops::{Add, Div, Mul, Neg, Sub};
+use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
 type KBladeCoefs<const N: usize, const K: usize> = [f32; binomial(N, K)];
 
@@ -249,11 +249,11 @@ macro_rules! kvec_impl_operator {
 
             #[inline]
             fn $opfname(self, rhs: Self) -> Self {
-                let mut res = [0.0; binomial(P + Q + R, K)];
+                let mut res = Self::zero();
                 for index in 0..binomial(P + Q + R, K) {
-                    res[index] = self.coefs[index].$opfname(rhs.coefs[index]);
+                    res.coefs[index] = self.coefs[index].$opfname(rhs.coefs[index]);
                 }
-                Self::new(res)
+                res
             }
         }
 
@@ -273,10 +273,48 @@ macro_rules! kvec_impl_operator {
     };
 }
 
+macro_rules! kvec_impl_assign_operator {
+    // using a ty token type for macthing datatypes passed to maccro
+    ($optrait:ident, $opfname:ident) => {
+        impl<const K: usize, const P: usize, const Q: usize, const R: usize> $optrait
+            for KVec<K, P, Q, R>
+        where
+            [(); binomial(P + Q + R, K)]:,
+            Assert<{ K <= P + Q + R }>: IsTrue,
+        {
+            #[inline]
+            fn $opfname(&mut self, rhs: Self) {
+                for index in 0..binomial(P + Q + R, K) {
+                    self.coefs[index].$opfname(rhs.coefs[index]);
+                }
+            }
+        }
+
+        impl<const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<f32>
+            for KVec<K, P, Q, R>
+        where
+            [(); binomial(P + Q + R, K)]:,
+            Assert<{ K <= P + Q + R }>: IsTrue,
+        {
+            #[inline]
+            fn $opfname(&mut self, rhs: f32) {
+                for index in 0..binomial(P + Q + R, K) {
+                    self.coefs[index].$opfname(rhs);
+                }
+            }
+        }
+    };
+}
+
 kvec_impl_operator!(Add, add);
 kvec_impl_operator!(Sub, sub);
 kvec_impl_operator!(Div, div);
 kvec_impl_operator!(Mul, mul);
+
+kvec_impl_assign_operator!(AddAssign, add_assign);
+kvec_impl_assign_operator!(SubAssign, sub_assign);
+kvec_impl_assign_operator!(DivAssign, div_assign);
+kvec_impl_assign_operator!(MulAssign, mul_assign);
 
 impl<const K: usize, const P: usize, const Q: usize, const R: usize> Neg for KVec<K, P, Q, R>
 where
