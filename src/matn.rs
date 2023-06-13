@@ -79,16 +79,30 @@ impl<const N: usize> Mul<Self> for MatN<N> {
     }
 }
 
-// TODO: impl Mat KVec1 multiplication
-//impl<const P: usize, const Q: usize, const R: usize> Mul<KVec<1, P, Q, R>> for &MatN<{ P + Q + R }>
-//where
-//    [(); binomial(P + Q + R, 1)]:,
-//    Assert<{ 1 <= P + Q + R }>: IsTrue,
-//{
-//    type Output = KVec<1, P, Q, R>;
-//
-//    #[inline]
-//    fn mul(self, rhs: KVec<1, P, Q, R>) -> KVec<1, P, Q, R> {
-//        KVec::<1, P, Q, R>::new({ self.mul_col(rhs.coefs) })
-//    }
-//}
+/// Matrix Vector multiplication
+impl<const P: usize, const Q: usize, const R: usize> Mul<KVec<1, P, Q, R>> for &MatN<{ P + Q + R }>
+where
+    [(); binomial(P + Q + R, 1)]:,
+    Assert<{ 1 <= P + Q + R }>: IsTrue,
+{
+    type Output = KVec<1, P, Q, R>;
+
+    #[inline]
+    fn mul(self, rhs: KVec<1, P, Q, R>) -> KVec<1, P, Q, R> {
+        // Need to convert and fill coef arrays since the compiler does not know that binomial(P + Q + R, 1) == P + Q + R.
+
+        let mut coefs_const_gen_converted = [0.0; P + Q + R];
+        for index in 0..binomial(P + Q + R, 1) {
+            coefs_const_gen_converted[index] = rhs.coefs[index];
+        }
+
+        let res = self.mul_col(coefs_const_gen_converted);
+
+        let mut res_const_gen_converted = [0.0; binomial(P + Q + R, 1)];
+        for index in 0..binomial(P + Q + R, 1) {
+            res_const_gen_converted[index] = res[index];
+        }
+
+        KVec::<1, P, Q, R>::new(res_const_gen_converted)
+    }
+}
