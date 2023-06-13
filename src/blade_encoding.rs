@@ -123,7 +123,7 @@ impl<const N: usize> BladeEncoding<N> {
         Some((sign, new_blade))
     }
 
-    const fn grade(&self) -> usize {
+    pub const fn grade(&self) -> usize {
         let mut index = 0;
         let mut sum = 0;
         while index < N {
@@ -135,7 +135,7 @@ impl<const N: usize> BladeEncoding<N> {
         sum
     }
 
-    const fn antigrade(&self) -> usize {
+    pub const fn antigrade(&self) -> usize {
         N - self.grade()
     }
 

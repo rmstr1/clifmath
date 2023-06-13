@@ -137,7 +137,9 @@ where
         [(); P + Q + R + 1]:,
     {
         let grade_offset: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
+
         let mut res = self.coefs.clone();
+
         for index in 0..binomial(P + Q + R, K) {
             if signs[index + grade_offset] == -1 {
                 res[index] = -res[index];
@@ -177,7 +179,9 @@ where
     {
         let grade_offset_self: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
         let grade_offset_res: usize = Clif::<P, Q, R>::GRADE_OFFSETS[P + Q + R - K];
+
         let mut res = [0.0; binomial(P + Q + R, P + Q + R - K)];
+
         for index in 0..binomial(P + Q + R, K) {
             let dual_coef = self.coefs
                 [Clif::<P, Q, R>::DUAL_INDICES[index + grade_offset_res] - grade_offset_self];

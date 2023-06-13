@@ -113,7 +113,7 @@ where
     }
 
     #[inline]
-    pub fn inner_table_product(&self, other: &Self, table: &CayleyTable<{ P + Q + R }>) -> f32 {
+    fn inner_table_product(&self, other: &Self, table: &CayleyTable<{ P + Q + R }>) -> f32 {
         let mut res = 0.0;
         for index in 0..2_usize.pow((P + Q + R) as u32) {
             if let Some((sign, _)) = table[index][index] {
