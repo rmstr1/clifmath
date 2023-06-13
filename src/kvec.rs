@@ -1,7 +1,9 @@
 use crate::clif::Clif;
 use crate::combinatorics::binomial;
 use crate::util::{Assert, IsTrue};
-use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
+use std::ops::{
+    Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Rem, RemAssign, Sub, SubAssign,
+};
 
 type KBladeCoefs<const N: usize, const K: usize> = [f32; binomial(N, K)];
 
@@ -310,11 +312,13 @@ kvec_impl_operator!(Add, add);
 kvec_impl_operator!(Sub, sub);
 kvec_impl_operator!(Div, div);
 kvec_impl_operator!(Mul, mul);
+kvec_impl_operator!(Rem, rem);
 
 kvec_impl_assign_operator!(AddAssign, add_assign);
 kvec_impl_assign_operator!(SubAssign, sub_assign);
 kvec_impl_assign_operator!(DivAssign, div_assign);
 kvec_impl_assign_operator!(MulAssign, mul_assign);
+kvec_impl_assign_operator!(RemAssign, rem_assign);
 
 impl<const K: usize, const P: usize, const Q: usize, const R: usize> Neg for KVec<K, P, Q, R>
 where
