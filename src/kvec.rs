@@ -1,14 +1,7 @@
 use crate::clif::Clif;
 use crate::combinatorics::binomial;
+use crate::util::{Assert, IsTrue};
 use std::ops::{Add, Div, Mul, Neg, Sub};
-
-// --- Traits for constraining const generics
-pub struct Assert<const COND: bool> {}
-
-pub trait IsTrue {}
-
-impl IsTrue for Assert<true> {}
-// ---
 
 type KBladeCoefs<const N: usize, const K: usize> = [f32; binomial(N, K)];
 
@@ -215,127 +208,75 @@ where
     {
         self.dualization_core(&Clif::<P, Q, R>::RIGHT_COMPLEMENT_SIGNS)
     }
-}
-
-impl<const K: usize, const P: usize, const Q: usize, const R: usize> Add for KVec<K, P, Q, R>
-where
-    [(); binomial(P + Q + R, K)]:,
-    Assert<{ K <= P + Q + R }>: IsTrue,
-{
-    type Output = Self;
 
     #[inline]
-    fn add(self, rhs: Self) -> Self {
-        let mut res = [0.0; binomial(P + Q + R, K)];
+    pub fn to_clif(self) -> Clif<P, Q, R>
+    where
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); P + Q + R + 1]:,
+    {
+        let grade_offset: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
+        let mut clif = Clif::zero();
+
         for index in 0..binomial(P + Q + R, K) {
-            res[index] = self.coefs[index] + rhs.coefs[index];
+            clif.coefs[index + grade_offset] = self.coefs[index];
         }
-        Self::new(res)
+
+        clif
+    }
+
+    #[inline]
+    pub fn is_close(self, other: Self, eps: f32) -> bool {
+        (self - other).coefs.into_iter().all(|val| val.abs() < eps)
+    }
+
+    #[inline]
+    pub fn signum(self) -> Self {
+        Self::new(self.coefs.map(|val| val.signum()))
     }
 }
 
-impl<const K: usize, const P: usize, const Q: usize, const R: usize> Add<f32> for KVec<K, P, Q, R>
-where
-    [(); binomial(P + Q + R, K)]:,
-    Assert<{ K <= P + Q + R }>: IsTrue,
-{
-    type Output = Self;
+macro_rules! kvec_impl_operator {
+    // using a ty token type for macthing datatypes passed to maccro
+    ($optrait:ident, $opfname:ident) => {
+        impl<const K: usize, const P: usize, const Q: usize, const R: usize> $optrait
+            for KVec<K, P, Q, R>
+        where
+            [(); binomial(P + Q + R, K)]:,
+            Assert<{ K <= P + Q + R }>: IsTrue,
+        {
+            type Output = Self;
 
-    #[inline]
-    fn add(self, rhs: f32) -> Self {
-        Self::new(self.coefs.map(|val| val + rhs))
-    }
-}
-
-impl<const K: usize, const P: usize, const Q: usize, const R: usize> Mul for KVec<K, P, Q, R>
-where
-    [(); binomial(P + Q + R, K)]:,
-    Assert<{ K <= P + Q + R }>: IsTrue,
-{
-    type Output = Self;
-
-    #[inline]
-    fn mul(self, rhs: Self) -> Self {
-        let mut res = [0.0; binomial(P + Q + R, K)];
-        for index in 0..binomial(P + Q + R, K) {
-            res[index] = self.coefs[index] * rhs.coefs[index];
+            #[inline]
+            fn $opfname(self, rhs: Self) -> Self {
+                let mut res = [0.0; binomial(P + Q + R, K)];
+                for index in 0..binomial(P + Q + R, K) {
+                    res[index] = self.coefs[index].$opfname(rhs.coefs[index]);
+                }
+                Self::new(res)
+            }
         }
-        Self::new(res)
-    }
-}
 
-impl<const K: usize, const P: usize, const Q: usize, const R: usize> Mul<f32> for KVec<K, P, Q, R>
-where
-    [(); binomial(P + Q + R, K)]:,
-    Assert<{ K <= P + Q + R }>: IsTrue,
-{
-    type Output = Self;
+        impl<const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<f32>
+            for KVec<K, P, Q, R>
+        where
+            [(); binomial(P + Q + R, K)]:,
+            Assert<{ K <= P + Q + R }>: IsTrue,
+        {
+            type Output = Self;
 
-    #[inline]
-    fn mul(self, rhs: f32) -> Self {
-        Self::new(self.coefs.map(|val| val * rhs))
-    }
-}
-
-impl<const K: usize, const P: usize, const Q: usize, const R: usize> Sub for KVec<K, P, Q, R>
-where
-    [(); binomial(P + Q + R, K)]:,
-    Assert<{ K <= P + Q + R }>: IsTrue,
-{
-    type Output = Self;
-
-    #[inline]
-    fn sub(self, rhs: Self) -> Self {
-        let mut res = [0.0; binomial(P + Q + R, K)];
-        for index in 0..binomial(P + Q + R, K) {
-            res[index] = self.coefs[index] - rhs.coefs[index];
+            #[inline]
+            fn $opfname(self, rhs: f32) -> Self {
+                Self::new(self.coefs.map(|val| val.$opfname(rhs)))
+            }
         }
-        Self::new(res)
-    }
+    };
 }
 
-impl<const K: usize, const P: usize, const Q: usize, const R: usize> Sub<f32> for KVec<K, P, Q, R>
-where
-    [(); binomial(P + Q + R, K)]:,
-    Assert<{ K <= P + Q + R }>: IsTrue,
-{
-    type Output = Self;
-
-    #[inline]
-    fn sub(self, rhs: f32) -> Self {
-        Self::new(self.coefs.map(|val| val - rhs))
-    }
-}
-
-impl<const K: usize, const P: usize, const Q: usize, const R: usize> Div for KVec<K, P, Q, R>
-where
-    [(); binomial(P + Q + R, K)]:,
-    Assert<{ K <= P + Q + R }>: IsTrue,
-{
-    type Output = Self;
-
-    #[inline]
-    fn div(self, rhs: Self) -> Self {
-        let mut res = [0.0; binomial(P + Q + R, K)];
-        for index in 0..binomial(P + Q + R, K) {
-            res[index] = self.coefs[index] / rhs.coefs[index];
-        }
-        Self::new(res)
-    }
-}
-
-impl<const K: usize, const P: usize, const Q: usize, const R: usize> Div<f32> for KVec<K, P, Q, R>
-where
-    [(); binomial(P + Q + R, K)]:,
-    Assert<{ K <= P + Q + R }>: IsTrue,
-{
-    type Output = Self;
-
-    #[inline]
-    fn div(self, rhs: f32) -> Self {
-        Self::new(self.coefs.map(|val| val / rhs))
-    }
-}
+kvec_impl_operator!(Add, add);
+kvec_impl_operator!(Sub, sub);
+kvec_impl_operator!(Div, div);
+kvec_impl_operator!(Mul, mul);
 
 impl<const K: usize, const P: usize, const Q: usize, const R: usize> Neg for KVec<K, P, Q, R>
 where
@@ -382,5 +323,16 @@ mod tests {
         assert!(vec1_complement.coefs == [4.0, -3.0, 2.0, -1.0]);
         let vec2_complement = vec2.left_complement();
         assert!(vec2_complement.coefs == [9.0, 10.0, -8.0, -7.0, 5.0, 6.0]);
+    }
+
+    #[test]
+    fn test_ops() {
+        let vec1 = KVec::<1, 3, 0, 0>::new([1.0, 2.0, 3.0]);
+        let vec2 = KVec::<1, 3, 0, 0>::new([4.0, 5.0, 6.0]);
+        assert!((vec1 + vec2).coefs == [1.0 + 4.0, 2.0 + 5.0, 3.0 + 6.0]);
+        assert!((vec1 * vec2).coefs == [1.0 * 4.0, 2.0 * 5.0, 3.0 * 6.0]);
+        assert!((vec1 - vec2).coefs == [1.0 - 4.0, 2.0 - 5.0, 3.0 - 6.0]);
+        assert!((vec1 / vec2).coefs == [1.0 / 4.0, 2.0 / 5.0, 3.0 / 6.0]);
+        assert!((-vec1).coefs == [-1.0, -2.0, -3.0]);
     }
 }

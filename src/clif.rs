@@ -1,6 +1,8 @@
 use crate::blade_encoding::BladeEncoding;
 use crate::combinatorics::*;
-use crate::kvec::{Assert, IsTrue, KVec};
+use crate::kvec::KVec;
+use crate::util::{Assert, IsTrue};
+use std::ops::{Add, AddAssign};
 
 pub type Coefs<const N: usize> = [f32; 2_usize.pow((N) as u32)];
 
@@ -199,6 +201,35 @@ where
             index += 1;
         }
         KVec::<K, P, Q, R>::new(res)
+    }
+}
+
+impl<const P: usize, const Q: usize, const R: usize> Add for Clif<P, Q, R>
+where
+    [(); 2_usize.pow((P + Q + R) as u32)]:,
+    [(); P + Q + R + 1]:,
+{
+    type Output = Self;
+
+    #[inline]
+    fn add(mut self, rhs: Self) -> Self {
+        for index in 0..2_usize.pow((P + Q + R) as u32) {
+            self.coefs[index] = self.coefs[index] + rhs.coefs[index];
+        }
+        self
+    }
+}
+
+impl<const P: usize, const Q: usize, const R: usize> AddAssign for Clif<P, Q, R>
+where
+    [(); 2_usize.pow((P + Q + R) as u32)]:,
+    [(); P + Q + R + 1]:,
+{
+    #[inline]
+    fn add_assign(&mut self, rhs: Self) {
+        for index in 0..2_usize.pow((P + Q + R) as u32) {
+            self.coefs[index] = self.coefs[index] + rhs.coefs[index];
+        }
     }
 }
 
