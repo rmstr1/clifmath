@@ -6,15 +6,15 @@ use std::ops::{
 
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct VecN<const N: usize> {
-    pub e: [f32; N],
+    pub coefs: [f32; N],
 }
 
 impl<const N: usize> VecN<N> {
     //pub const SIGNATURE: [i8; N] = signature(N, 0, 0); //TODO: neg and zero sigature; dot product and norm depending on signature
 
     #[inline]
-    pub const fn new(e: [f32; N]) -> Self {
-        Self { e }
+    pub const fn new(coefs: [f32; N]) -> Self {
+        Self { coefs }
     }
 
     #[inline]
@@ -24,9 +24,9 @@ impl<const N: usize> VecN<N> {
 
     #[inline]
     pub fn dot(self, other: Self) -> f32 {
-        self.e
+        self.coefs
             .into_iter()
-            .zip(other.e.into_iter())
+            .zip(other.coefs.into_iter())
             .map(|(a, b)| a * b)
             //.zip(Self::SIGNATURE.into_iter())
             //.map(|((a, b), sign)| sign as f32 * a * b)
@@ -41,10 +41,10 @@ impl<const N: usize> VecN<N> {
         for index_a in 0..N {
             for index_b in 0..N {
                 if index_a > index_b {
-                    res[index] += self.e[index_a] * other.e[index_b];
+                    res[index] += self.coefs[index_a] * other.coefs[index_b];
                     index += 1;
                 } else if index_b > index_a {
-                    res[index] -= self.e[index_a] * other.e[index_b];
+                    res[index] -= self.coefs[index_a] * other.coefs[index_b];
                     index += 1;
                 }
             }
@@ -92,29 +92,29 @@ impl<const N: usize> VecN<N> {
     pub fn lerp(self, other: Self, t: f32) -> Self {
         let mut res = [0.0; N];
         for index in 0..N {
-            res[index] = (1.0 - t) * self.e[index] + t * other.e[index];
+            res[index] = (1.0 - t) * self.coefs[index] + t * other.coefs[index];
         }
         Self::new(res)
     }
 
     #[inline]
     pub fn is_close(self, other: Self, eps: f32) -> bool {
-        (self - other).e.into_iter().all(|val| val.abs() < eps)
+        (self - other).coefs.into_iter().all(|val| val.abs() < eps)
     }
 
     #[inline]
     pub fn floor(self) -> Self {
-        Self::new(self.e.map(|val| val.floor()))
+        Self::new(self.coefs.map(|val| val.floor()))
     }
 
     #[inline]
     pub fn abs(self) -> Self {
-        Self::new(self.e.map(|val| val.abs()))
+        Self::new(self.coefs.map(|val| val.abs()))
     }
 
     #[inline]
     pub fn signum(self) -> Self {
-        Self::new(self.e.map(|val| val.signum()))
+        Self::new(self.coefs.map(|val| val.signum()))
     }
 }
 
@@ -125,7 +125,7 @@ impl<const N: usize> Add for VecN<N> {
     fn add(self, rhs: Self) -> Self {
         let mut res = [0.0; N];
         for index in 0..N {
-            res[index] = self.e[index] + rhs.e[index];
+            res[index] = self.coefs[index] + rhs.coefs[index];
         }
         Self::new(res)
     }
@@ -143,7 +143,7 @@ impl<const N: usize> Add<f32> for VecN<N> {
 
     #[inline]
     fn add(self, rhs: f32) -> Self {
-        Self::new(self.e.map(|val| val + rhs))
+        Self::new(self.coefs.map(|val| val + rhs))
     }
 }
 
@@ -154,7 +154,7 @@ impl<const N: usize> Sub for VecN<N> {
     fn sub(self, rhs: Self) -> Self {
         let mut res = [0.0; N];
         for index in 0..N {
-            res[index] = self.e[index] - rhs.e[index];
+            res[index] = self.coefs[index] - rhs.coefs[index];
         }
         Self::new(res)
     }
@@ -172,7 +172,7 @@ impl<const N: usize> Sub<f32> for VecN<N> {
 
     #[inline]
     fn sub(self, rhs: f32) -> Self {
-        Self::new(self.e.map(|val| val - rhs))
+        Self::new(self.coefs.map(|val| val - rhs))
     }
 }
 
@@ -183,7 +183,7 @@ impl<const N: usize> Mul for VecN<N> {
     fn mul(self, rhs: Self) -> Self {
         let mut res = [0.0; N];
         for index in 0..N {
-            res[index] = self.e[index] * rhs.e[index];
+            res[index] = self.coefs[index] * rhs.coefs[index];
         }
         Self::new(res)
     }
@@ -201,7 +201,7 @@ impl<const N: usize> Mul<f32> for VecN<N> {
 
     #[inline]
     fn mul(self, rhs: f32) -> Self {
-        Self::new(self.e.map(|val| val * rhs))
+        Self::new(self.coefs.map(|val| val * rhs))
     }
 }
 
@@ -217,7 +217,7 @@ impl<const N: usize> Mul<&f32> for VecN<N> {
 
     #[inline]
     fn mul(self, rhs: &f32) -> Self {
-        Self::new(self.e.map(|val| val * rhs))
+        Self::new(self.coefs.map(|val| val * rhs))
     }
 }
 
@@ -228,7 +228,7 @@ impl<const N: usize> Div for VecN<N> {
     fn div(self, rhs: Self) -> Self {
         let mut res = [0.0; N];
         for index in 0..N {
-            res[index] = self.e[index] / rhs.e[index];
+            res[index] = self.coefs[index] / rhs.coefs[index];
         }
         Self::new(res)
     }
@@ -246,7 +246,7 @@ impl<const N: usize> Div<f32> for VecN<N> {
 
     #[inline]
     fn div(self, rhs: f32) -> Self {
-        Self::new(self.e.map(|val| val / rhs))
+        Self::new(self.coefs.map(|val| val / rhs))
     }
 }
 
@@ -264,7 +264,7 @@ impl<const N: usize> Rem for VecN<N> {
     fn rem(self, rhs: Self) -> Self {
         let mut res = [0.0; N];
         for index in 0..N {
-            res[index] = self.e[index] % rhs.e[index];
+            res[index] = self.coefs[index] % rhs.coefs[index];
         }
         Self::new(res)
     }
@@ -282,7 +282,7 @@ impl<const N: usize> Rem<f32> for VecN<N> {
 
     #[inline]
     fn rem(self, rhs: f32) -> Self {
-        Self::new(self.e.map(|val| val % rhs))
+        Self::new(self.coefs.map(|val| val % rhs))
     }
 }
 
@@ -298,6 +298,6 @@ impl<const N: usize> Neg for VecN<N> {
 
     #[inline]
     fn neg(self) -> Self {
-        Self::new(self.e.map(|val| val * -1.0))
+        Self::new(self.coefs.map(|val| val * -1.0))
     }
 }

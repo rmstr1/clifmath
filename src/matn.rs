@@ -18,14 +18,14 @@ impl<const N: usize> MatN<N> {
     pub fn unit() -> Self {
         let mut res = Self::from_cols([VecN::<N>::zero(); N]);
         for index in 0..N {
-            res.cols[index].e[index] = 1.0;
+            res.cols[index].coefs[index] = 1.0;
         }
         res
     }
 
     #[inline]
     pub fn row(&self, index: usize) -> VecN<N> {
-        VecN::new(self.cols.map(|col| col.e[index]))
+        VecN::new(self.cols.map(|col| col.coefs[index]))
     }
 
     #[inline]

@@ -10,15 +10,15 @@ impl Mat4 {
             vec4(1.0, 0.0, 0.0, 0.0),
             vec4(0.0, 1.0, 0.0, 0.0),
             vec4(0.0, 0.0, 1.0, 0.0),
-            vec4(vec.e[0], vec.e[1], vec.e[2], 1.0),
+            vec4(vec.coefs[0], vec.coefs[1], vec.coefs[2], 1.0),
         ])
     }
 
     pub fn scale(vec: Vec3) -> Self {
         Self::from_cols([
-            vec4(vec.e[0], 0.0, 0.0, 0.0),
-            vec4(0.0, vec.e[1], 0.0, 0.0),
-            vec4(0.0, 0.0, vec.e[2], 0.0),
+            vec4(vec.coefs[0], 0.0, 0.0, 0.0),
+            vec4(0.0, vec.coefs[1], 0.0, 0.0),
+            vec4(0.0, 0.0, vec.coefs[2], 0.0),
             vec4(0.0, 0.0, 0.0, 1.0),
         ])
     }
@@ -55,7 +55,7 @@ impl Mat4 {
         let mut res = [0.0; 4 * 4];
         for col_index in 0..4 {
             for row_index in 0..4 {
-                res[col_index * 4 + row_index] = self.cols[col_index].e[row_index]
+                res[col_index * 4 + row_index] = self.cols[col_index].coefs[row_index]
             }
         }
         res

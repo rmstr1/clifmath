@@ -71,7 +71,7 @@ impl Bivec3 {
     /// and we usually write e1e2e3 for e1∧e2∧e3
     ///
     /// the geometric product of a and b is the tensor product ot the basis vectors, tensor product: ( for a in A {for b in B {a ⊗ b}} )
-    /// simplified by the rules for the geometric product (i.e . Cliff is a quotient algebra T(V) | I_Q of the tensor algebra T(V)):
+    /// simplified by the rules for the geometric product (i.e. . Cliff is a quotient algebra T(V) | I_Q of the tensor algebra T(V)):
     ///
     /// A ⊗ (B ⊗ C) = (A ⊗ B) ⊗ C (associativity)  | A, B, C are elements of the algebra (i.w. Multivectors)
     /// A ⊗ (B + C) = A ⊗ B + A ⊗ C ; (A + B) ⊗ C = A ⊗ C + B ⊗ C (distributive)

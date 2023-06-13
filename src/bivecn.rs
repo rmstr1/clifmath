@@ -2,13 +2,13 @@ use std::ops::{Add, Mul, Neg};
 
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct BivecN<const N: usize> {
-    pub e: [f32; N], // magnitude of e2e3
+    pub coefs: [f32; N], // magnitude of e2e3
 }
 
 impl<const N: usize> BivecN<N> {
     #[inline]
-    pub const fn new(e: [f32; N]) -> Self {
-        Self { e }
+    pub const fn new(coefs: [f32; N]) -> Self {
+        Self { coefs }
     }
 
     // TODO
@@ -24,7 +24,7 @@ impl<const N: usize> Add<Self> for BivecN<N> {
     fn add(self, rhs: Self) -> Self {
         let mut res = [0.0; N];
         for index in 0..N {
-            res[index] = self.e[index] + rhs.e[index];
+            res[index] = self.coefs[index] + rhs.coefs[index];
         }
         Self::new(res)
     }
@@ -35,7 +35,7 @@ impl<const N: usize> Mul<f32> for BivecN<N> {
 
     #[inline]
     fn mul(self, rhs: f32) -> Self {
-        Self::new(self.e.map(|val| val * rhs))
+        Self::new(self.coefs.map(|val| val * rhs))
     }
 }
 
@@ -44,6 +44,6 @@ impl<const N: usize> Neg for BivecN<N> {
 
     #[inline]
     fn neg(self) -> Self {
-        Self::new(self.e.map(|val| val * -1.0))
+        Self::new(self.coefs.map(|val| val * -1.0))
     }
 }

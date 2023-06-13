@@ -36,7 +36,10 @@ impl Rotor3 {
     #[inline]
     pub fn from_axis_and_angle(axis: Vec3, theta: f32) -> Self {
         let v = axis * (theta / 2.0).sin();
-        Self::new((theta / 2.0).cos(), bivec3(v.e[0], v.e[1], v.e[2]))
+        Self::new(
+            (theta / 2.0).cos(),
+            bivec3(v.coefs[0], v.coefs[1], v.coefs[2]),
+        )
     }
 
     #[inline]

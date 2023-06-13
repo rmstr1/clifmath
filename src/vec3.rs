@@ -12,25 +12,25 @@ pub const fn vec3(x: f32, y: f32, z: f32) -> Vec3 {
 impl Vec3 {
     #[inline]
     pub fn x(&self) -> f32 {
-        self.e[0]
+        self.coefs[0]
     }
 
     #[inline]
     pub fn y(&self) -> f32 {
-        self.e[1]
+        self.coefs[1]
     }
 
     #[inline]
     pub fn z(&self) -> f32 {
-        self.e[2]
+        self.coefs[2]
     }
 
     #[inline]
     pub fn wedge(self, other: Self) -> Bivec3 {
         bivec3(
-            self.e[1] * other.e[2] - other.e[1] * self.e[2],
-            self.e[2] * other.e[0] - other.e[2] * self.e[0],
-            self.e[0] * other.e[1] - other.e[0] * self.e[1],
+            self.coefs[1] * other.coefs[2] - other.coefs[1] * self.coefs[2],
+            self.coefs[2] * other.coefs[0] - other.coefs[2] * self.coefs[0],
+            self.coefs[0] * other.coefs[1] - other.coefs[0] * self.coefs[1],
         )
     }
 
@@ -38,9 +38,9 @@ impl Vec3 {
     #[inline]
     pub fn complement(self) -> Bivec3 {
         Bivec3 {
-            yz: self.e[0],
-            zx: self.e[1],
-            xy: self.e[2],
+            yz: self.coefs[0],
+            zx: self.coefs[1],
+            xy: self.coefs[2],
         }
     }
 
@@ -58,9 +58,9 @@ impl Vec3 {
     #[inline]
     pub fn cross(self, other: Self) -> Self {
         vec3(
-            self.e[1] * other.e[2] - self.e[2] * other.e[1],
-            self.e[2] * other.e[0] - self.e[0] * other.e[2],
-            self.e[0] * other.e[1] - self.e[1] * other.e[0],
+            self.coefs[1] * other.coefs[2] - self.coefs[2] * other.coefs[1],
+            self.coefs[2] * other.coefs[0] - self.coefs[0] * other.coefs[2],
+            self.coefs[0] * other.coefs[1] - self.coefs[1] * other.coefs[0],
         )
     }
 
