@@ -29,40 +29,37 @@ where
     pub const N: usize = P + Q + R;
     pub const DIM: usize = 2_usize.pow((P + Q + R) as u32);
     pub const SIGNATURE: [i8; P + Q + R] = signature(P, Q, R);
-    pub const COMBINATIONS: Blades<{ P + Q + R }> = generate_blades::<{ P + Q + R }>();
+    pub const BLADES: Blades<{ P + Q + R }> = generate_blades::<{ P + Q + R }>();
     pub const GRADE_OFFSETS: [usize; P + Q + R + 1] = grade_offsets::<{ P + Q + R }>();
 
     pub const REVERSION_SIGNS: [i8; 2_usize.pow((P + Q + R) as u32)] =
-        reversion_parities::<{ P + Q + R }>(&Self::COMBINATIONS);
+        reversion_parities::<{ P + Q + R }>(&Self::BLADES);
     pub const ANTIREVERSION_SIGNS: [i8; 2_usize.pow((P + Q + R) as u32)] =
-        antireversion_parities::<{ P + Q + R }>(&Self::COMBINATIONS);
+        antireversion_parities::<{ P + Q + R }>(&Self::BLADES);
     pub const LEFT_COMPLEMENT_SIGNS: [i8; 2_usize.pow((P + Q + R) as u32)] =
-        left_complement_parities::<{ P + Q + R }>(&Self::COMBINATIONS);
+        left_complement_parities::<{ P + Q + R }>(&Self::BLADES);
     pub const RIGHT_COMPLEMENT_SIGNS: [i8; 2_usize.pow((P + Q + R) as u32)] =
-        right_complement_parities::<{ P + Q + R }>(&Self::COMBINATIONS);
+        right_complement_parities::<{ P + Q + R }>(&Self::BLADES);
     pub const DUAL_INDICES: [usize; 2_usize.pow((P + Q + R) as u32)] =
-        dual_index_mapping::<{ P + Q + R }>(&Self::COMBINATIONS);
+        dual_index_mapping::<{ P + Q + R }>(&Self::BLADES);
 
     pub const GPROD_CAYLEY_TABLE: CayleyTable<{ P + Q + R }> =
         gprod_cayley_table::<{ P + Q + R }>(&Self::SIGNATURE);
     pub const GPROD_INDEX_TABLE: IndexTable<{ P + Q + R }> =
-        index_table::<{ P + Q + R }>(&Self::GPROD_CAYLEY_TABLE, &Self::COMBINATIONS);
+        index_table::<{ P + Q + R }>(&Self::GPROD_CAYLEY_TABLE, &Self::BLADES);
     pub const ANTIGPROD_CAYLEY_TABLE: CayleyTable<{ P + Q + R }> =
         dualize_table::<{ P + Q + R }>(&Self::GPROD_CAYLEY_TABLE);
     pub const ANTIGPROD_INDEX_TABLE: IndexTable<{ P + Q + R }> =
-        index_table::<{ P + Q + R }>(&Self::ANTIGPROD_CAYLEY_TABLE, &Self::COMBINATIONS);
+        index_table::<{ P + Q + R }>(&Self::ANTIGPROD_CAYLEY_TABLE, &Self::BLADES);
 
     pub const WEDGE_CAYLEY_TABLE: CayleyTable<{ P + Q + R }> =
-        wedge_table_from_gprod_table::<{ P + Q + R }>(
-            &Self::GPROD_CAYLEY_TABLE,
-            &Self::COMBINATIONS,
-        );
+        wedge_table_from_gprod_table::<{ P + Q + R }>(&Self::GPROD_CAYLEY_TABLE, &Self::BLADES);
     pub const WEDGE_INDEX_TABLE: IndexTable<{ P + Q + R }> =
-        index_table::<{ P + Q + R }>(&Self::WEDGE_CAYLEY_TABLE, &Self::COMBINATIONS);
+        index_table::<{ P + Q + R }>(&Self::WEDGE_CAYLEY_TABLE, &Self::BLADES);
     pub const ANTIWEDGE_CAYLEY_TABLE: CayleyTable<{ P + Q + R }> =
         dualize_table::<{ P + Q + R }>(&Self::WEDGE_CAYLEY_TABLE);
     pub const ANTIWEDGE_INDEX_TABLE: IndexTable<{ P + Q + R }> =
-        index_table::<{ P + Q + R }>(&Self::ANTIWEDGE_CAYLEY_TABLE, &Self::COMBINATIONS);
+        index_table::<{ P + Q + R }>(&Self::ANTIWEDGE_CAYLEY_TABLE, &Self::BLADES);
 
     #[inline]
     pub const fn new(coefs: Coefs<{ P + Q + R }>) -> Self {
@@ -427,7 +424,7 @@ mod tests {
                         "-".to_string() + &blade.to_string()
                     }
                 } else {
-                    "0".to_string()
+                    "_".to_string()
                 };
                 print!("{: >11} ", display);
             }
@@ -457,8 +454,8 @@ mod tests {
         println!("{}\n", Clif::<3, 0, 1>::DIM);
         println!("SIGNATURE");
         println!("{:?}\n", Clif::<3, 0, 1>::SIGNATURE);
-        println!("COMBINATIONS");
-        println!("{:?}\n", Clif::<3, 0, 1>::COMBINATIONS);
+        println!("BLADES");
+        println!("{:?}\n", Clif::<3, 0, 1>::BLADES);
         println!("GRADE_OFFSETS");
         println!("{:?}\n", Clif::<3, 0, 1>::GRADE_OFFSETS);
         println!("REVERSION_SIGNS");
