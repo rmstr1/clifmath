@@ -64,9 +64,9 @@ impl Rotor3 {
         let bc = self.bv.zx * self.bv.xy;
         let ca = self.bv.xy * self.bv.yz;
 
-        let col_x = vec3(ss + aa - bb - cc, 2.0 * (sc + ab), -2.0 * (sb - ca));
-        let col_y = vec3(-2.0 * (sc - ab), ss - aa + bb - cc, 2.0 * (sa + bc));
-        let col_z = vec3(2.0 * (sb + ca), -2.0 * (sa - bc), ss - aa - bb + cc);
+        let col_x = [ss + aa - bb - cc, 2.0 * (sc + ab), -2.0 * (sb - ca)];
+        let col_y = [-2.0 * (sc - ab), ss - aa + bb - cc, 2.0 * (sa + bc)];
+        let col_z = [2.0 * (sb + ca), -2.0 * (sa - bc), ss - aa - bb + cc];
 
         Mat3::from_cols([col_x, col_y, col_z])
     }
@@ -85,10 +85,10 @@ impl Rotor3 {
         let bc = self.bv.zx * self.bv.xy;
         let ca = self.bv.xy * self.bv.yz;
 
-        let col_x = vec4(ss + aa - bb - cc, 2.0 * (sc + ab), -2.0 * (sb - ca), 0.0);
-        let col_y = vec4(-2.0 * (sc - ab), ss - aa + bb - cc, 2.0 * (sa + bc), 0.0);
-        let col_z = vec4(2.0 * (sb + ca), -2.0 * (sa - bc), ss - aa - bb + cc, 0.0);
-        let col_t = vec4(0.0, 0.0, 0.0, 1.0);
+        let col_x = [ss + aa - bb - cc, 2.0 * (sc + ab), -2.0 * (sb - ca), 0.0];
+        let col_y = [-2.0 * (sc - ab), ss - aa + bb - cc, 2.0 * (sa + bc), 0.0];
+        let col_z = [2.0 * (sb + ca), -2.0 * (sa - bc), ss - aa - bb + cc, 0.0];
+        let col_t = [0.0, 0.0, 0.0, 1.0];
 
         Mat4::from_cols([col_x, col_y, col_z, col_t])
     }

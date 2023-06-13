@@ -7,19 +7,19 @@ pub type Mat4 = MatN<4>;
 impl Mat4 {
     pub fn translation(vec: Vec3) -> Self {
         Self::from_cols([
-            vec4(1.0, 0.0, 0.0, 0.0),
-            vec4(0.0, 1.0, 0.0, 0.0),
-            vec4(0.0, 0.0, 1.0, 0.0),
-            vec4(vec.coefs[0], vec.coefs[1], vec.coefs[2], 1.0),
+            [1.0, 0.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0, 0.0],
+            [0.0, 0.0, 1.0, 0.0],
+            [vec.coefs[0], vec.coefs[1], vec.coefs[2], 1.0],
         ])
     }
 
     pub fn scale(vec: Vec3) -> Self {
         Self::from_cols([
-            vec4(vec.coefs[0], 0.0, 0.0, 0.0),
-            vec4(0.0, vec.coefs[1], 0.0, 0.0),
-            vec4(0.0, 0.0, vec.coefs[2], 0.0),
-            vec4(0.0, 0.0, 0.0, 1.0),
+            [vec.coefs[0], 0.0, 0.0, 0.0],
+            [0.0, vec.coefs[1], 0.0, 0.0],
+            [0.0, 0.0, vec.coefs[2], 0.0],
+            [0.0, 0.0, 0.0, 1.0],
         ])
     }
 
@@ -30,10 +30,10 @@ impl Mat4 {
     pub fn perspective(fov_y_rad: f32, aspect: f32, n: f32, f: f32) -> Self {
         let focal_length = 1.0 / (fov_y_rad / 2.0).tan();
         Self::from_cols([
-            vec4(focal_length / aspect, 0.0, 0.0, 0.0),
-            vec4(0.0, focal_length, 0.0, 0.0),
-            vec4(0.0, 0.0, -(f + n) / (f - n), -1.0),
-            vec4(0.0, 0.0, -2.0 * f * n / (f - n), 0.0),
+            [focal_length / aspect, 0.0, 0.0, 0.0],
+            [0.0, focal_length, 0.0, 0.0],
+            [0.0, 0.0, -(f + n) / (f - n), -1.0],
+            [0.0, 0.0, -2.0 * f * n / (f - n), 0.0],
         ])
     }
 
@@ -43,10 +43,10 @@ impl Mat4 {
     /// f: distance to far clipping plane
     pub fn orthographic(right: f32, top: f32, n: f32, f: f32) -> Self {
         Self::from_cols([
-            vec4(1.0 / right, 0.0, 0.0, 0.0),
-            vec4(0.0, 1.0 / top, 0.0, 0.0),
-            vec4(0.0, 0.0, -2.0 / (f - n), 0.0),
-            vec4(0.0, 0.0, -(f + n) / (f - n), 1.0),
+            [1.0 / right, 0.0, 0.0, 0.0],
+            [0.0, 1.0 / top, 0.0, 0.0],
+            [0.0, 0.0, -2.0 / (f - n), 0.0],
+            [0.0, 0.0, -(f + n) / (f - n), 1.0],
         ])
     }
 
@@ -55,7 +55,7 @@ impl Mat4 {
         let mut res = [0.0; 4 * 4];
         for col_index in 0..4 {
             for row_index in 0..4 {
-                res[col_index * 4 + row_index] = self.cols[col_index].coefs[row_index]
+                res[col_index * 4 + row_index] = self.cols[col_index][row_index]
             }
         }
         res

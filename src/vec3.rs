@@ -1,8 +1,8 @@
 use super::bivec3::{bivec3, Bivec3};
+use super::kvec::KVec;
 use super::rotor3::Rotor3;
-use super::vecn::VecN;
 
-pub type Vec3 = VecN<3>;
+pub type Vec3 = KVec<1, 3, 0, 0>;
 
 #[inline]
 pub const fn vec3(x: f32, y: f32, z: f32) -> Vec3 {
@@ -23,36 +23,6 @@ impl Vec3 {
     #[inline]
     pub fn z(&self) -> f32 {
         self.coefs[2]
-    }
-
-    #[inline]
-    pub fn wedge(self, other: Self) -> Bivec3 {
-        bivec3(
-            self.coefs[1] * other.coefs[2] - other.coefs[1] * self.coefs[2],
-            self.coefs[2] * other.coefs[0] - other.coefs[2] * self.coefs[0],
-            self.coefs[0] * other.coefs[1] - other.coefs[0] * self.coefs[1],
-        )
-    }
-
-    // If the dimensions of the space are odd the sign does not change and th left and right complement are equal
-    #[inline]
-    pub fn complement(self) -> Bivec3 {
-        Bivec3 {
-            yz: self.coefs[0],
-            zx: self.coefs[1],
-            xy: self.coefs[2],
-        }
-    }
-
-    //#[inline]
-    //pub fn antiwedge(self, other: Self) -> Vec3 {
-    //    vec3(0.0, 0.0, 0.0, 0.0)
-    //}
-
-    /// geometric product
-    #[inline]
-    pub fn g(self, other: Self) -> (f32, Bivec3) {
-        (self.dot(other), self.wedge(other))
     }
 
     #[inline]

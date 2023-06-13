@@ -7,7 +7,7 @@ use std::ops::{
 
 type KBladeCoefs<const N: usize, const K: usize> = [f32; binomial(N, K)];
 
-#[derive(Copy, Clone, Debug)]
+#[derive(Copy, Clone, Debug, PartialEq)]
 pub struct KVec<const K: usize, const P: usize, const Q: usize, const R: usize>
 where
     [(); binomial(P + Q + R, K)]:,
@@ -239,7 +239,6 @@ where
 }
 
 macro_rules! kvec_impl_operator {
-    // using a ty token type for macthing datatypes passed to maccro
     ($optrait:ident, $opfname:ident) => {
         impl<const K: usize, const P: usize, const Q: usize, const R: usize> $optrait
             for KVec<K, P, Q, R>
@@ -276,7 +275,6 @@ macro_rules! kvec_impl_operator {
 }
 
 macro_rules! kvec_impl_assign_operator {
-    // using a ty token type for macthing datatypes passed to maccro
     ($optrait:ident, $opfname:ident) => {
         impl<const K: usize, const P: usize, const Q: usize, const R: usize> $optrait
             for KVec<K, P, Q, R>

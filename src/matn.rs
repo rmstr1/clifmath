@@ -1,35 +1,36 @@
+use super::combinatorics::binomial;
+use super::kvec::KVec;
+use super::util::{Assert, IsTrue};
 use std::ops::Mul;
-
-use crate::vecn::VecN;
 
 /// column-major N x N matrix based on VecN
 #[derive(Clone, Debug, PartialEq)]
 pub struct MatN<const N: usize> {
-    pub cols: [VecN<N>; N],
+    pub cols: [[f32; N]; N],
 }
 
 impl<const N: usize> MatN<N> {
     #[inline]
-    pub const fn from_cols(cols: [VecN<N>; N]) -> Self {
+    pub const fn from_cols(cols: [[f32; N]; N]) -> Self {
         Self { cols }
     }
 
     #[inline]
     pub fn unit() -> Self {
-        let mut res = Self::from_cols([VecN::<N>::zero(); N]);
+        let mut res = Self::from_cols([[0.0; N]; N]);
         for index in 0..N {
-            res.cols[index].coefs[index] = 1.0;
+            res.cols[index][index] = 1.0;
         }
         res
     }
 
     #[inline]
-    pub fn row(&self, index: usize) -> VecN<N> {
-        VecN::new(self.cols.map(|col| col.coefs[index]))
+    pub fn row(&self, index: usize) -> [f32; N] {
+        self.cols.map(|col| col[index])
     }
 
     #[inline]
-    pub fn rows(&self) -> [VecN<N>; N] {
+    pub fn rows(&self) -> [[f32; N]; N] {
         let indices = core::array::from_fn(|index| index);
         indices.map(|index| self.row(index))
     }
@@ -39,18 +40,22 @@ impl<const N: usize> MatN<N> {
         Self::from_cols(self.rows())
     }
 
+    fn dot(a: [f32; N], b: [f32; N]) -> f32 {
+        a.into_iter().zip(b.into_iter()).map(|(a, b)| a * b).sum()
+    }
+
     /// M * v
     #[inline]
-    pub fn mul_vecn(&self, other: VecN<N>) -> VecN<N> {
-        VecN::new(self.rows().map(|row| row.dot(other)))
+    pub fn mul_col(&self, other: [f32; N]) -> [f32; N] {
+        self.rows().map(|row| Self::dot(row, other))
     }
 
     /// Self * other
     #[inline]
     pub fn mul_matn(&self, other: &Self) -> Self {
-        let mut new_cols = [VecN::<N>::zero(); N];
+        let mut new_cols = [[0.0; N]; N];
         for index in 0..N {
-            new_cols[index] = self.mul_vecn(other.cols[index]);
+            new_cols[index] = self.mul_col(other.cols[index]);
         }
         Self::from_cols(new_cols)
     }
@@ -74,11 +79,16 @@ impl<const N: usize> Mul<Self> for MatN<N> {
     }
 }
 
-impl<const N: usize> Mul<VecN<N>> for &MatN<N> {
-    type Output = VecN<N>;
-
-    #[inline]
-    fn mul(self, rhs: VecN<N>) -> VecN<N> {
-        self.mul_vecn(rhs)
-    }
-}
+// TODO: impl Mat KVec1 multiplication
+//impl<const P: usize, const Q: usize, const R: usize> Mul<KVec<1, P, Q, R>> for &MatN<{ P + Q + R }>
+//where
+//    [(); binomial(P + Q + R, 1)]:,
+//    Assert<{ 1 <= P + Q + R }>: IsTrue,
+//{
+//    type Output = KVec<1, P, Q, R>;
+//
+//    #[inline]
+//    fn mul(self, rhs: KVec<1, P, Q, R>) -> KVec<1, P, Q, R> {
+//        KVec::<1, P, Q, R>::new({ self.mul_col(rhs.coefs) })
+//    }
+//}

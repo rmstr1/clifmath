@@ -1,6 +1,6 @@
-use super::vecn::VecN;
+use super::kvec::KVec;
 
-pub type Vec4 = VecN<4>;
+pub type Vec4 = KVec<1, 4, 0, 0>;
 
 #[inline]
 pub fn vec4(x: f32, y: f32, z: f32, t: f32) -> Vec4 {

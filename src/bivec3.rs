@@ -59,7 +59,9 @@ impl Bivec3 {
 
     #[inline]
     pub fn antiwedge(self, other: Self) -> Vec3 {
-        self.complement().wedge(other.complement()).complement()
+        self.complement()
+            .wedge(other.complement())
+            .right_complement() // TODO: left/right complement?
     }
 
     /// Computation of the geometric product in the standard basis:
