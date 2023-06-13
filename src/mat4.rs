@@ -1,6 +1,5 @@
 use super::matn::MatN;
 use super::vec3::Vec3;
-use super::vec4::vec4;
 
 pub type Mat4 = MatN<4>;
 

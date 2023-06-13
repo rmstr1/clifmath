@@ -89,7 +89,7 @@ where
 
     #[inline]
     fn mul(self, rhs: KVec<1, P, Q, R>) -> KVec<1, P, Q, R> {
-        // Need to convert and fill coef arrays since the compiler does not know that binomial(P + Q + R, 1) == P + Q + R.
+        // Need to convert and fill coef arrays since the typechecker does not know that binomial(P + Q + R, 1) == P + Q + R.
 
         let mut coefs_const_gen_converted = [0.0; P + Q + R];
         for index in 0..binomial(P + Q + R, 1) {
