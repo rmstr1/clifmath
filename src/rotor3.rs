@@ -19,6 +19,14 @@ impl Rotor3 {
         Self::from_scalar_and_bivec((theta / 2.0).cos(), plane * (theta / 2.0).sin())
     }
 
+    /// plane: unit bivector defining the rotation plane,
+    /// theta: angle of rotation, [0, TAU), right hand rule
+    #[inline]
+    pub fn from_angle_and_axis(theta: f32, axis: KVec<1, 3, 0, 0>) -> Self {
+        let plane = KVec::<2, 3, 0, 0>::new([axis.coefs[2], -axis.coefs[1], axis.coefs[0]]);
+        Self::from_angle_and_plane(theta, plane)
+    }
+
     #[inline]
     pub const fn s(&self) -> f32 {
         self.coefs[0]

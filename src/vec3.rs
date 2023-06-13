@@ -33,6 +33,15 @@ impl Vec3 {
         )
     }
 
+    pub fn project_onto(self, other: Vec3) -> Vec3 {
+        let other_normalized = other.normalize();
+        other_normalized * self.dot(other_normalized)
+    }
+
+    pub fn reject_from(self, other: Vec3) -> Vec3 {
+        self - self.project_onto(other)
+    }
+
     /// Rodrigues' rotation formula
     /// axis: unit vector along rotation axiy
     /// theta: rotation angle in rad [0.0, TAU), right hand rule
