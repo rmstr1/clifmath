@@ -21,6 +21,10 @@ where
     [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
     [(); P + Q + R + 1]:,
 {
+    /// maps ClifEven coefs index to Clif coefs index
+    pub const INDEX_MAPPING: [usize; 2_usize.pow((P + Q + R - 1) as u32)] =
+        even_index_mapping::<{ P + Q + R }>(&Clif::<P, Q, R>::BLADES);
+
     pub const BLADES: EvenBlades<{ P + Q + R }> =
         even_blades::<{ P + Q + R }>(&Clif::<P, Q, R>::BLADES);
 
@@ -68,6 +72,27 @@ where
     }
 
     // TODO: kvec prod
+}
+
+const fn even_index_mapping<const N: usize>(
+    blades: &Blades<N>,
+) -> [usize; 2_usize.pow((N - 1) as u32)]
+where
+    [(); 2_usize.pow(N as u32)]:,
+    [(); 2_usize.pow((N - 1) as u32)]:,
+{
+    let mut res = [0; 2_usize.pow((N - 1) as u32)];
+
+    let mut index = 0;
+    let mut res_index = 0;
+    while index < 2_usize.pow(N as u32) {
+        if blades[index].grade() % 2 == 0 {
+            res[res_index] = index;
+            res_index += 1;
+        }
+        index += 1;
+    }
+    res
 }
 
 const fn even_blades<const N: usize>(blades: &Blades<N>) -> EvenBlades<N>
@@ -172,6 +197,9 @@ mod tests {
         let clif_even2 = ClifEven::<3, 0, 0>::new([2.0, 0.0, 0.0, 1.0]);
         let res = clif_even1.gprod(&clif_even2);
         println!("{:?}", res.coefs);
+
+        println!("INDEX_MAPPING");
+        println!("{:?}\n", ClifEven::<3, 0, 1>::INDEX_MAPPING);
 
         println!("BLADES");
         println!("{:?}\n", ClifEven::<3, 0, 1>::BLADES);
