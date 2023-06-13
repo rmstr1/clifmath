@@ -1,5 +1,6 @@
 use super::blade_encoding::BladeEncoding;
 use super::clif::*;
+use crate::util::{Assert, IsTrue};
 
 pub type EvenBlades<const N: usize> = [BladeEncoding<N>; 2_usize.pow((N - 1) as u32)];
 
@@ -70,8 +71,28 @@ where
     pub fn gprod(&self, other: &Self) -> Self {
         self.index_table_product(other, &Self::GPROD_INDEX_TABLE)
     }
+}
 
-    // TODO: kvec prod
+/// The antigprod is only defined if the dimension of the underlying vector space is even (== number of grades in the clifford algebra is odd).
+/// Only then is the Even Clifford Algebra closed under the antigerometric product.
+impl<const P: usize, const Q: usize, const R: usize> ClifEven<P, Q, R>
+where
+    [(); 2_usize.pow((P + Q + R) as u32)]:,
+    [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
+    [(); P + Q + R + 1]:,
+    Assert<{ (P + Q + R) % 2 == 0 }>: IsTrue,
+{
+    pub const ANTIGPROD_INDEX_TABLE: EvenIndexTable<{ P + Q + R }> =
+        even_index_table::<{ P + Q + R }>(
+            &Clif::<P, Q, R>::ANTIGPROD_CAYLEY_TABLE,
+            &Clif::<P, Q, R>::BLADES,
+            &Self::BLADES,
+        );
+
+    #[inline]
+    pub fn antigprod(&self, other: &Self) -> Self {
+        self.index_table_product(other, &Self::ANTIGPROD_INDEX_TABLE)
+    }
 }
 
 const fn even_index_mapping<const N: usize>(
@@ -123,7 +144,7 @@ where
     [(); 2_usize.pow((N - 1) as u32)]:,
 {
     let mut index = 0;
-    while index < 2_usize.pow(N as u32) {
+    while index < 2_usize.pow((N - 1) as u32) {
         if combination.is_equal(&blades[index]) {
             break;
         }
@@ -169,35 +190,10 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn display_table<T, const N: usize>(table: &[[Option<(i8, T)>; N]; N])
-    where
-        T: std::string::ToString,
-    {
-        for row in table {
-            for entry in row {
-                let display = if let Some((sign, blade)) = entry {
-                    if sign > &0 {
-                        " ".to_string() + &blade.to_string()
-                    } else {
-                        "-".to_string() + &blade.to_string()
-                    }
-                } else {
-                    "_".to_string()
-                };
-                print!("{: >11} ", display);
-            }
-            println!("");
-        }
-    }
+    use crate::util::display_table;
 
     #[test]
     fn test_tables() {
-        let clif_even1 = ClifEven::<3, 0, 0>::new([2.0, 0.0, 1.0, 0.0]);
-        let clif_even2 = ClifEven::<3, 0, 0>::new([2.0, 0.0, 0.0, 1.0]);
-        let res = clif_even1.gprod(&clif_even2);
-        println!("{:?}", res.coefs);
-
         println!("INDEX_MAPPING");
         println!("{:?}\n", ClifEven::<3, 0, 1>::INDEX_MAPPING);
 
@@ -206,5 +202,13 @@ mod tests {
 
         println!("GPROD_INDEX_TABLE");
         display_table(&ClifEven::<3, 0, 1>::GPROD_INDEX_TABLE);
+
+        println!("ANTIGPROD_INDEX_TABLE");
+        display_table(&ClifEven::<3, 0, 1>::ANTIGPROD_INDEX_TABLE);
+
+        let clif_even1 = ClifEven::<3, 0, 0>::new([2.0, 0.0, 1.0, 0.0]);
+        let clif_even2 = ClifEven::<3, 0, 0>::new([2.0, 0.0, 0.0, 1.0]);
+        let g = clif_even1.gprod(&clif_even2);
+        println!("{:?}", g.coefs);
     }
 }
