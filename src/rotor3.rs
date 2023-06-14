@@ -2,6 +2,7 @@ use super::clif_even::ClifEven;
 use super::kvec::KVec;
 use super::mat3::Mat3;
 use super::mat4::Mat4;
+use super::vec3::Vec3;
 
 pub type Rotor3 = ClifEven<3, 0, 0>;
 
@@ -19,12 +20,11 @@ impl Rotor3 {
         Self::from_scalar_and_bivec((theta / 2.0).cos(), plane * (theta / 2.0).sin())
     }
 
-    /// plane: unit bivector defining the rotation plane,
+    /// axis: unit vector defining the axis of rotation,
     /// theta: angle of rotation, [0, TAU), right hand rule
     #[inline]
-    pub fn from_angle_and_axis(theta: f32, axis: KVec<1, 3, 0, 0>) -> Self {
-        let plane = KVec::<2, 3, 0, 0>::new([axis.coefs[2], -axis.coefs[1], axis.coefs[0]]);
-        Self::from_angle_and_plane(theta, plane)
+    pub fn from_angle_and_axis(theta: f32, axis: Vec3) -> Self {
+        Self::from_angle_and_plane(theta, axis.left_complement())
     }
 
     #[inline]
@@ -34,8 +34,7 @@ impl Rotor3 {
 
     #[inline]
     pub const fn bv(&self) -> KVec<2, 3, 0, 0> {
-        let coefs = [self.coefs[1], self.coefs[2], self.coefs[3]];
-        KVec::<2, 3, 0, 0>::new(coefs)
+        KVec::<2, 3, 0, 0>::new([self.coefs[1], self.coefs[2], self.coefs[3]])
     }
 
     pub fn to_mat3(&self) -> Mat3 {
@@ -93,9 +92,8 @@ impl Rotor3 {
 
     /// Fast rotation without geometric product
     /// TODO: use bv, v wedge or commutator product instead of complement + cross product?
-    /// TODO: check correctness after left_complement!
     #[inline]
-    pub fn rotate_vec3(&self, other: KVec<1, 3, 0, 0>) -> KVec<1, 3, 0, 0> {
+    pub fn rotate_vec3(&self, other: Vec3) -> Vec3 {
         let v = self.bv().left_complement();
         let t = v.cross(other) * 2.0;
         other + t * self.s() + v.cross(t)

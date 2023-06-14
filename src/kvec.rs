@@ -363,6 +363,8 @@ mod tests {
         assert!(vec1_complement.coefs == [4.0, -3.0, 2.0, -1.0]);
         let vec2_complement = vec2.left_complement();
         assert!(vec2_complement.coefs == [9.0, 10.0, -8.0, -7.0, 5.0, 6.0]);
+        let vec3_complement = KVec::<1, 3, 0, 0>::new([1.0, 2.0, 3.0]).left_complement();
+        assert!(vec3_complement.coefs == [3.0, -2.0, 1.0]);
     }
 
     #[test]
