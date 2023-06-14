@@ -67,12 +67,12 @@ impl Rotor3 {
         self.to_mat3().to_mat4()
     }
 
-    /// Fast rotation without geometric product
+    /// Fast rotation calculation without geometric product
     /// TODO: use bv, v wedge or commutator product instead of complement + cross product?
     #[inline]
-    pub fn rotate_vec3(&self, other: Vec3) -> Vec3 {
-        let v = self.bv().left_complement();
-        let t = v.cross(other) * 2.0;
-        other + t * self.s() + v.cross(t)
+    pub fn rotate_vec3(&self, v: Vec3) -> Vec3 {
+        let ax = self.bv().left_complement();
+        let t = ax.cross(v) * 2.0;
+        v + t * self.s() + ax.cross(t)
     }
 }

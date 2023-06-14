@@ -1,4 +1,4 @@
-use crate::clif::Clif;
+use crate::clif::{CayleyTable, Clif};
 use crate::combinatorics::binomial;
 use crate::util::{Assert, IsTrue};
 use std::ops::{
@@ -27,19 +27,24 @@ where
     }
 
     #[inline]
+    pub const fn from_value(value: f32) -> Self {
+        Self::new([value; binomial(P + Q + R, K)])
+    }
+
+    #[inline]
     pub const fn zero() -> Self {
         Self::new([0.0; binomial(P + Q + R, K)])
     }
 
     #[inline]
-    pub fn dot(&self, other: Self) -> f32
+    fn inner_product_core(&self, other: Self, table: &CayleyTable<{ P + Q + R }>) -> f32
     where
         [(); 2_usize.pow((P + Q + R) as u32)]:,
         [(); P + Q + R + 1]:,
     {
         let mut sum = 0.0;
         for index in 0..binomial(P + Q + R, K) {
-            if let Some((sign, _)) = Clif::<P, Q, R>::GPROD_CAYLEY_TABLE[index][index] {
+            if let Some((sign, _)) = table[index][index] {
                 let prod = self.coefs[index] * other.coefs[index];
                 if sign > 0 {
                     sum += prod;
@@ -49,6 +54,24 @@ where
             }
         }
         sum
+    }
+
+    #[inline]
+    pub fn dot(&self, other: Self) -> f32
+    where
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); P + Q + R + 1]:,
+    {
+        self.inner_product_core(other, &Clif::<P, Q, R>::GPROD_CAYLEY_TABLE)
+    }
+
+    #[inline]
+    pub fn antidot(&self, other: Self) -> f32
+    where
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); P + Q + R + 1]:,
+    {
+        self.inner_product_core(other, &Clif::<P, Q, R>::ANTIGPROD_CAYLEY_TABLE)
     }
 
     #[inline]
@@ -123,6 +146,37 @@ where
             return Self::new([0.0; binomial(P + Q + R, K)]);
         };
         self / l
+    }
+
+    #[inline]
+    pub fn unit_squared(self) -> f32
+    where
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); P + Q + R + 1]:,
+    {
+        self.antidot(self.reverse())
+    }
+
+    #[inline]
+    pub fn unit(self) -> f32
+    where
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); P + Q + R + 1]:,
+    {
+        self.antidot(self.reverse()).sqrt()
+    }
+
+    #[inline]
+    pub fn unitize(self) -> Self
+    where
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); P + Q + R + 1]:,
+    {
+        let u = self.unit();
+        if u < 1.0e-9 {
+            return Self::new([0.0; binomial(P + Q + R, K)]);
+        };
+        self / u
     }
 
     #[inline]

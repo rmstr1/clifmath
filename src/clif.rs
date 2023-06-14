@@ -74,7 +74,11 @@ where
     }
 
     #[inline]
-    fn index_table_product(&self, other: &Self, index_table: &IndexTable<{ P + Q + R }>) -> Self {
+    fn index_table_product_core(
+        &self,
+        other: &Self,
+        index_table: &IndexTable<{ P + Q + R }>,
+    ) -> Self {
         let mut res = [0.0; 2_usize.pow((P + Q + R) as u32)];
         for index_self in 0..2_usize.pow((P + Q + R) as u32) {
             for index_other in 0..2_usize.pow((P + Q + R) as u32) {
@@ -93,26 +97,26 @@ where
 
     #[inline]
     pub fn gprod(&self, other: &Self) -> Self {
-        self.index_table_product(other, &Self::GPROD_INDEX_TABLE)
+        self.index_table_product_core(other, &Self::GPROD_INDEX_TABLE)
     }
 
     #[inline]
     pub fn antigprod(&self, other: &Self) -> Self {
-        self.index_table_product(other, &Self::ANTIGPROD_INDEX_TABLE)
+        self.index_table_product_core(other, &Self::ANTIGPROD_INDEX_TABLE)
     }
 
     #[inline]
     pub fn wedge(&self, other: &Self) -> Self {
-        self.index_table_product(other, &Self::WEDGE_INDEX_TABLE)
+        self.index_table_product_core(other, &Self::WEDGE_INDEX_TABLE)
     }
 
     #[inline]
     pub fn antiwedge(&self, other: &Self) -> Self {
-        self.index_table_product(other, &Self::ANTIWEDGE_INDEX_TABLE)
+        self.index_table_product_core(other, &Self::ANTIWEDGE_INDEX_TABLE)
     }
 
     #[inline]
-    fn inner_table_product(&self, other: &Self, table: &CayleyTable<{ P + Q + R }>) -> f32 {
+    fn inner_product_core(&self, other: &Self, table: &CayleyTable<{ P + Q + R }>) -> f32 {
         let mut res = 0.0;
         for index in 0..2_usize.pow((P + Q + R) as u32) {
             if let Some((sign, _)) = table[index][index] {
@@ -129,19 +133,19 @@ where
 
     #[inline]
     pub fn dot(&self, other: &Self) -> f32 {
-        self.inner_table_product(other, &Self::GPROD_CAYLEY_TABLE)
+        self.inner_product_core(other, &Self::GPROD_CAYLEY_TABLE)
     }
 
     #[inline]
     pub fn antidot(&self, other: &Self) -> f32 {
-        self.inner_table_product(other, &Self::ANTIGPROD_CAYLEY_TABLE)
+        self.inner_product_core(other, &Self::ANTIGPROD_CAYLEY_TABLE)
     }
 
     #[inline]
-    pub fn reverse(&self) -> Self {
+    fn reversion_core(&self, signs: &[i8; 2_usize.pow((P + Q + R) as u32)]) -> Self {
         let mut res = self.coefs.clone();
         for index in 0..2_usize.pow((P + Q + R) as u32) {
-            if Self::REVERSION_SIGNS[index] == -1 {
+            if signs[index] == -1 {
                 res[index] = -res[index];
             }
         }
@@ -149,11 +153,24 @@ where
     }
 
     #[inline]
+    pub fn reverse(&self) -> Self {
+        self.reversion_core(&Self::REVERSION_SIGNS)
+    }
+
+    #[inline]
     pub fn antireverse(&self) -> Self {
-        let mut res = self.coefs.clone();
+        self.reversion_core(&Self::ANTIREVERSION_SIGNS)
+    }
+
+    #[inline]
+    fn dualization_core(&self, signs: &[i8; 2_usize.pow((P + Q + R) as u32)]) -> Self {
+        let mut res = [0.0; 2_usize.pow((P + Q + R) as u32)];
         for index in 0..2_usize.pow((P + Q + R) as u32) {
-            if Self::ANTIREVERSION_SIGNS[index] == -1 {
-                res[index] = -res[index];
+            let dual_coef = self.coefs[Self::DUAL_INDICES[index]];
+            if signs[index] == 1 {
+                res[index] = dual_coef;
+            } else {
+                res[index] = -dual_coef;
             }
         }
         Self::new(res)
@@ -161,30 +178,12 @@ where
 
     #[inline]
     pub fn left_complement(&self) -> Self {
-        let mut res = [0.0; 2_usize.pow((P + Q + R) as u32)];
-        for index in 0..2_usize.pow((P + Q + R) as u32) {
-            let dual_coef = self.coefs[Self::DUAL_INDICES[index]];
-            if Self::LEFT_COMPLEMENT_SIGNS[index] == 1 {
-                res[index] = dual_coef;
-            } else {
-                res[index] = -dual_coef;
-            }
-        }
-        Self::new(res)
+        self.dualization_core(&Self::LEFT_COMPLEMENT_SIGNS)
     }
 
     #[inline]
     pub fn right_complement(&self) -> Self {
-        let mut res = [0.0; 2_usize.pow((P + Q + R) as u32)];
-        for index in 0..2_usize.pow((P + Q + R) as u32) {
-            let dual_coef = self.coefs[Self::DUAL_INDICES[index]];
-            if Self::RIGHT_COMPLEMENT_SIGNS[index] == 1 {
-                res[index] = dual_coef;
-            } else {
-                res[index] = -dual_coef;
-            }
-        }
-        Self::new(res)
+        self.dualization_core(&Self::RIGHT_COMPLEMENT_SIGNS)
     }
 
     #[inline]
