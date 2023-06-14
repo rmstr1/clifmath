@@ -64,30 +64,7 @@ impl Rotor3 {
     }
 
     pub fn to_mat4(&self) -> Mat4 {
-        let s = self.coefs[0];
-        let xy = self.coefs[1];
-        let zx = -self.coefs[2];
-        let yz = self.coefs[3];
-
-        let ss = s.powi(2);
-        let aa = xy.powi(2);
-        let bb = zx.powi(2);
-        let cc = yz.powi(2);
-
-        let sa = s * xy;
-        let sb = s * zx;
-        let sc = s * yz;
-
-        let ab = xy * zx;
-        let bc = zx * yz;
-        let ca = yz * xy;
-
-        let col_x = [ss + aa - bb - cc, 2.0 * (sc + ab), -2.0 * (sb - ca), 0.0];
-        let col_y = [-2.0 * (sc - ab), ss - aa + bb - cc, 2.0 * (sa + bc), 0.0];
-        let col_z = [2.0 * (sb + ca), -2.0 * (sa - bc), ss - aa - bb + cc, 0.0];
-        let col_t = [0.0, 0.0, 0.0, 1.0];
-
-        Mat4::from_cols([col_x, col_y, col_z, col_t])
+        self.to_mat3().to_mat4()
     }
 
     /// Fast rotation without geometric product

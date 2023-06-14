@@ -4,7 +4,7 @@ use super::vec3::Vec3;
 pub type Mat4 = MatN<4>;
 
 impl Mat4 {
-    pub fn translation(vec: Vec3) -> Self {
+    pub const fn translation(vec: Vec3) -> Self {
         Self::from_cols([
             [1.0, 0.0, 0.0, 0.0],
             [0.0, 1.0, 0.0, 0.0],
@@ -13,7 +13,7 @@ impl Mat4 {
         ])
     }
 
-    pub fn scale(vec: Vec3) -> Self {
+    pub const fn scale(vec: Vec3) -> Self {
         Self::from_cols([
             [vec.coefs[0], 0.0, 0.0, 0.0],
             [0.0, vec.coefs[1], 0.0, 0.0],
