@@ -140,7 +140,7 @@ impl Motor4 {
     }
 
     pub fn lerp(&self, other: &Self, t: f32) -> Self {
-        unimplemented!()
+        (self.clone() * (1.0 - t) + other.clone() * t).unitize()
     }
 
     /// Fast rotation calculation without geometric product

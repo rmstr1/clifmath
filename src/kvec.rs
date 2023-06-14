@@ -118,21 +118,21 @@ where
     }
 
     #[inline]
-    pub fn norm_squared(self) -> f32
+    pub fn norm_squared(&self) -> f32
     where
         [(); 2_usize.pow((P + Q + R) as u32)]:,
         [(); P + Q + R + 1]:,
     {
-        self.dot(self)
+        self.dot(self.reverse())
     }
 
     #[inline]
-    pub fn norm(self) -> f32
+    pub fn norm(&self) -> f32
     where
         [(); 2_usize.pow((P + Q + R) as u32)]:,
         [(); P + Q + R + 1]:,
     {
-        self.dot(self).sqrt()
+        self.norm_squared().sqrt()
     }
 
     #[inline]
@@ -149,21 +149,21 @@ where
     }
 
     #[inline]
-    pub fn unit_squared(self) -> f32
+    pub fn unit_squared(&self) -> f32
     where
         [(); 2_usize.pow((P + Q + R) as u32)]:,
         [(); P + Q + R + 1]:,
     {
-        self.antidot(self.reverse())
+        self.antidot(self.antireverse())
     }
 
     #[inline]
-    pub fn unit(self) -> f32
+    pub fn unit(&self) -> f32
     where
         [(); 2_usize.pow((P + Q + R) as u32)]:,
         [(); P + Q + R + 1]:,
     {
-        self.antidot(self.reverse()).sqrt()
+        self.unit_squared().sqrt()
     }
 
     #[inline]
@@ -292,7 +292,7 @@ where
     }
 }
 
-macro_rules! kvec_impl_operator {
+macro_rules! impl_operator_for_kvec {
     ($optrait:ident, $opfname:ident) => {
         impl<const K: usize, const P: usize, const Q: usize, const R: usize> $optrait
             for KVec<K, P, Q, R>
@@ -328,7 +328,7 @@ macro_rules! kvec_impl_operator {
     };
 }
 
-macro_rules! kvec_impl_assign_operator {
+macro_rules! impl_assign_operator_for_kvec {
     ($optrait:ident, $opfname:ident) => {
         impl<const K: usize, const P: usize, const Q: usize, const R: usize> $optrait
             for KVec<K, P, Q, R>
@@ -360,17 +360,17 @@ macro_rules! kvec_impl_assign_operator {
     };
 }
 
-kvec_impl_operator!(Add, add);
-kvec_impl_operator!(Sub, sub);
-kvec_impl_operator!(Div, div);
-kvec_impl_operator!(Mul, mul);
-kvec_impl_operator!(Rem, rem);
+impl_operator_for_kvec!(Add, add);
+impl_operator_for_kvec!(Sub, sub);
+impl_operator_for_kvec!(Div, div);
+impl_operator_for_kvec!(Mul, mul);
+impl_operator_for_kvec!(Rem, rem);
 
-kvec_impl_assign_operator!(AddAssign, add_assign);
-kvec_impl_assign_operator!(SubAssign, sub_assign);
-kvec_impl_assign_operator!(DivAssign, div_assign);
-kvec_impl_assign_operator!(MulAssign, mul_assign);
-kvec_impl_assign_operator!(RemAssign, rem_assign);
+impl_assign_operator_for_kvec!(AddAssign, add_assign);
+impl_assign_operator_for_kvec!(SubAssign, sub_assign);
+impl_assign_operator_for_kvec!(DivAssign, div_assign);
+impl_assign_operator_for_kvec!(MulAssign, mul_assign);
+impl_assign_operator_for_kvec!(RemAssign, rem_assign);
 
 impl<const K: usize, const P: usize, const Q: usize, const R: usize> Neg for KVec<K, P, Q, R>
 where

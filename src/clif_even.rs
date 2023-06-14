@@ -1,8 +1,12 @@
 use super::blade_encoding::BladeEncoding;
 use super::clif::*;
 use super::util::{Assert, IsTrue};
+use std::ops::{Add, Div, Mul, Sub};
 
 pub type EvenBlades<const N: usize> = [BladeEncoding<N>; 2_usize.pow((N - 1) as u32)];
+
+pub type EvenCayleyTable<const N: usize> =
+    [[Option<(i8, BladeEncoding<N>)>; 2_usize.pow((N - 1) as u32)]; 2_usize.pow((N - 1) as u32)];
 
 pub type EvenIndexTable<const N: usize> =
     [[Option<(i8, usize)>; 2_usize.pow((N - 1) as u32)]; 2_usize.pow((N - 1) as u32)];
@@ -29,6 +33,14 @@ where
     pub const BLADES: EvenBlades<{ P + Q + R }> =
         even_blades::<{ P + Q + R }>(&Clif::<P, Q, R>::BLADES);
 
+    pub const REVERSION_SIGNS: [i8; 2_usize.pow((P + Q + R - 1) as u32)] =
+        even_signs::<{ P + Q + R }>(&Clif::<P, Q, R>::REVERSION_SIGNS, &Clif::<P, Q, R>::BLADES);
+
+    pub const GPROD_CAYLEY_TABLE: EvenCayleyTable<{ P + Q + R }> = even_cayley_table::<{ P + Q + R }>(
+        &Clif::<P, Q, R>::GPROD_CAYLEY_TABLE,
+        &Clif::<P, Q, R>::BLADES,
+    );
+
     pub const GPROD_INDEX_TABLE: EvenIndexTable<{ P + Q + R }> = even_index_table::<{ P + Q + R }>(
         &Clif::<P, Q, R>::GPROD_CAYLEY_TABLE,
         &Clif::<P, Q, R>::BLADES,
@@ -46,7 +58,7 @@ where
     }
 
     #[inline]
-    fn index_table_product(
+    fn index_table_product_core(
         &self,
         other: &Self,
         index_table: &EvenIndexTable<{ P + Q + R }>,
@@ -69,7 +81,63 @@ where
 
     #[inline]
     pub fn gprod(&self, other: &Self) -> Self {
-        self.index_table_product(other, &Self::GPROD_INDEX_TABLE)
+        self.index_table_product_core(other, &Self::GPROD_INDEX_TABLE)
+    }
+
+    #[inline]
+    fn inner_product_core(&self, other: &Self, table: &EvenCayleyTable<{ P + Q + R }>) -> f32 {
+        let mut res = 0.0;
+        for index in 0..2_usize.pow((P + Q + R - 1) as u32) {
+            if let Some((sign, _)) = table[index][index] {
+                let prod = self.coefs[index] * other.coefs[index];
+                if sign > 0 {
+                    res += prod;
+                } else {
+                    res -= prod;
+                }
+            }
+        }
+        res
+    }
+
+    #[inline]
+    pub fn dot(&self, other: &Self) -> f32 {
+        self.inner_product_core(other, &Self::GPROD_CAYLEY_TABLE)
+    }
+
+    #[inline]
+    fn reversion_core(&self, signs: &[i8; 2_usize.pow((P + Q + R - 1) as u32)]) -> Self {
+        let mut res = self.coefs.clone();
+        for index in 0..2_usize.pow((P + Q + R - 1) as u32) {
+            if signs[index] == -1 {
+                res[index] = -res[index];
+            }
+        }
+        Self::new(res)
+    }
+
+    #[inline]
+    pub fn reverse(&self) -> Self {
+        self.reversion_core(&Self::REVERSION_SIGNS)
+    }
+
+    #[inline]
+    pub fn norm_squared(&self) -> f32 {
+        self.dot(&self.reverse())
+    }
+
+    #[inline]
+    pub fn norm(&self) -> f32 {
+        self.norm_squared().sqrt()
+    }
+
+    #[inline]
+    pub fn normize(&self) -> Self {
+        let u = self.norm();
+        if u < 1.0e-9 {
+            return Self::zero();
+        };
+        self.clone() / u
     }
 }
 
@@ -82,6 +150,18 @@ where
     [(); P + Q + R + 1]:,
     Assert<{ (P + Q + R) % 2 == 0 }>: IsTrue,
 {
+    pub const ANTIREVERSION_SIGNS: [i8; 2_usize.pow((P + Q + R - 1) as u32)] =
+        even_signs::<{ P + Q + R }>(
+            &Clif::<P, Q, R>::ANTIREVERSION_SIGNS,
+            &Clif::<P, Q, R>::BLADES,
+        );
+
+    pub const ANTIGPROD_CAYLEY_TABLE: EvenCayleyTable<{ P + Q + R }> =
+        even_cayley_table::<{ P + Q + R }>(
+            &Clif::<P, Q, R>::ANTIGPROD_CAYLEY_TABLE,
+            &Clif::<P, Q, R>::BLADES,
+        );
+
     pub const ANTIGPROD_INDEX_TABLE: EvenIndexTable<{ P + Q + R }> =
         even_index_table::<{ P + Q + R }>(
             &Clif::<P, Q, R>::ANTIGPROD_CAYLEY_TABLE,
@@ -91,7 +171,36 @@ where
 
     #[inline]
     pub fn antigprod(&self, other: &Self) -> Self {
-        self.index_table_product(other, &Self::ANTIGPROD_INDEX_TABLE)
+        self.index_table_product_core(other, &Self::ANTIGPROD_INDEX_TABLE)
+    }
+
+    #[inline]
+    pub fn antidot(&self, other: &Self) -> f32 {
+        self.inner_product_core(other, &Self::ANTIGPROD_CAYLEY_TABLE)
+    }
+
+    #[inline]
+    pub fn antireverse(&self) -> Self {
+        self.reversion_core(&Self::ANTIREVERSION_SIGNS)
+    }
+
+    #[inline]
+    pub fn unit_squared(&self) -> f32 {
+        self.antidot(&self.antireverse())
+    }
+
+    #[inline]
+    pub fn unit(&self) -> f32 {
+        self.unit_squared().sqrt()
+    }
+
+    #[inline]
+    pub fn unitize(&self) -> Self {
+        let u = self.unit();
+        if u < 1.0e-9 {
+            return Self::zero();
+        };
+        self.clone() / u
     }
 }
 
@@ -153,6 +262,61 @@ where
     index
 }
 
+const fn even_signs<const N: usize>(
+    signs: &[i8; 2_usize.pow(N as u32)],
+    blades: &Blades<N>,
+) -> [i8; 2_usize.pow((N - 1) as u32)]
+where
+    [(); 2_usize.pow(N as u32)]:,
+    [(); 2_usize.pow((N - 1) as u32)]:,
+{
+    let mut res = [0; 2_usize.pow((N - 1) as u32)];
+
+    let mut index = 0;
+    let mut res_index = 0;
+    while index < 2_usize.pow(N as u32) {
+        if blades[index].grade() % 2 == 0 {
+            res[res_index] = signs[index];
+            res_index += 1;
+        }
+        index += 1;
+    }
+
+    res
+}
+
+const fn even_cayley_table<const N: usize>(
+    cayley_table: &CayleyTable<N>,
+    blades: &Blades<N>,
+) -> EvenCayleyTable<N>
+where
+    [(); 2_usize.pow(N as u32)]:,
+    [(); 2_usize.pow((N - 1) as u32)]:,
+{
+    let mut res = [[None; 2_usize.pow((N - 1) as u32)]; 2_usize.pow((N - 1) as u32)];
+
+    let mut index_a = 0;
+    let mut res_index_a = 0;
+    while index_a < 2_usize.pow(N as u32) {
+        if blades[index_a].grade() % 2 == 0 {
+            let mut index_b = 0;
+            let mut res_index_b = 0;
+            while index_b < 2_usize.pow(N as u32) {
+                if blades[index_b].grade() % 2 == 0 {
+                    if let Some((sig, blade)) = cayley_table[index_a][index_b] {
+                        res[res_index_a][res_index_b] = Some((sig, blade));
+                    }
+                    res_index_b += 1;
+                }
+                index_b += 1;
+            }
+            res_index_a += 1;
+        }
+        index_a += 1;
+    }
+    res
+}
+
 const fn even_index_table<const N: usize>(
     cayley_table: &CayleyTable<N>,
     blades: &Blades<N>,
@@ -187,6 +351,47 @@ where
     res
 }
 
+macro_rules! impl_operator_for_clif_even {
+    ($optrait:ident, $opfname:ident) => {
+        impl<const P: usize, const Q: usize, const R: usize> $optrait for ClifEven<P, Q, R>
+        where
+            [(); 2_usize.pow((P + Q + R) as u32)]:,
+            [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
+            [(); P + Q + R + 1]:,
+        {
+            type Output = Self;
+
+            #[inline]
+            fn $opfname(self, rhs: Self) -> Self {
+                let mut res = Self::zero();
+                for index in 0..2_usize.pow((P + Q + R - 1) as u32) {
+                    res.coefs[index] = self.coefs[index].$opfname(rhs.coefs[index]);
+                }
+                res
+            }
+        }
+
+        impl<const P: usize, const Q: usize, const R: usize> $optrait<f32> for ClifEven<P, Q, R>
+        where
+            [(); 2_usize.pow((P + Q + R) as u32)]:,
+            [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
+            [(); P + Q + R + 1]:,
+        {
+            type Output = Self;
+
+            #[inline]
+            fn $opfname(self, rhs: f32) -> Self {
+                Self::new(self.coefs.map(|val| val.$opfname(rhs)))
+            }
+        }
+    };
+}
+
+impl_operator_for_clif_even!(Add, add);
+impl_operator_for_clif_even!(Mul, mul);
+impl_operator_for_clif_even!(Sub, sub);
+impl_operator_for_clif_even!(Div, div);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -200,8 +405,20 @@ mod tests {
         println!("BLADES");
         println!("{:?}\n", ClifEven::<3, 0, 1>::BLADES);
 
+        println!("REVERSION_SIGNS");
+        println!("{:?}\n", ClifEven::<3, 0, 1>::REVERSION_SIGNS);
+
+        println!("ANTIREVERSION_SIGNS");
+        println!("{:?}\n", ClifEven::<3, 0, 1>::ANTIREVERSION_SIGNS);
+
+        println!("GPROD_CAYLEY_TABLE");
+        display_table(&ClifEven::<3, 0, 1>::GPROD_CAYLEY_TABLE);
+
         println!("GPROD_INDEX_TABLE");
         display_table(&ClifEven::<3, 0, 1>::GPROD_INDEX_TABLE);
+
+        println!("ANTIGPROD_CAYLEY_TABLE");
+        display_table(&ClifEven::<3, 0, 1>::ANTIGPROD_CAYLEY_TABLE);
 
         println!("ANTIGPROD_INDEX_TABLE");
         display_table(&ClifEven::<3, 0, 1>::ANTIGPROD_INDEX_TABLE);
