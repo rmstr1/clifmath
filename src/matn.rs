@@ -1,7 +1,7 @@
 use super::combinatorics::binomial;
 use super::kvec::KVec;
 use super::util::{Assert, IsTrue};
-use std::ops::Mul;
+use std::ops::{Add, Mul, Sub};
 
 /// column-major N x N matrix based on VecN
 #[derive(Clone, Debug, PartialEq)]
@@ -61,7 +61,35 @@ impl<const N: usize> MatN<N> {
     }
 }
 
-impl<const N: usize> Mul<Self> for &MatN<N> {
+impl<const N: usize> Add for MatN<N> {
+    type Output = MatN<N>;
+
+    #[inline]
+    fn add(mut self, rhs: Self) -> MatN<N> {
+        for (col, rhs_col) in self.cols.iter_mut().zip(rhs.cols.into_iter()) {
+            for (coef, rhs_coef) in col.iter_mut().zip(rhs_col.into_iter()) {
+                *coef += rhs_coef;
+            }
+        }
+        self
+    }
+}
+
+impl<const N: usize> Sub for MatN<N> {
+    type Output = MatN<N>;
+
+    #[inline]
+    fn sub(mut self, rhs: Self) -> MatN<N> {
+        for (col, rhs_col) in self.cols.iter_mut().zip(rhs.cols.into_iter()) {
+            for (coef, rhs_coef) in col.iter_mut().zip(rhs_col.into_iter()) {
+                *coef -= rhs_coef;
+            }
+        }
+        self
+    }
+}
+
+impl<const N: usize> Mul for &MatN<N> {
     type Output = MatN<N>;
 
     #[inline]
@@ -70,7 +98,7 @@ impl<const N: usize> Mul<Self> for &MatN<N> {
     }
 }
 
-impl<const N: usize> Mul<Self> for MatN<N> {
+impl<const N: usize> Mul for MatN<N> {
     type Output = Self;
 
     #[inline]

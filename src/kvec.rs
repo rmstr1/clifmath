@@ -1,6 +1,6 @@
-use crate::clif::{CayleyTable, Clif};
-use crate::combinatorics::binomial;
-use crate::util::{Assert, IsTrue};
+use super::clif::{CayleyTable, Clif};
+use super::combinatorics::binomial;
+use super::util::{Assert, IsTrue};
 use std::ops::{
     Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Rem, RemAssign, Sub, SubAssign,
 };

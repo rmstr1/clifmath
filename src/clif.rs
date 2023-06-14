@@ -1,7 +1,7 @@
-use crate::blade_encoding::BladeEncoding;
-use crate::combinatorics::*;
-use crate::kvec::KVec;
-use crate::util::{Assert, IsTrue};
+use super::blade_encoding::BladeEncoding;
+use super::combinatorics::*;
+use super::kvec::KVec;
+use super::util::{Assert, IsTrue};
 use std::ops::{Add, AddAssign};
 
 pub type Coefs<const N: usize> = [f32; 2_usize.pow((N) as u32)];

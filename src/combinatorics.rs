@@ -1,4 +1,4 @@
-use crate::blade_encoding::BladeEncoding;
+use super::blade_encoding::BladeEncoding;
 
 pub const fn binomial(n: usize, mut k: usize) -> usize {
     if k > n {

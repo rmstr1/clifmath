@@ -1,6 +1,6 @@
 use super::blade_encoding::BladeEncoding;
 use super::clif::*;
-use crate::util::{Assert, IsTrue};
+use super::util::{Assert, IsTrue};
 
 pub type EvenBlades<const N: usize> = [BladeEncoding<N>; 2_usize.pow((N - 1) as u32)];
 

@@ -1,7 +1,7 @@
 use super::clif_even::ClifEven;
 use super::kvec::KVec;
-use super::mat3::Mat3;
 use super::mat4::Mat4;
+use super::vec3::Vec3;
 use super::vec4::ProjVec4;
 
 pub type Motor4 = ClifEven<3, 0, 1>;
@@ -59,11 +59,12 @@ impl Motor4 {
         self.coefs[7]
     }
 
-    pub fn to_mat4(&self) -> Mat4 {
+    fn to_mat4_a_b(&self) -> (Mat4, Mat4) {
         let s = self.s();
         let bv = self.bv();
         let a = self.a();
 
+        // TODO: check sign of coefs
         let ux = bv.coefs[0]; // e0e1
         let uy = bv.coefs[1]; // e0e2
         let uz = bv.coefs[3]; // e1e2
@@ -74,17 +75,79 @@ impl Motor4 {
         let rz = bv.coefs[5]; // e2e3
         let rw = a;
 
-        unimplemented!();
+        let rxrx = rx.powi(2);
+        let ryry = ry.powi(2);
+        let rzrz = rz.powi(2);
 
-        //Mat4::from_cols([col_x, col_y, col_z, col_t])
+        let rxry = rx * ry;
+        let ryrz = ry * rz;
+        let rzrx = rz * rx;
+
+        let rxrw = rx * rw;
+        let ryrw = ry * rw;
+        let rzrw = rz * rw;
+
+        let rxuy = rx * uy;
+        let ryuz = ry * uz;
+        let rzux = rz * ux;
+
+        let rxuw = rx * uw;
+        let ryuw = ry * uw;
+        let rzuw = rz * uw;
+
+        let uxry = ux * ry;
+        let uyrz = uy * rz;
+        let uzrx = uz * rx;
+
+        let uxrw = ux * rw;
+        let uyrw = uy * rw;
+        let uzrw = uz * rw;
+
+        let a_col_x = [1.0 - 2.0 * (ryry + rzrz), 2.0 * rxry, 2.0 * rzrx, 0.0];
+        let a_col_y = [2.0 * rxry, 1.0 - 2.0 * (rzrz + rxrx), 2.0 * ryrz, 0.0];
+        let a_col_z = [2.0 * rzrx, 2.0 * ryrz, 1.0 - 2.0 * (rxrx + ryry), 0.0];
+        let a_col_w = [
+            2.0 * (ryuz + uyrz),
+            2.0 * (rzux + uzrx),
+            2.0 * (rxuy + uxry),
+            1.0,
+        ];
+
+        let b_col_x = [0.0, 2.0 * rzrw, -2.0 * ryrw, 0.0];
+        let b_col_y = [-2.0 * rzrw, 0.0, 2.0 * rxrw, 0.0];
+        let b_col_z = [2.0 * ryrw, -2.0 * rxrw, 0.0, 0.0];
+        let b_col_w = [
+            2.0 * (uxrw + rxuw),
+            2.0 * (uyrw + ryuw),
+            2.0 * (uzrw + rzuw),
+            0.0,
+        ];
+
+        (
+            Mat4::from_cols([a_col_x, a_col_y, a_col_z, a_col_w]),
+            Mat4::from_cols([b_col_x, b_col_y, b_col_z, b_col_w]),
+        )
+    }
+
+    pub fn to_mat4(&self) -> Mat4 {
+        let (a, b) = self.to_mat4_a_b();
+        a + b
+    }
+
+    pub fn to_mat4_inv(&self) -> Mat4 {
+        let (a, b) = self.to_mat4_a_b();
+        a - b
+    }
+
+    pub fn lerp(&self, other: &Self, t: f32) -> Self {
+        unimplemented!()
     }
 
     /// Fast rotation calculation without geometric product
-    //#[inline]
-    //pub fn rotate_vec3(&self, other: Vec3) -> Vec3 {
-    //    unimplemented!()
-    //
-    //}
+    #[inline]
+    pub fn rotate_vec3(&self, v: Vec3) -> Vec3 {
+        unimplemented!()
+    }
 
     /// Fast rotation calculation without geometric product
     #[inline]
