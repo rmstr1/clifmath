@@ -3,6 +3,8 @@ use super::clif::*;
 use super::util::{Assert, IsTrue};
 use std::ops::{Add, Div, Mul, Sub};
 
+pub type IndexMapping<const N: usize> = [usize; N];
+
 pub type EvenBlades<const N: usize> = [BladeEncoding<N>; 2_usize.pow((N - 1) as u32)];
 
 pub type EvenCayleyTable<const N: usize> =
@@ -27,25 +29,27 @@ where
     [(); P + Q + R + 1]:,
 {
     /// maps ClifEven coefs index to Clif coefs index
-    pub const INDEX_MAPPING: [usize; 2_usize.pow((P + Q + R - 1) as u32)] =
+    pub const INDEX_MAPPING: IndexMapping<{ 2_usize.pow((P + Q + R - 1) as u32) }> =
         even_index_mapping::<{ P + Q + R }>(&Clif::<P, Q, R>::BLADES);
 
     pub const BLADES: EvenBlades<{ P + Q + R }> =
         even_blades::<{ P + Q + R }>(&Clif::<P, Q, R>::BLADES);
 
     pub const REVERSION_SIGNS: [i8; 2_usize.pow((P + Q + R - 1) as u32)] =
-        even_signs::<{ P + Q + R }>(&Clif::<P, Q, R>::REVERSION_SIGNS, &Clif::<P, Q, R>::BLADES);
+        filtered_signs::<{ P + Q + R }>(&Clif::<P, Q, R>::REVERSION_SIGNS, &Self::INDEX_MAPPING);
 
-    pub const GPROD_CAYLEY_TABLE: EvenCayleyTable<{ P + Q + R }> = even_cayley_table::<{ P + Q + R }>(
-        &Clif::<P, Q, R>::GPROD_CAYLEY_TABLE,
-        &Clif::<P, Q, R>::BLADES,
-    );
+    pub const GPROD_CAYLEY_TABLE: EvenCayleyTable<{ P + Q + R }> =
+        filtered_cayley_table::<{ P + Q + R }>(
+            &Clif::<P, Q, R>::GPROD_CAYLEY_TABLE,
+            &Self::INDEX_MAPPING,
+        );
 
-    pub const GPROD_INDEX_TABLE: EvenIndexTable<{ P + Q + R }> = even_index_table::<{ P + Q + R }>(
-        &Clif::<P, Q, R>::GPROD_CAYLEY_TABLE,
-        &Clif::<P, Q, R>::BLADES,
-        &Self::BLADES,
-    );
+    pub const GPROD_INDEX_TABLE: EvenIndexTable<{ P + Q + R }> =
+        filtered_index_table::<{ P + Q + R }>(
+            &Clif::<P, Q, R>::GPROD_CAYLEY_TABLE,
+            &Self::INDEX_MAPPING,
+            &Self::BLADES,
+        );
 
     #[inline]
     pub const fn new(coefs: Coefs<{ P + Q + R - 1 }>) -> Self {
@@ -132,7 +136,7 @@ where
     }
 
     #[inline]
-    pub fn normize(&self) -> Self {
+    pub fn normalize(&self) -> Self {
         let u = self.norm();
         if u < 1.0e-9 {
             return Self::zero();
@@ -151,21 +155,21 @@ where
     Assert<{ (P + Q + R) % 2 == 0 }>: IsTrue,
 {
     pub const ANTIREVERSION_SIGNS: [i8; 2_usize.pow((P + Q + R - 1) as u32)] =
-        even_signs::<{ P + Q + R }>(
+        filtered_signs::<{ P + Q + R }>(
             &Clif::<P, Q, R>::ANTIREVERSION_SIGNS,
-            &Clif::<P, Q, R>::BLADES,
+            &Self::INDEX_MAPPING,
         );
 
     pub const ANTIGPROD_CAYLEY_TABLE: EvenCayleyTable<{ P + Q + R }> =
-        even_cayley_table::<{ P + Q + R }>(
+        filtered_cayley_table::<{ P + Q + R }>(
             &Clif::<P, Q, R>::ANTIGPROD_CAYLEY_TABLE,
-            &Clif::<P, Q, R>::BLADES,
+            &Self::INDEX_MAPPING,
         );
 
     pub const ANTIGPROD_INDEX_TABLE: EvenIndexTable<{ P + Q + R }> =
-        even_index_table::<{ P + Q + R }>(
+        filtered_index_table::<{ P + Q + R }>(
             &Clif::<P, Q, R>::ANTIGPROD_CAYLEY_TABLE,
-            &Clif::<P, Q, R>::BLADES,
+            &Self::INDEX_MAPPING,
             &Self::BLADES,
         );
 
@@ -206,7 +210,7 @@ where
 
 const fn even_index_mapping<const N: usize>(
     blades: &Blades<N>,
-) -> [usize; 2_usize.pow((N - 1) as u32)]
+) -> IndexMapping<{ 2_usize.pow((N - 1) as u32) }>
 where
     [(); 2_usize.pow(N as u32)]:,
     [(); 2_usize.pow((N - 1) as u32)]:,
@@ -244,8 +248,27 @@ where
     res
 }
 
+const fn filtered_signs<const N: usize>(
+    signs: &[i8; 2_usize.pow(N as u32)],
+    index_mapping: &IndexMapping<{ 2_usize.pow((N - 1) as u32) }>,
+) -> [i8; 2_usize.pow((N - 1) as u32)]
+where
+    [(); 2_usize.pow(N as u32)]:,
+    [(); 2_usize.pow((N - 1) as u32)]:,
+{
+    let mut res = [0; 2_usize.pow((N - 1) as u32)];
+
+    let mut index = 0;
+    while index < 2_usize.pow((N - 1) as u32) {
+        res[index] = signs[index_mapping[index]];
+        index += 1;
+    }
+
+    res
+}
+
 /// returns the index of the combination in blades
-const fn even_blade_to_index_mapping<const N: usize>(
+const fn even_blade_to_index<const N: usize>(
     combination: &BladeEncoding<N>,
     blades: &EvenBlades<N>,
 ) -> usize
@@ -262,32 +285,9 @@ where
     index
 }
 
-const fn even_signs<const N: usize>(
-    signs: &[i8; 2_usize.pow(N as u32)],
-    blades: &Blades<N>,
-) -> [i8; 2_usize.pow((N - 1) as u32)]
-where
-    [(); 2_usize.pow(N as u32)]:,
-    [(); 2_usize.pow((N - 1) as u32)]:,
-{
-    let mut res = [0; 2_usize.pow((N - 1) as u32)];
-
-    let mut index = 0;
-    let mut res_index = 0;
-    while index < 2_usize.pow(N as u32) {
-        if blades[index].grade() % 2 == 0 {
-            res[res_index] = signs[index];
-            res_index += 1;
-        }
-        index += 1;
-    }
-
-    res
-}
-
-const fn even_cayley_table<const N: usize>(
+const fn filtered_cayley_table<const N: usize>(
     cayley_table: &CayleyTable<N>,
-    blades: &Blades<N>,
+    index_mapping: &IndexMapping<{ 2_usize.pow((N - 1) as u32) }>,
 ) -> EvenCayleyTable<N>
 where
     [(); 2_usize.pow(N as u32)]:,
@@ -296,30 +296,23 @@ where
     let mut res = [[None; 2_usize.pow((N - 1) as u32)]; 2_usize.pow((N - 1) as u32)];
 
     let mut index_a = 0;
-    let mut res_index_a = 0;
-    while index_a < 2_usize.pow(N as u32) {
-        if blades[index_a].grade() % 2 == 0 {
-            let mut index_b = 0;
-            let mut res_index_b = 0;
-            while index_b < 2_usize.pow(N as u32) {
-                if blades[index_b].grade() % 2 == 0 {
-                    if let Some((sig, blade)) = cayley_table[index_a][index_b] {
-                        res[res_index_a][res_index_b] = Some((sig, blade));
-                    }
-                    res_index_b += 1;
-                }
-                index_b += 1;
+    while index_a < 2_usize.pow((N - 1) as u32) {
+        let mut index_b = 0;
+        while index_b < 2_usize.pow((N - 1) as u32) {
+            if let Some((sig, blade)) = cayley_table[index_mapping[index_a]][index_mapping[index_b]]
+            {
+                res[index_a][index_b] = Some((sig, blade));
             }
-            res_index_a += 1;
+            index_b += 1;
         }
         index_a += 1;
     }
     res
 }
 
-const fn even_index_table<const N: usize>(
+const fn filtered_index_table<const N: usize>(
     cayley_table: &CayleyTable<N>,
-    blades: &Blades<N>,
+    index_mapping: &IndexMapping<{ 2_usize.pow((N - 1) as u32) }>,
     even_blades: &EvenBlades<N>,
 ) -> EvenIndexTable<N>
 where
@@ -329,25 +322,18 @@ where
     let mut res = [[None; 2_usize.pow((N - 1) as u32)]; 2_usize.pow((N - 1) as u32)];
 
     let mut index_a = 0;
-    let mut res_index_a = 0;
-    while index_a < 2_usize.pow(N as u32) {
-        if blades[index_a].grade() % 2 == 0 {
-            let mut index_b = 0;
-            let mut res_index_b = 0;
-            while index_b < 2_usize.pow(N as u32) {
-                if blades[index_b].grade() % 2 == 0 {
-                    if let Some((sig, blade)) = cayley_table[index_a][index_b] {
-                        res[res_index_a][res_index_b] =
-                            Some((sig, even_blade_to_index_mapping(&blade, even_blades)));
-                    }
-                    res_index_b += 1;
-                }
-                index_b += 1;
+    while index_a < 2_usize.pow((N - 1) as u32) {
+        let mut index_b = 0;
+        while index_b < 2_usize.pow((N - 1) as u32) {
+            if let Some((sig, blade)) = cayley_table[index_mapping[index_a]][index_mapping[index_b]]
+            {
+                res[index_a][index_b] = Some((sig, even_blade_to_index(&blade, even_blades)));
             }
-            res_index_a += 1;
+            index_b += 1;
         }
         index_a += 1;
     }
+
     res
 }
 
