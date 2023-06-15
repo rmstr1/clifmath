@@ -143,15 +143,17 @@ impl Motor4 {
         (self.clone() * (1.0 - t) + other.clone() * t).unitize()
     }
 
-    /// Fast rotation calculation without geometric product
     #[inline]
-    pub fn rotate_vec3(&self, v: Vec3) -> Vec3 {
-        unimplemented!()
+    pub fn transform_vec3(&self, v: Vec3) -> Vec3 {
+        let proj_v = v.with_w(1.0);
+        self.transform_procvec4(proj_v);
+        proj_v.project_to_vec3()
     }
 
-    /// Fast rotation calculation without geometric product
+    // TODO: implement fast transformation without conversion to matrix.
     #[inline]
-    pub fn rotate_procvec4(&self, v: ProjVec4) -> ProjVec4 {
-        unimplemented!()
+    pub fn transform_procvec4(&self, v: ProjVec4) -> ProjVec4 {
+        let rotmat = self.to_mat4();
+        rotmat * v
     }
 }

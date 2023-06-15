@@ -136,3 +136,19 @@ where
         KVec::<1, P, Q, R>::new(res_const_gen_converted)
     }
 }
+
+/// Matrix Vector multiplication
+impl<const P: usize, const Q: usize, const R: usize> Mul<KVec<1, P, Q, R>> for MatN<{ P + Q + R }>
+where
+    [(); 2_usize.pow((P + Q + R) as u32)]:,
+    [(); P + Q + R + 1]:,
+    [(); binomial(P + Q + R, 1)]:,
+    Assert<{ 1 <= P + Q + R }>: IsTrue,
+{
+    type Output = KVec<1, P, Q, R>;
+
+    #[inline]
+    fn mul(self, rhs: KVec<1, P, Q, R>) -> KVec<1, P, Q, R> {
+        &self * rhs
+    }
+}

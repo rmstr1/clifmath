@@ -1,4 +1,5 @@
 use super::kvec::KVec;
+use super::motor4::Motor4;
 use super::rotor3::Rotor3;
 use super::vec4::ProjVec4;
 
@@ -64,5 +65,10 @@ impl Vec3 {
     #[inline]
     pub fn rotate_by(self, rotor: &Rotor3) -> Self {
         rotor.rotate_vec3(self)
+    }
+
+    #[inline]
+    pub fn transform_by(self, motor: &Motor4) -> Self {
+        motor.transform_vec3(self)
     }
 }

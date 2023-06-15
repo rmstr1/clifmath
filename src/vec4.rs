@@ -1,4 +1,5 @@
 use super::kvec::KVec;
+use super::motor4::Motor4;
 use super::vec3::Vec3;
 
 pub type Vec4 = KVec<1, 4, 0, 0>;
@@ -17,7 +18,32 @@ pub fn projvec4(x: f32, y: f32, z: f32, w: f32) -> Vec4 {
 
 impl ProjVec4 {
     #[inline]
+    pub fn x(&self) -> f32 {
+        self.coefs[0]
+    }
+
+    #[inline]
+    pub fn y(&self) -> f32 {
+        self.coefs[1]
+    }
+
+    #[inline]
+    pub fn z(&self) -> f32 {
+        self.coefs[2]
+    }
+
+    #[inline]
+    pub fn w(&self) -> f32 {
+        self.coefs[3]
+    }
+
+    #[inline]
     pub fn project_to_vec3(&self) -> Vec3 {
         Vec3::new([self.coefs[0], self.coefs[1], self.coefs[2]]) / self.coefs[3]
+    }
+
+    #[inline]
+    pub fn transform_by(&self, motor: &Motor4) -> Self {
+        motor.transform_procvec4(*self)
     }
 }
