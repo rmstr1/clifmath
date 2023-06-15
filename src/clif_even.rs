@@ -208,6 +208,7 @@ where
     }
 }
 
+/// maps index of ClifEven<P, Q, R> coefs to index of Clif<P, Q, R> coefs
 const fn even_index_mapping<const N: usize>(
     blades: &Blades<N>,
 ) -> IndexMapping<{ 2_usize.pow((N - 1) as u32) }>

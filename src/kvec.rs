@@ -10,7 +10,6 @@ type KBladeCoefs<const N: usize, const K: usize> = [f32; binomial(N, K)];
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct KVec<const K: usize, const P: usize, const Q: usize, const R: usize>
 where
-    Assert<{ K <= P + Q + R }>: IsTrue,
     [(); binomial(P + Q + R, K)]:,
 {
     pub coefs: KBladeCoefs<{ P + Q + R }, K>,
@@ -20,6 +19,8 @@ impl<const K: usize, const P: usize, const Q: usize, const R: usize> KVec<K, P, 
 where
     Assert<{ K <= P + Q + R }>: IsTrue,
     [(); binomial(P + Q + R, K)]:,
+    [(); 2_usize.pow((P + Q + R) as u32)]:,
+    [(); P + Q + R + 1]:,
 {
     #[inline]
     pub const fn new(coefs: KBladeCoefs<{ P + Q + R }, K>) -> Self {
@@ -37,11 +38,7 @@ where
     }
 
     #[inline]
-    fn inner_product_core(&self, other: Self, table: &CayleyTable<{ P + Q + R }>) -> f32
-    where
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); P + Q + R + 1]:,
-    {
+    fn inner_product_core(&self, other: Self, table: &CayleyTable<{ P + Q + R }>) -> f32 {
         let mut sum = 0.0;
         for index in 0..binomial(P + Q + R, K) {
             if let Some((sign, _)) = table[index][index] {
@@ -57,20 +54,12 @@ where
     }
 
     #[inline]
-    pub fn dot(&self, other: Self) -> f32
-    where
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); P + Q + R + 1]:,
-    {
+    pub fn dot(&self, other: Self) -> f32 {
         self.inner_product_core(other, &Clif::<P, Q, R>::GPROD_CAYLEY_TABLE)
     }
 
     #[inline]
-    pub fn antidot(&self, other: Self) -> f32
-    where
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); P + Q + R + 1]:,
-    {
+    pub fn antidot(&self, other: Self) -> f32 {
         self.inner_product_core(other, &Clif::<P, Q, R>::ANTIGPROD_CAYLEY_TABLE)
     }
 
@@ -79,8 +68,6 @@ where
     where
         Assert<{ K2 <= P + Q + R }>: IsTrue,
         Assert<{ K + K2 <= P + Q + R }>: IsTrue,
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); P + Q + R + 1]:,
         [(); binomial(P + Q + R, K2)]:,
         [(); binomial(P + Q + R, K + K2)]:,
     {
@@ -117,8 +104,6 @@ where
         Assert<{ K2 <= P + Q + R }>: IsTrue,
         Assert<{ K + K2 <= P + Q + R }>: IsTrue,
         Assert<{ (P + Q + R).saturating_sub(K + K2) <= P + Q + R }>: IsTrue,
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); P + Q + R + 1]:,
         [(); binomial(P + Q + R, K2)]:,
         [(); binomial(P + Q + R, (P + Q + R).saturating_sub(K + K2))]:,
     {
@@ -156,29 +141,17 @@ where
     }
 
     #[inline]
-    pub fn norm_squared(&self) -> f32
-    where
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); P + Q + R + 1]:,
-    {
+    pub fn norm_squared(&self) -> f32 {
         self.dot(self.reverse())
     }
 
     #[inline]
-    pub fn norm(&self) -> f32
-    where
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); P + Q + R + 1]:,
-    {
+    pub fn norm(&self) -> f32 {
         self.norm_squared().sqrt()
     }
 
     #[inline]
-    pub fn normalize(self) -> Self
-    where
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); P + Q + R + 1]:,
-    {
+    pub fn normalize(self) -> Self {
         let l = self.norm();
         if l < 1.0e-9 {
             return Self::new([0.0; binomial(P + Q + R, K)]);
@@ -187,29 +160,17 @@ where
     }
 
     #[inline]
-    pub fn unit_squared(&self) -> f32
-    where
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); P + Q + R + 1]:,
-    {
+    pub fn unit_squared(&self) -> f32 {
         self.antidot(self.antireverse())
     }
 
     #[inline]
-    pub fn unit(&self) -> f32
-    where
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); P + Q + R + 1]:,
-    {
+    pub fn unit(&self) -> f32 {
         self.unit_squared().sqrt()
     }
 
     #[inline]
-    pub fn unitize(self) -> Self
-    where
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); P + Q + R + 1]:,
-    {
+    pub fn unitize(self) -> Self {
         let u = self.unit();
         if u < 1.0e-9 {
             return Self::new([0.0; binomial(P + Q + R, K)]);
@@ -218,11 +179,7 @@ where
     }
 
     #[inline]
-    fn reversion_core(&self, signs: &[i8; 2_usize.pow((P + Q + R) as u32)]) -> Self
-    where
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); P + Q + R + 1]:,
-    {
+    fn reversion_core(&self, signs: &[i8; 2_usize.pow((P + Q + R) as u32)]) -> Self {
         let grade_offset: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
 
         let mut res = self.coefs.clone();
@@ -236,20 +193,12 @@ where
     }
 
     #[inline]
-    pub fn reverse(&self) -> Self
-    where
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); P + Q + R + 1]:,
-    {
+    pub fn reverse(&self) -> Self {
         self.reversion_core(&Clif::<P, Q, R>::REVERSION_SIGNS)
     }
 
     #[inline]
-    pub fn antireverse(&self) -> Self
-    where
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); P + Q + R + 1]:,
-    {
+    pub fn antireverse(&self) -> Self {
         self.reversion_core(&Clif::<P, Q, R>::ANTIREVERSION_SIGNS)
     }
 
@@ -259,8 +208,6 @@ where
         signs: &[i8; 2_usize.pow((P + Q + R) as u32)],
     ) -> KVec<{ P + Q + R - K }, P, Q, R>
     where
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); P + Q + R + 1]:,
         [(); binomial(P + Q + R, P + Q + R - K)]:,
         Assert<{ P + Q + R - K <= P + Q + R }>: IsTrue,
     {
@@ -284,8 +231,6 @@ where
     #[inline]
     pub fn left_complement(self) -> KVec<{ P + Q + R - K }, P, Q, R>
     where
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); P + Q + R + 1]:,
         [(); binomial(P + Q + R, P + Q + R - K)]:,
         Assert<{ P + Q + R - K <= P + Q + R }>: IsTrue,
     {
@@ -295,8 +240,6 @@ where
     #[inline]
     pub fn right_complement(self) -> KVec<{ P + Q + R - K }, P, Q, R>
     where
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); P + Q + R + 1]:,
         [(); binomial(P + Q + R, P + Q + R - K)]:,
         Assert<{ P + Q + R - K <= P + Q + R }>: IsTrue,
     {
@@ -304,11 +247,7 @@ where
     }
 
     #[inline]
-    pub fn to_clif(self) -> Clif<P, Q, R>
-    where
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); P + Q + R + 1]:,
-    {
+    pub fn to_clif(self) -> Clif<P, Q, R> {
         let grade_offset: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
         let mut clif = Clif::zero();
 
@@ -335,6 +274,8 @@ macro_rules! impl_operator_for_kvec {
         impl<const K: usize, const P: usize, const Q: usize, const R: usize> $optrait
             for KVec<K, P, Q, R>
         where
+            [(); 2_usize.pow((P + Q + R) as u32)]:,
+            [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
             Assert<{ K <= P + Q + R }>: IsTrue,
         {
@@ -353,6 +294,8 @@ macro_rules! impl_operator_for_kvec {
         impl<const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<f32>
             for KVec<K, P, Q, R>
         where
+            [(); 2_usize.pow((P + Q + R) as u32)]:,
+            [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
             Assert<{ K <= P + Q + R }>: IsTrue,
         {
@@ -371,6 +314,8 @@ macro_rules! impl_assign_operator_for_kvec {
         impl<const K: usize, const P: usize, const Q: usize, const R: usize> $optrait
             for KVec<K, P, Q, R>
         where
+            [(); 2_usize.pow((P + Q + R) as u32)]:,
+            [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
             Assert<{ K <= P + Q + R }>: IsTrue,
         {
@@ -385,6 +330,8 @@ macro_rules! impl_assign_operator_for_kvec {
         impl<const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<f32>
             for KVec<K, P, Q, R>
         where
+            [(); 2_usize.pow((P + Q + R) as u32)]:,
+            [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
             Assert<{ K <= P + Q + R }>: IsTrue,
         {
@@ -412,6 +359,8 @@ impl_assign_operator_for_kvec!(RemAssign, rem_assign);
 
 impl<const K: usize, const P: usize, const Q: usize, const R: usize> Neg for KVec<K, P, Q, R>
 where
+    [(); 2_usize.pow((P + Q + R) as u32)]:,
+    [(); P + Q + R + 1]:,
     [(); binomial(P + Q + R, K)]:,
     Assert<{ K <= P + Q + R }>: IsTrue,
 {

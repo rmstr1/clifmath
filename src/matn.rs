@@ -110,6 +110,8 @@ impl<const N: usize> Mul for MatN<N> {
 /// Matrix Vector multiplication
 impl<const P: usize, const Q: usize, const R: usize> Mul<KVec<1, P, Q, R>> for &MatN<{ P + Q + R }>
 where
+    [(); 2_usize.pow((P + Q + R) as u32)]:,
+    [(); P + Q + R + 1]:,
     [(); binomial(P + Q + R, 1)]:,
     Assert<{ 1 <= P + Q + R }>: IsTrue,
 {
