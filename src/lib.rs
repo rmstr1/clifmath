@@ -13,3 +13,5 @@ pub mod rotor3;
 pub mod util;
 pub mod vec3;
 pub mod vec4;
+
+// TODO: unitize and normalize: divide only basis elements participating in norm calculation?

@@ -38,6 +38,12 @@ impl Motor4 {
     }
 
     #[inline]
+    pub fn from_angle_and_p_and_q_and_distance(theta: f32, p: Vec3, q: Vec3, d: f32) -> Self {
+        let line = p.with_w(1.0).wedge(q.with_w(1.0)).normalize().unitize(); // TODO: check correctness
+        Self::from_angle_and_line_and_distance(theta, line, d)
+    }
+
+    #[inline]
     pub const fn s(&self) -> f32 {
         self.coefs[0]
     }
