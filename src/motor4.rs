@@ -15,12 +15,12 @@ impl Motor4 {
     ) -> Self {
         let coefs = [
             s,
-            bv.coefs[0],
-            bv.coefs[1],
-            bv.coefs[2],
-            bv.coefs[3],
-            bv.coefs[4],
-            bv.coefs[5],
+            bv.coefs[0], // e0e1
+            bv.coefs[1], // e1e2
+            bv.coefs[2], // e0e2
+            bv.coefs[3], // e1e3
+            bv.coefs[4], // e2e3
+            bv.coefs[5], // e0e3
             a,
         ];
         Self::new(coefs)
@@ -29,12 +29,12 @@ impl Motor4 {
     /// expects unitized (and normalized?) line.
     #[inline]
     pub fn from_angle_and_line_and_distance(theta: f32, line: KVec<2, 3, 0, 1>, d: f32) -> Self {
-        let s = (d / 2.0) * (theta / 2.0).sin();
+        let s = -(d / 2.0) * (theta / 2.0).sin();
         let a = (theta / 2.0).cos();
         let mut bv = line * (theta / 2.0).sin();
-        bv.coefs[2] += (d / 2.0) * (theta / 2.0).cos(); // e0e3
-        bv.coefs[4] += (d / 2.0) * (theta / 2.0).cos(); // e1e3
-        bv.coefs[5] += (d / 2.0) * (theta / 2.0).cos(); // e2e3
+        bv.coefs[0] += line.coefs[4] * (d / 2.0) * (theta / 2.0).cos(); // e0e1 + e2e3
+        bv.coefs[2] += line.coefs[3] * (d / 2.0) * (theta / 2.0).cos(); // e0e2 + e1e3
+        bv.coefs[1] += line.coefs[5] * (d / 2.0) * (theta / 2.0).cos(); // e1e2 + e0e3
         Self::from_scalar_and_bivec_and_antiscalar(s, bv, a)
     }
 
@@ -52,12 +52,12 @@ impl Motor4 {
     #[inline]
     pub const fn bv(&self) -> KVec<2, 3, 0, 1> {
         KVec::<2, 3, 0, 1>::new([
-            self.coefs[1],
-            self.coefs[2],
-            self.coefs[3],
-            self.coefs[4],
-            self.coefs[5],
-            self.coefs[6],
+            self.coefs[1], // e0e1
+            self.coefs[2], // e1e2
+            self.coefs[3], // e0e2
+            self.coefs[4], // e1e3
+            self.coefs[5], // e2e3
+            self.coefs[6], // e0e3
         ])
     }
 
@@ -72,14 +72,14 @@ impl Motor4 {
         let a = self.a();
 
         // TODO: check sign of coefs
-        let ux = bv.coefs[0]; // e0e1
-        let uy = bv.coefs[1]; // e0e2
-        let uz = bv.coefs[3]; // e1e2
+        let ux = -bv.coefs[1]; // e1e2
+        let uy = -bv.coefs[2]; // e0e2
+        let uz = -bv.coefs[0]; // e0e1
         let uw = s;
 
-        let rx = bv.coefs[2]; // e0e3
-        let ry = bv.coefs[4]; // e1e3
-        let rz = bv.coefs[5]; // e2e3
+        let rx = -bv.coefs[5]; // e0e3
+        let ry = -bv.coefs[3]; // e1e3
+        let rz = -bv.coefs[4]; // e2e3
         let rw = a;
 
         let rxrx = rx.powi(2);
@@ -114,9 +114,9 @@ impl Motor4 {
         let a_col_y = [2.0 * rxry, 1.0 - 2.0 * (rzrz + rxrx), 2.0 * ryrz, 0.0];
         let a_col_z = [2.0 * rzrx, 2.0 * ryrz, 1.0 - 2.0 * (rxrx + ryry), 0.0];
         let a_col_w = [
-            2.0 * (ryuz + uyrz),
-            2.0 * (rzux + uzrx),
-            2.0 * (rxuy + uxry),
+            2.0 * (ryuz - uyrz),
+            2.0 * (rzux - uzrx),
+            2.0 * (rxuy - uxry),
             1.0,
         ];
 
@@ -124,9 +124,9 @@ impl Motor4 {
         let b_col_y = [-2.0 * rzrw, 0.0, 2.0 * rxrw, 0.0];
         let b_col_z = [2.0 * ryrw, -2.0 * rxrw, 0.0, 0.0];
         let b_col_w = [
-            2.0 * (uxrw + rxuw),
-            2.0 * (uyrw + ryuw),
-            2.0 * (uzrw + rzuw),
+            2.0 * (uxrw - rxuw),
+            2.0 * (uyrw - ryuw),
+            2.0 * (uzrw - rzuw),
             0.0,
         ];
 
@@ -153,8 +153,7 @@ impl Motor4 {
     #[inline]
     pub fn transform_vec3(&self, v: Vec3) -> Vec3 {
         let proj_v = v.with_w(1.0);
-        self.transform_procvec4(proj_v);
-        proj_v.project_to_vec3()
+        self.transform_procvec4(proj_v).project_to_vec3()
     }
 
     // TODO: implement fast transformation without conversion to matrix.
