@@ -10,16 +10,16 @@ type KBladeCoefs<const N: usize, const K: usize> = [f32; binomial(N, K)];
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct KVec<const K: usize, const P: usize, const Q: usize, const R: usize>
 where
-    [(); binomial(P + Q + R, K)]:,
     Assert<{ K <= P + Q + R }>: IsTrue,
+    [(); binomial(P + Q + R, K)]:,
 {
     pub coefs: KBladeCoefs<{ P + Q + R }, K>,
 }
 
 impl<const K: usize, const P: usize, const Q: usize, const R: usize> KVec<K, P, Q, R>
 where
-    [(); binomial(P + Q + R, K)]:,
     Assert<{ K <= P + Q + R }>: IsTrue,
+    [(); binomial(P + Q + R, K)]:,
 {
     #[inline]
     pub const fn new(coefs: KBladeCoefs<{ P + Q + R }, K>) -> Self {
@@ -77,12 +77,12 @@ where
     #[inline]
     pub fn wedge<const K2: usize>(&self, other: KVec<K2, P, Q, R>) -> KVec<{ K + K2 }, P, Q, R>
     where
+        Assert<{ K2 <= P + Q + R }>: IsTrue,
+        Assert<{ K + K2 <= P + Q + R }>: IsTrue,
         [(); 2_usize.pow((P + Q + R) as u32)]:,
         [(); P + Q + R + 1]:,
         [(); binomial(P + Q + R, K2)]:,
         [(); binomial(P + Q + R, K + K2)]:,
-        Assert<{ K2 <= P + Q + R }>: IsTrue,
-        Assert<{ K + K2 <= P + Q + R }>: IsTrue,
     {
         let grade_offset_res: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K + K2];
         let grade_offset_self: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
@@ -112,20 +112,21 @@ where
     pub fn antiwedge<const K2: usize>(
         &self,
         other: KVec<K2, P, Q, R>,
-    ) -> KVec<{ P + Q + R - K - K2 }, P, Q, R>
+    ) -> KVec<{ ((P + Q + R) as i32 - (K + K2) as i32) as usize }, P, Q, R>
     where
+        Assert<{ K2 <= P + Q + R }>: IsTrue,
+        Assert<{ K + K2 <= P + Q + R }>: IsTrue,
+        Assert<{ ((P + Q + R) as i32 - (K + K2) as i32) as usize <= P + Q + R }>: IsTrue,
         [(); 2_usize.pow((P + Q + R) as u32)]:,
         [(); P + Q + R + 1]:,
         [(); binomial(P + Q + R, K2)]:,
-        [(); binomial(P + Q + R, P + Q + R - K - K2)]:,
-        Assert<{ K2 <= P + Q + R }>: IsTrue,
-        Assert<{ P + Q + R - K - K2 <= P + Q + R }>: IsTrue,
+        [(); binomial(P + Q + R, ((P + Q + R) as i32 - (K + K2) as i32) as usize)]:,
     {
         let grade_offset_res: usize = Clif::<P, Q, R>::GRADE_OFFSETS[P + Q + R - K - K2];
         let grade_offset_self: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
         let grade_offset_other: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K2];
 
-        let mut res = [0.0; binomial(P + Q + R, P + Q + R - K - K2)];
+        let mut res = [0.0; binomial(P + Q + R, ((P + Q + R) as i32 - (K + K2) as i32) as usize)];
 
         for index_self in 0..binomial(P + Q + R, K) {
             for index_other in 0..binomial(P + Q + R, K2) {
@@ -142,7 +143,7 @@ where
             }
         }
 
-        KVec::<{ P + Q + R - K - K2 }, P, Q, R>::new(res)
+        KVec::<{ ((P + Q + R) as i32 - (K + K2) as i32) as usize }, P, Q, R>::new(res)
     }
 
     #[inline]
@@ -438,12 +439,15 @@ mod tests {
         let vec1 = KVec::<1, 3, 0, 0>::new([2.0, 0.0, 0.0]);
         let vec2 = KVec::<1, 3, 0, 0>::new([0.0, 2.0, 0.0]);
         let vec3 = KVec::<1, 3, 0, 0>::new([0.0, 0.0, 2.0]);
+        let bivec1 = KVec::<2, 3, 0, 0>::new([0.0, 2.0, 2.0]);
         let bv12 = vec1.wedge(vec2);
         assert!(bv12.coefs == [4.0, 0.0, 0.0]);
         let bv13 = vec1.wedge(vec3);
         assert!(bv13.coefs == [0.0, 4.0, 0.0]);
         let bv32 = vec3.wedge(vec2);
         assert!(bv32.coefs == [0.0, 0.0, -4.0]);
+        let a32 = vec1.antiwedge(bivec1);
+        dbg!(a32.coefs);
     }
 
     #[test]
