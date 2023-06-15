@@ -40,7 +40,7 @@ impl Motor4 {
 
     #[inline]
     pub fn from_angle_and_p_and_q_and_distance(theta: f32, p: Vec3, q: Vec3, d: f32) -> Self {
-        let line = p.with_w(1.0).wedge(q.with_w(1.0)).unitize(); // TODO: check if normalization is necessary.
+        let line = p.with_w(1.0).wedge(q.with_w(1.0)).unitize();
         Self::from_angle_and_line_and_distance(theta, line, d)
     }
 
@@ -161,5 +161,27 @@ impl Motor4 {
     pub fn transform_procvec4(&self, v: ProjVec4) -> ProjVec4 {
         let rotmat = self.to_mat4();
         rotmat * v
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_motor() {
+        let vec1 = KVec::<1, 3, 0, 1>::new([0.0, 0.0, 0.0, 1.0]);
+        let vec2 = KVec::<1, 3, 0, 1>::new([0.0, 0.0, 1.0, 1.0]);
+        let line = vec1.wedge(vec2).unitize();
+        dbg!(line.coefs);
+        let motor =
+            Motor4::from_angle_and_line_and_distance(std::f32::consts::TAU * 0.25, line, 2.0);
+        dbg!(motor.coefs);
+        dbg!(motor.bv().coefs);
+
+        dbg!(motor.to_mat4());
+
+        let v3 = Vec3::new([1.0, 1.0, -1.0]);
+        dbg!(v3.transform_by(&motor));
     }
 }
