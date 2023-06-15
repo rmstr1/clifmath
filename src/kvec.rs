@@ -112,21 +112,21 @@ where
     pub fn antiwedge<const K2: usize>(
         &self,
         other: KVec<K2, P, Q, R>,
-    ) -> KVec<{ ((P + Q + R) as i32 - (K + K2) as i32) as usize }, P, Q, R>
+    ) -> KVec<{ (P + Q + R).saturating_sub(K + K2) }, P, Q, R>
     where
         Assert<{ K2 <= P + Q + R }>: IsTrue,
         Assert<{ K + K2 <= P + Q + R }>: IsTrue,
-        Assert<{ ((P + Q + R) as i32 - (K + K2) as i32) as usize <= P + Q + R }>: IsTrue,
+        Assert<{ (P + Q + R).saturating_sub(K + K2) <= P + Q + R }>: IsTrue,
         [(); 2_usize.pow((P + Q + R) as u32)]:,
         [(); P + Q + R + 1]:,
         [(); binomial(P + Q + R, K2)]:,
-        [(); binomial(P + Q + R, ((P + Q + R) as i32 - (K + K2) as i32) as usize)]:,
+        [(); binomial(P + Q + R, (P + Q + R).saturating_sub(K + K2))]:,
     {
         let grade_offset_res: usize = Clif::<P, Q, R>::GRADE_OFFSETS[P + Q + R - K - K2];
         let grade_offset_self: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
         let grade_offset_other: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K2];
 
-        let mut res = [0.0; binomial(P + Q + R, ((P + Q + R) as i32 - (K + K2) as i32) as usize)];
+        let mut res = [0.0; binomial(P + Q + R, (P + Q + R).saturating_sub(K + K2))];
 
         for index_self in 0..binomial(P + Q + R, K) {
             for index_other in 0..binomial(P + Q + R, K2) {
@@ -143,7 +143,7 @@ where
             }
         }
 
-        KVec::<{ ((P + Q + R) as i32 - (K + K2) as i32) as usize }, P, Q, R>::new(res)
+        KVec::<{ (P + Q + R).saturating_sub(K + K2) }, P, Q, R>::new(res)
     }
 
     #[inline]
