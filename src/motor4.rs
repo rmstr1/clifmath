@@ -32,9 +32,9 @@ impl Motor4 {
         let s = -(d / 2.0) * (theta / 2.0).sin();
         let a = (theta / 2.0).cos();
         let mut bv = line * (theta / 2.0).sin();
-        bv.coefs[0] += line.coefs[4] * (d / 2.0) * (theta / 2.0).cos(); // e0e1 + e2e3
+        bv.coefs[0] -= line.coefs[4] * (d / 2.0) * (theta / 2.0).cos(); // e0e1 - e2e3
         bv.coefs[2] += line.coefs[3] * (d / 2.0) * (theta / 2.0).cos(); // e0e2 + e1e3
-        bv.coefs[1] += line.coefs[5] * (d / 2.0) * (theta / 2.0).cos(); // e1e2 + e0e3
+        bv.coefs[1] -= line.coefs[5] * (d / 2.0) * (theta / 2.0).cos(); // e1e2 - e0e3
         Self::from_scalar_and_bivec_and_antiscalar(s, bv, a)
     }
 
@@ -72,9 +72,9 @@ impl Motor4 {
         let a = self.a();
 
         // TODO: check sign of coefs
-        let ux = -bv.coefs[1]; // e1e2
+        let ux = bv.coefs[1]; // e1e2
         let uy = -bv.coefs[2]; // e0e2
-        let uz = -bv.coefs[0]; // e0e1
+        let uz = bv.coefs[0]; // e0e1
         let uw = s;
 
         let rx = -bv.coefs[5]; // e0e3
@@ -170,18 +170,30 @@ mod tests {
 
     #[test]
     fn test_motor() {
-        let vec1 = KVec::<1, 3, 0, 1>::new([0.0, 0.0, 0.0, 1.0]);
-        let vec2 = KVec::<1, 3, 0, 1>::new([0.0, 0.0, 1.0, 1.0]);
-        let line = vec1.wedge(vec2).unitize();
-        dbg!(line.coefs);
+        let p = KVec::<1, 3, 0, 0>::new([0.23, 1.0, -2.0]);
+        let q = KVec::<1, 3, 0, 0>::new([1.0, 0.0, 3.0]);
         let motor =
-            Motor4::from_angle_and_line_and_distance(std::f32::consts::TAU * 0.25, line, 2.0);
-        dbg!(motor.coefs);
-        dbg!(motor.bv().coefs);
+            Motor4::from_angle_and_p_and_q_and_distance(std::f32::consts::TAU * 0.1444, p, q, 3.0);
 
-        dbg!(motor.to_mat4());
+        let v = Vec3::new([1.0, 1.0, 1.0]);
 
-        let v3 = Vec3::new([1.0, 1.0, -1.0]);
-        dbg!(v3.transform_by(&motor));
+        let v_tmat = v.transform_by(&motor);
+
+        // Transform with antigeometric product
+        let vc = v.with_w(1.0).to_clif();
+        let mc = motor.to_clif();
+        let mc_arev = mc.antireverse();
+
+        let v_tgeom = mc
+            .antigprod(&vc)
+            .antigprod(&mc_arev)
+            .grade_project::<1>()
+            .project_to_vec3();
+
+        dbg!(v_tmat);
+        dbg!(v_tgeom);
+        assert!((v_tmat.x() - v_tgeom.x()).abs() < 0.0001);
+        assert!((v_tmat.y() - v_tgeom.y()).abs() < 0.0001);
+        assert!((v_tmat.z() - v_tgeom.z()).abs() < 0.0001);
     }
 }

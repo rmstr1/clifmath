@@ -50,7 +50,7 @@ where
     pub const GPROD_INDEX_TABLE: IndexTable<{ P + Q + R }> =
         index_table::<{ P + Q + R }>(&Self::GPROD_CAYLEY_TABLE, &Self::BLADES);
     pub const ANTIGPROD_CAYLEY_TABLE: CayleyTable<{ P + Q + R }> =
-        dualize_table::<{ P + Q + R }>(&Self::GPROD_CAYLEY_TABLE);
+        antigprod_cayley_table::<{ P + Q + R }>(&Self::SIGNATURE);
     pub const ANTIGPROD_INDEX_TABLE: IndexTable<{ P + Q + R }> =
         index_table::<{ P + Q + R }>(&Self::ANTIGPROD_CAYLEY_TABLE, &Self::BLADES);
 
@@ -59,7 +59,10 @@ where
     pub const WEDGE_INDEX_TABLE: IndexTable<{ P + Q + R }> =
         index_table::<{ P + Q + R }>(&Self::WEDGE_CAYLEY_TABLE, &Self::BLADES);
     pub const ANTIWEDGE_CAYLEY_TABLE: CayleyTable<{ P + Q + R }> =
-        dualize_table::<{ P + Q + R }>(&Self::WEDGE_CAYLEY_TABLE);
+        antiwedge_table_from_antigprod_table::<{ P + Q + R }>(
+            &Self::ANTIGPROD_CAYLEY_TABLE,
+            &Self::BLADES,
+        );
     pub const ANTIWEDGE_INDEX_TABLE: IndexTable<{ P + Q + R }> =
         index_table::<{ P + Q + R }>(&Self::ANTIWEDGE_CAYLEY_TABLE, &Self::BLADES);
 
@@ -331,18 +334,20 @@ where
     table
 }
 
-const fn dualize_table<const N: usize>(table: &CayleyTable<N>) -> CayleyTable<N>
+const fn antigprod_cayley_table<const N: usize>(signature: &[i8; N]) -> CayleyTable<N>
 where
     [(); 2_usize.pow((N) as u32)]:,
 {
-    let size = 2_usize.pow(N as u32);
-    let mut dualized = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
+    let mut table = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
+
+    let blades = generate_blades::<N>();
 
     let mut row = 0;
-    while row < size {
+    while row < 2_usize.pow(N as u32) {
         let mut col = 0;
-        while col < size {
-            dualized[row][col] = if let Some((sign, blade)) = table[size - 1 - col][size - 1 - row]
+        while col < 2_usize.pow(N as u32) {
+            table[row][col] = if let Some((sign, blade)) =
+                (blades[col].not()).gprod_unit_blades(&(blades[row].not()), signature)
             {
                 Some((sign, blade.not()))
             } else {
@@ -353,7 +358,7 @@ where
         row += 1;
     }
 
-    dualized
+    table
 }
 
 const fn wedge_table_from_gprod_table<const N: usize>(
@@ -372,6 +377,35 @@ where
         while col < size {
             wedge_table[row][col] = if blades[row].and(&blades[col]).all_false() {
                 // same as the geometric product if the two bases dont contain any of the same basis vector
+                gprod_table[row][col]
+            } else {
+                // None otherwise
+                None
+            };
+            col += 1;
+        }
+        row += 1;
+    }
+
+    wedge_table
+}
+
+const fn antiwedge_table_from_antigprod_table<const N: usize>(
+    gprod_table: &CayleyTable<N>,
+    blades: &Blades<N>,
+) -> CayleyTable<N>
+where
+    [(); 2_usize.pow((N) as u32)]:,
+{
+    let size = 2_usize.pow(N as u32);
+    let mut wedge_table = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
+
+    let mut row = 0;
+    while row < size {
+        let mut col = 0;
+        while col < size {
+            wedge_table[row][col] = if (blades[row].not()).and(&(blades[col].not())).all_false() {
+                // same as the antigeometric product if the two inverse bases do contain any of the same basis vector
                 gprod_table[row][col]
             } else {
                 // None otherwise
@@ -486,6 +520,10 @@ mod tests {
 
         println!("wedge cayley table:");
         display_table(&Clif::<3, 0, 1>::WEDGE_CAYLEY_TABLE);
+        println!("");
+
+        println!("antiwedge cayley table:");
+        display_table(&Clif::<3, 0, 1>::ANTIWEDGE_CAYLEY_TABLE);
         println!("");
 
         println!("gprod index table:");

@@ -143,6 +143,17 @@ where
         };
         self.clone() / u
     }
+
+    #[inline]
+    pub fn to_clif(&self) -> Clif<P, Q, R> {
+        let mut clif = Clif::zero();
+
+        for (coef, mapped_index) in self.coefs.iter().zip(Self::INDEX_MAPPING.iter()) {
+            clif.coefs[*mapped_index] = *coef;
+        }
+
+        clif
+    }
 }
 
 /// The antigprod is only defined if the dimension of the underlying vector space is even (== number of grades in the clifford algebra is odd).
@@ -414,5 +425,6 @@ mod tests {
         let clif_even2 = ClifEven::<3, 0, 0>::new([2.0, 0.0, 0.0, 1.0]);
         let g = clif_even1.gprod(&clif_even2);
         println!("{:?}", g.coefs);
+        println!("{:?}", g.to_clif().coefs);
     }
 }
