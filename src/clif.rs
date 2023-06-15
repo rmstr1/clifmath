@@ -1,5 +1,5 @@
 use super::blade_encoding::BladeEncoding;
-use super::combinatorics::*;
+use super::combinatorics::{binomial, generate_blades};
 use super::kvec::KVec;
 use super::util::{Assert, IsTrue};
 use std::ops::{Add, AddAssign};
@@ -43,7 +43,7 @@ where
     pub const RIGHT_COMPLEMENT_SIGNS: [i8; 2_usize.pow((P + Q + R) as u32)] =
         right_complement_parities::<{ P + Q + R }>(&Self::BLADES);
     pub const DUAL_INDICES: [usize; 2_usize.pow((P + Q + R) as u32)] =
-        dual_index_mapping::<{ P + Q + R }>(&Self::BLADES);
+        dual_indices::<{ P + Q + R }>(&Self::BLADES);
 
     pub const GPROD_CAYLEY_TABLE: CayleyTable<{ P + Q + R }> =
         gprod_cayley_table::<{ P + Q + R }>(&Self::SIGNATURE);
@@ -386,10 +386,7 @@ where
 }
 
 /// returns the index of the combination in blades
-const fn blade_to_index_mapping<const N: usize>(
-    combination: &BladeEncoding<N>,
-    blades: &Blades<N>,
-) -> usize
+const fn blade_to_index<const N: usize>(combination: &BladeEncoding<N>, blades: &Blades<N>) -> usize
 where
     [(); 2_usize.pow((N) as u32)]:,
 {
@@ -403,12 +400,12 @@ where
     index
 }
 
-/// returns the index of the combination in blades
-const fn dual_index_mapping<const N: usize>(blades: &Blades<N>) -> [usize; 2_usize.pow(N as u32)] {
+/// mapping from index to index of dual blade in blades
+const fn dual_indices<const N: usize>(blades: &Blades<N>) -> [usize; 2_usize.pow(N as u32)] {
     let mut res = [0; 2_usize.pow(N as u32)];
     let mut index = 0;
     while index < 2_usize.pow(N as u32) {
-        res[index] = blade_to_index_mapping(&blades[index].not(), &blades);
+        res[index] = blade_to_index(&blades[index].not(), &blades);
         index += 1;
     }
     res
@@ -428,7 +425,7 @@ where
         let mut index_b = 0;
         while index_b < 2_usize.pow(N as u32) {
             if let Some((sig, blade)) = input_table[index_a][index_b] {
-                res[index_a][index_b] = Some((sig, blade_to_index_mapping(&blade, blades)));
+                res[index_a][index_b] = Some((sig, blade_to_index(&blade, blades)));
             }
             index_b += 1;
         }

@@ -27,7 +27,8 @@ pub const fn binomial(n: usize, mut k: usize) -> usize {
     b
 }
 /// computes the parity of reverting a permutation of n elements with neighbour-swaps.
-/// i.e. returns 1 if the permutation can be reverted in an even number of neighbour-swaps, -1 if it can be reverted in an odd number of neighbour-swaps.
+/// i.e. returns 1 if the permutation can be reverted in an even number of neighbour-swaps,
+/// -1 if it can be reverted in an odd number of neighbour-swaps.
 pub const fn reversion_parity(n: usize) -> i8 {
     if ((n as i32 - 1) * n as i32 / 2) % 2 == 0 {
         1
@@ -37,7 +38,10 @@ pub const fn reversion_parity(n: usize) -> i8 {
 }
 
 /// generate list of all N over k combinations of blades, in "cool-lex" order
-/// Ruskey, F., Williams, A. (2005). Generating Blades by Prefix Shifts. In: Wang, L. (eds) Computing and Combinatorics. COCOON 2005. Lecture Notes in Computer Science, vol 3595. Springer, Berlin, Heidelberg. https://doi.org/10.1007/11533719_58
+/// Ruskey, F., Williams, A. (2005). Generating Blades by Prefix Shifts.
+/// In: Wang, L. (eds) Computing and Combinatorics. COCOON 2005.
+/// Lecture Notes in Computer Science, vol 3595. Springer, Berlin, Heidelberg.
+/// https://doi.org/10.1007/11533719_58
 pub const fn generate_combinations<const N: usize, const K: usize>(
 ) -> [BladeEncoding<N>; binomial(N, K)] {
     let mut res = [BladeEncoding::<N>::empty(); binomial(N, K)];

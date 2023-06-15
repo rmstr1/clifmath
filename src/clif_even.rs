@@ -1,5 +1,5 @@
 use super::blade_encoding::BladeEncoding;
-use super::clif::*;
+use super::clif::{Blades, CayleyTable, Clif, Coefs};
 use super::util::{Assert, IsTrue};
 use std::ops::{Add, Div, Mul, Sub};
 

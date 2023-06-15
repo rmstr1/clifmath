@@ -107,7 +107,8 @@ where
         [(); binomial(P + Q + R, K2)]:,
         [(); binomial(P + Q + R, (P + Q + R).saturating_sub(K + K2))]:,
     {
-        let grade_offset_res: usize = Clif::<P, Q, R>::GRADE_OFFSETS[P + Q + R - K - K2];
+        let grade_offset_res: usize =
+            Clif::<P, Q, R>::GRADE_OFFSETS[(P + Q + R).saturating_sub(K + K2)];
         let grade_offset_self: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
         let grade_offset_other: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K2];
 
