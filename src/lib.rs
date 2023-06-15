@@ -1,6 +1,5 @@
 #![feature(generic_const_exprs)]
 
-//pub mod __snippets_for_testing_compiler_output;
 pub mod blade_encoding;
 pub mod clif;
 pub mod clif_even;
@@ -14,5 +13,3 @@ pub mod rotor3;
 pub mod util;
 pub mod vec3;
 pub mod vec4;
-
-// TODO: trivectors, pseudoscalars, antigeometric, antiwedge product, projective GA (Cl<3,0,1>) + dual quaternion skinning
