@@ -338,7 +338,7 @@ where
     res
 }
 
-macro_rules! impl_operator_for_clif_even {
+macro_rules! impl_op_for_clif_even {
     ($optrait:ident, $opfname:ident) => {
         impl<const P: usize, const Q: usize, const R: usize> $optrait for ClifEven<P, Q, R>
         where
@@ -374,10 +374,10 @@ macro_rules! impl_operator_for_clif_even {
     };
 }
 
-impl_operator_for_clif_even!(Add, add);
-impl_operator_for_clif_even!(Mul, mul);
-impl_operator_for_clif_even!(Sub, sub);
-impl_operator_for_clif_even!(Div, div);
+impl_op_for_clif_even!(Add, add);
+impl_op_for_clif_even!(Mul, mul);
+impl_op_for_clif_even!(Sub, sub);
+impl_op_for_clif_even!(Div, div);
 
 #[cfg(test)]
 mod tests {

@@ -269,7 +269,7 @@ where
     }
 }
 
-macro_rules! impl_operator_for_kvec {
+macro_rules! impl_op_for_kvec {
     ($optrait:ident, $opfname:ident) => {
         impl<const K: usize, const P: usize, const Q: usize, const R: usize> $optrait
             for KVec<K, P, Q, R>
@@ -309,7 +309,7 @@ macro_rules! impl_operator_for_kvec {
     };
 }
 
-macro_rules! impl_assign_operator_for_kvec {
+macro_rules! impl_assign_op_for_kvec {
     ($optrait:ident, $opfname:ident) => {
         impl<const K: usize, const P: usize, const Q: usize, const R: usize> $optrait
             for KVec<K, P, Q, R>
@@ -345,17 +345,17 @@ macro_rules! impl_assign_operator_for_kvec {
     };
 }
 
-impl_operator_for_kvec!(Add, add);
-impl_operator_for_kvec!(Sub, sub);
-impl_operator_for_kvec!(Div, div);
-impl_operator_for_kvec!(Mul, mul);
-impl_operator_for_kvec!(Rem, rem);
+impl_op_for_kvec!(Add, add);
+impl_op_for_kvec!(Sub, sub);
+impl_op_for_kvec!(Div, div);
+impl_op_for_kvec!(Mul, mul);
+impl_op_for_kvec!(Rem, rem);
 
-impl_assign_operator_for_kvec!(AddAssign, add_assign);
-impl_assign_operator_for_kvec!(SubAssign, sub_assign);
-impl_assign_operator_for_kvec!(DivAssign, div_assign);
-impl_assign_operator_for_kvec!(MulAssign, mul_assign);
-impl_assign_operator_for_kvec!(RemAssign, rem_assign);
+impl_assign_op_for_kvec!(AddAssign, add_assign);
+impl_assign_op_for_kvec!(SubAssign, sub_assign);
+impl_assign_op_for_kvec!(DivAssign, div_assign);
+impl_assign_op_for_kvec!(MulAssign, mul_assign);
+impl_assign_op_for_kvec!(RemAssign, rem_assign);
 
 impl<const K: usize, const P: usize, const Q: usize, const R: usize> Neg for KVec<K, P, Q, R>
 where
