@@ -38,32 +38,6 @@ where
     }
 
     #[inline]
-    fn inner_product_core(&self, other: Self, table: &CayleyTable<{ P + Q + R }>) -> f32 {
-        let mut sum = 0.0;
-        for index in 0..binomial(P + Q + R, K) {
-            if let Some((sign, _)) = table[index][index] {
-                let prod = self.coefs[index] * other.coefs[index];
-                if sign > 0 {
-                    sum += prod;
-                } else {
-                    sum -= prod;
-                }
-            }
-        }
-        sum
-    }
-
-    #[inline]
-    pub fn dot(&self, other: Self) -> f32 {
-        self.inner_product_core(other, &Clif::<P, Q, R>::GPROD_CAYLEY_TABLE)
-    }
-
-    #[inline]
-    pub fn antidot(&self, other: Self) -> f32 {
-        self.inner_product_core(other, &Clif::<P, Q, R>::ANTIGPROD_CAYLEY_TABLE)
-    }
-
-    #[inline]
     pub fn wedge<const K2: usize>(&self, other: KVec<K2, P, Q, R>) -> KVec<{ K + K2 }, P, Q, R>
     where
         Assert<{ K2 <= P + Q + R }>: IsTrue,
@@ -133,12 +107,31 @@ where
     }
 
     #[inline]
-    pub fn lerp(self, other: Self, t: f32) -> Self {
-        let mut res = [0.0; binomial(P + Q + R, K)];
+    fn inner_product_core(&self, other: Self, table: &CayleyTable<{ P + Q + R }>) -> f32 {
+        let grade_offset: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
+
+        let mut sum = 0.0;
         for index in 0..binomial(P + Q + R, K) {
-            res[index] = (1.0 - t) * self.coefs[index] + t * other.coefs[index];
+            if let Some((sign, _)) = table[index + grade_offset][index + grade_offset] {
+                let prod = self.coefs[index] * other.coefs[index];
+                if sign > 0 {
+                    sum += prod;
+                } else {
+                    sum -= prod;
+                }
+            }
         }
-        Self::new(res)
+        sum
+    }
+
+    #[inline]
+    pub fn dot(&self, other: Self) -> f32 {
+        self.inner_product_core(other, &Clif::<P, Q, R>::GPROD_CAYLEY_TABLE)
+    }
+
+    #[inline]
+    pub fn antidot(&self, other: Self) -> f32 {
+        self.inner_product_core(other, &Clif::<P, Q, R>::ANTIGPROD_CAYLEY_TABLE)
     }
 
     #[inline]
@@ -257,6 +250,15 @@ where
         }
 
         clif
+    }
+
+    #[inline]
+    pub fn lerp(self, other: Self, t: f32) -> Self {
+        let mut res = [0.0; binomial(P + Q + R, K)];
+        for index in 0..binomial(P + Q + R, K) {
+            res[index] = (1.0 - t) * self.coefs[index] + t * other.coefs[index];
+        }
+        Self::new(res)
     }
 
     #[inline]
@@ -398,6 +400,13 @@ mod tests {
         assert!(bv32.coefs == [0.0, 0.0, -4.0]);
         let a32 = vec1.antiwedge(bivec1);
         dbg!(a32.coefs);
+    }
+
+    #[test]
+    fn test_norm_unit_product() {
+        let vec1 = KVec::<1, 3, 0, 1>::new([1.0, 2.0, 3.0, 4.0]);
+        assert!(vec1.unit() == 4.0);
+        assert!((vec1.norm() - 14.0_f32.sqrt()).abs() < f32::EPSILON);
     }
 
     #[test]
