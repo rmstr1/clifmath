@@ -109,6 +109,43 @@ where
     }
 
     #[inline]
+    pub fn antiwedge<const K2: usize>(
+        &self,
+        other: KVec<K2, P, Q, R>,
+    ) -> KVec<{ P + Q + R - K - K2 }, P, Q, R>
+    where
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); P + Q + R + 1]:,
+        [(); binomial(P + Q + R, K2)]:,
+        [(); binomial(P + Q + R, P + Q + R - K - K2)]:,
+        Assert<{ K2 <= P + Q + R }>: IsTrue,
+        Assert<{ P + Q + R - K - K2 <= P + Q + R }>: IsTrue,
+    {
+        let grade_offset_res: usize = Clif::<P, Q, R>::GRADE_OFFSETS[P + Q + R - K - K2];
+        let grade_offset_self: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
+        let grade_offset_other: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K2];
+
+        let mut res = [0.0; binomial(P + Q + R, P + Q + R - K - K2)];
+
+        for index_self in 0..binomial(P + Q + R, K) {
+            for index_other in 0..binomial(P + Q + R, K2) {
+                if let Some((sign, blade_index)) = Clif::<P, Q, R>::ANTIWEDGE_INDEX_TABLE
+                    [index_self + grade_offset_self][index_other + grade_offset_other]
+                {
+                    let prod = self.coefs[index_self] * other.coefs[index_other];
+                    if sign > 0 {
+                        res[blade_index - grade_offset_res] += prod;
+                    } else {
+                        res[blade_index - grade_offset_res] -= prod;
+                    }
+                }
+            }
+        }
+
+        KVec::<{ P + Q + R - K - K2 }, P, Q, R>::new(res)
+    }
+
+    #[inline]
     pub fn lerp(self, other: Self, t: f32) -> Self {
         let mut res = [0.0; binomial(P + Q + R, K)];
         for index in 0..binomial(P + Q + R, K) {
