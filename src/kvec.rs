@@ -393,13 +393,13 @@ mod tests {
         let vec3 = KVec::<1, 3, 0, 0>::new([0.0, 0.0, 2.0]);
         let bivec1 = KVec::<2, 3, 0, 0>::new([0.0, 2.0, 2.0]);
         let bv12 = vec1.wedge(vec2);
-        assert!(bv12.coefs == [4.0, 0.0, 0.0]);
+        assert!(bv12.coefs == [2.0 * 2.0, 0.0, 0.0]);
         let bv13 = vec1.wedge(vec3);
-        assert!(bv13.coefs == [0.0, 4.0, 0.0]);
+        assert!(bv13.coefs == [0.0, 2.0 * 2.0, 0.0]);
         let bv32 = vec3.wedge(vec2);
-        assert!(bv32.coefs == [0.0, 0.0, -4.0]);
+        assert!(bv32.coefs == [0.0, 0.0, -2.0 * 2.0]);
         let a32 = vec1.antiwedge(bivec1);
-        dbg!(a32.coefs);
+        assert!(a32.coefs == [2.0 * 2.0]);
     }
 
     #[test]
@@ -407,6 +407,14 @@ mod tests {
         let vec1 = KVec::<1, 3, 0, 1>::new([1.0, 2.0, 3.0, 4.0]);
         assert!(vec1.unit() == 4.0);
         assert!((vec1.norm() - 14.0_f32.sqrt()).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn test_line_unit() {
+        let vec1 = KVec::<1, 3, 0, 1>::new([1.0, 0.0, 0.0, 1.0]);
+        let vec2 = KVec::<1, 3, 0, 1>::new([1.0, 0.0, 1.0, 1.0]);
+        let line = vec1.wedge(vec2);
+        assert!((line.unit() - 1.0).abs() < f32::EPSILON);
     }
 
     #[test]

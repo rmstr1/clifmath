@@ -32,9 +32,9 @@ impl Motor4 {
         let s = (d / 2.0) * (theta / 2.0).sin();
         let a = (theta / 2.0).cos();
         let mut bv = line * (theta / 2.0).sin();
-        bv.coefs[2] *= (d / 2.0) * (theta / 2.0).cos(); // e0e3
-        bv.coefs[4] *= (d / 2.0) * (theta / 2.0).cos(); // e1e3
-        bv.coefs[5] *= (d / 2.0) * (theta / 2.0).cos(); // e2e3
+        bv.coefs[2] += (d / 2.0) * (theta / 2.0).cos(); // e0e3
+        bv.coefs[4] += (d / 2.0) * (theta / 2.0).cos(); // e1e3
+        bv.coefs[5] += (d / 2.0) * (theta / 2.0).cos(); // e2e3
         Self::from_scalar_and_bivec_and_antiscalar(s, bv, a)
     }
 
