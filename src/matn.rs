@@ -3,7 +3,7 @@ use super::kvec::KVec;
 use super::util::{Assert, IsTrue};
 use std::ops::{Add, Mul, Sub};
 
-/// column-major N x N matrix based on VecN
+/// column-major N x N matrix
 #[derive(Clone, Debug, PartialEq)]
 pub struct MatN<const N: usize> {
     pub cols: [[f32; N]; N],

@@ -1,5 +1,6 @@
 use super::kvec::KVec;
 use super::rotor3::Rotor3;
+use super::vec4::ProjVec4;
 
 pub type Vec3 = KVec<1, 3, 0, 0>;
 
@@ -22,6 +23,11 @@ impl Vec3 {
     #[inline]
     pub fn z(&self) -> f32 {
         self.coefs[2]
+    }
+
+    #[inline]
+    pub fn with_w(&self, w: f32) -> ProjVec4 {
+        ProjVec4::new([self.coefs[0], self.coefs[1], self.coefs[2], w])
     }
 
     #[inline]
