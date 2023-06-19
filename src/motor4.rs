@@ -26,7 +26,7 @@ impl Motor4 {
         Self::new(coefs)
     }
 
-    /// expects unitized (and normalized?) line.
+    /// expects input line to be unitized.
     #[inline]
     pub fn from_angle_and_line_and_distance(theta: f32, line: KVec<2, 3, 0, 1>, d: f32) -> Self {
         let s = -(d / 2.0) * (theta / 2.0).sin();

@@ -28,6 +28,22 @@ impl Rotor3 {
     }
 
     #[inline]
+    pub fn look_at(v: Vec3, look_at: Vec3) -> Self {
+        let v_unit = v.normalize();
+        let look_at_unit = look_at.normalize();
+        let theta = v_unit.dot(look_at_unit).acos();
+        Self::from_angle_and_plane(theta, v_unit.wedge(look_at_unit))
+    }
+
+    #[inline]
+    pub fn rotate_towards(v: Vec3, towards: Vec3, theta_max: f32) -> Self {
+        let v_unit = v.normalize();
+        let towards_unit = towards.normalize();
+        let theta = v_unit.dot(towards_unit).acos().min(theta_max);
+        Self::from_angle_and_plane(theta, v_unit.wedge(towards_unit))
+    }
+
+    #[inline]
     pub const fn s(&self) -> f32 {
         self.coefs[0]
     }
