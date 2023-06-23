@@ -1,4 +1,5 @@
 #![feature(generic_const_exprs)]
+#![allow(long_running_const_eval)]
 
 pub mod blade_encoding;
 pub mod clif;
