@@ -22,16 +22,27 @@ impl Mat4 {
         ])
     }
 
-    /// view matrix from position, forward directon and (not necessary orthogonal) up direction
-    /// with convention to be left multiplied by a vector, i.e. v' = M * v
-    pub fn view(position: Vec3, forward: Vec3, up: Vec3) -> Self {
+    /// Generate the view matrix from camera parameters.
+    /// v' (in camera space) = M * v (in world space)
+    ///
+    /// position: camera position;
+    /// forward: camera forward direction;
+    /// up: clobal up direction;
+    ///
+    /// NOTE: Forward and up vector must not be colinear.
+    pub fn view_transform(position: Vec3, forward: Vec3, up: Vec3) -> Self {
         let up_orthogonal = up.reject_from(forward).normalize();
         let right = up.cross(forward);
         Self::from_cols([
             right.with_w(0.0).coefs,
             up_orthogonal.with_w(0.0).coefs,
             forward.with_w(0.0).coefs,
-            position.with_w(1.0).coefs,
+            [
+                -right.dot(position),
+                -up_orthogonal.dot(position),
+                -forward.dot(position),
+                1.0,
+            ],
         ])
     }
 
