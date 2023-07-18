@@ -38,9 +38,9 @@ impl Mat4 {
             up_orthogonal.with_w(0.0).coefs,
             forward.with_w(0.0).coefs,
             [
-                -right.dot(position),
-                -up_orthogonal.dot(position),
-                -forward.dot(position),
+                right.dot(-position),
+                up_orthogonal.dot(-position),
+                forward.dot(-position),
                 1.0,
             ],
         ])
