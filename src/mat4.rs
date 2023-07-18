@@ -22,24 +22,26 @@ impl Mat4 {
         ])
     }
 
-    /// Generate the view matrix from camera parameters.
-    /// v' (in camera space) = M * v (in world space)
+    /// Generate the view matrix from camera parameters,
+    /// assuming a right handed coordinate system with the camera looking into the -z direction in view-space.
     ///
-    /// position: camera position;
-    /// forward: camera forward direction;
-    /// up: clobal up direction;
-    ///
+    /// position: camera position in world space;
+    /// camera_forward: camera forward vector in world space;
+    /// global_up: clobal up direction in world space;
     /// NOTE: Forward and up vector must not be colinear.
-    pub fn view_transform(position: Vec3, forward: Vec3, up: Vec3) -> Self {
-        let up_orthogonal = up.reject_from(forward).normalize();
+    ///
+    /// v' (in view space) = M * v (in world space)
+    pub fn view_transform(position: Vec3, camera_forward: Vec3, global_up: Vec3) -> Self {
+        let forward = -camera_forward;
+        let up = global_up.reject_from(forward).normalize();
         let right = up.cross(forward);
         Self::from_cols([
             right.with_w(0.0).coefs,
-            up_orthogonal.with_w(0.0).coefs,
+            up.with_w(0.0).coefs,
             forward.with_w(0.0).coefs,
             [
                 right.dot(-position),
-                up_orthogonal.dot(-position),
+                up.dot(-position),
                 forward.dot(-position),
                 1.0,
             ],
