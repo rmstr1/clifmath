@@ -49,6 +49,18 @@ impl Vec3 {
         self - self.project_onto(other)
     }
 
+    // TODO: use Generalized inner product when implemented
+    pub fn project_onto_bivec(self, other: KVec<2, 3, 0, 0>) -> Vec3 {
+        let other_normalized = other.normalize();
+        self.to_clif()
+            .gprod(&other_normalized.to_clif())
+            .grade_project::<1>()
+    }
+
+    pub fn reject_from_bivec(self, other: KVec<2, 3, 0, 0>) -> Vec3 {
+        self - self.project_onto_bivec(other)
+    }
+
     /// Rodrigues' rotation formula
     /// axis: unit vector along rotation axiy
     /// theta: rotation angle in rad [0.0, TAU), right hand rule

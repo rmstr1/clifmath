@@ -106,6 +106,9 @@ where
         KVec::<{ (P + Q + R).saturating_sub(K + K2) }, P, Q, R>::new(res)
     }
 
+    // TODO: Generalized inner product:
+    // if a, b are k-vectors, then
+    // a.dot(b) = a.gprod(b).grade_project((grade_a - grade_b).abs())
     #[inline]
     fn inner_product_core(&self, other: Self, table: &CayleyTable<{ P + Q + R }>) -> f32 {
         let grade_offset: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
