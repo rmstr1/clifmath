@@ -84,7 +84,7 @@ impl<const N: usize> BladeEncoding<N> {
     }
 
     /// Computes the sign and new blade for the geometric product between unit blades a and b,
-    /// where the blades are encoded by one-hot encoding of the basis vectors e1..eN
+    /// where the blades are encoded as a fixed-lenght byte array with the nth byte representing the nth basis vector
     ///
     /// returns Some<(sign, new blade)> if the new blade has grade <= N and the sign is nonzero, None otherwise.
     ///
