@@ -22,7 +22,8 @@ impl Rotor3 {
     /// theta: angle of rotation, [0, TAU), right hand rule
     #[inline]
     pub fn from_angle_and_plane(theta: f32, plane: KVec<2, 3, 0, 0>) -> Self {
-        Self::from_scalar_and_bivec((theta / 2.0).cos(), plane * (theta / 2.0).sin())
+        // use - theta so rotation angle is in direction of bv
+        Self::from_scalar_and_bivec((-theta / 2.0).cos(), plane * (-theta / 2.0).sin())
     }
 
     /// axis: unit vector defining the axis of rotation,
@@ -37,7 +38,7 @@ impl Rotor3 {
         let v_unit = v.normalize();
         let onto_unit = onto.normalize();
         let theta = v_unit.dot(onto_unit).acos();
-        Self::from_angle_and_plane(theta, onto_unit.wedge(v_unit))
+        Self::from_angle_and_plane(theta, v_unit.wedge(onto_unit))
     }
 
     #[inline]
@@ -45,7 +46,7 @@ impl Rotor3 {
         let v_unit = v.normalize();
         let towards_unit = towards.normalize();
         let theta = v_unit.dot(towards_unit).acos().min(theta_max);
-        Self::from_angle_and_plane(theta, towards_unit.wedge(v_unit))
+        Self::from_angle_and_plane(theta, v_unit.wedge(towards_unit))
     }
 
     #[inline]
@@ -140,13 +141,6 @@ mod tests {
         let rotor_yz = Rotor3::rotate_onto(vec3(0.0, 1.0, 0.0), vec3(0.0, 0.0, 1.0));
         let rotor_zx = Rotor3::rotate_onto(vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0));
 
-        dbg!(rotor_xy.to_mat3() * vec);
-        dbg!(vec.rotate_by(&rotor_xy));
-        dbg!(rotor_yz.to_mat3() * vec);
-        dbg!(vec.rotate_by(&rotor_yz));
-        dbg!(rotor_zx.to_mat3() * vec);
-        dbg!(vec.rotate_by(&rotor_zx));
-
         assert!(vec
             .rotate_by(&rotor_xy)
             .is_close(rotor_xy.to_mat3() * vec, 1.0e-3));
@@ -157,4 +151,41 @@ mod tests {
             .rotate_by(&rotor_zx)
             .is_close(rotor_zx.to_mat3() * vec, 1.0e-3));
     }
+
+    /*#[test]
+    fn test_rotor3_bv_and_axis_rotation() {
+        let vec = vec3(1.0, 2.0, 3.0);
+        let rotor_xy = Rotor3::rotate_onto(vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0));
+        let axis_xy = vec3(1.0, 1.0, 0.0).normalize();
+        let rotor_yz = Rotor3::rotate_onto(vec3(0.0, 1.0, 0.0), vec3(0.0, 0.0, 1.0));
+        let axis_yz = vec3(0.0, 1.0, 1.0).normalize();
+        let rotor_zx = Rotor3::rotate_onto(vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0));
+        let axis_zx = vec3(1.0, 0.0, 1.0).normalize();
+
+        dbg!(
+            vec.rotate_by(&rotor_xy),
+            vec.rotate_around(axis_xy, std::f32::consts::TAU / 4.0)
+        );
+        dbg!(
+            vec.rotate_by(&rotor_yz),
+            vec.rotate_around(axis_yz, std::f32::consts::TAU / 4.0)
+        );
+        dbg!(
+            vec.rotate_by(&rotor_zx),
+            vec.rotate_around(axis_zx, std::f32::consts::TAU / 4.0)
+        );
+
+        assert!(vec.rotate_by(&rotor_xy).is_close(
+            vec.rotate_around(axis_xy, std::f32::consts::TAU / 4.0),
+            1.0e-3
+        ));
+        assert!(vec.rotate_by(&rotor_yz).is_close(
+            vec.rotate_around(axis_yz, std::f32::consts::TAU / 4.0),
+            1.0e-3
+        ));
+        assert!(vec.rotate_by(&rotor_zx).is_close(
+            vec.rotate_around(axis_zx, std::f32::consts::TAU / 4.0),
+            1.0e-3
+        ));
+    }*/
 }
