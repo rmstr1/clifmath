@@ -98,12 +98,30 @@ impl<const N: usize> Mul for &MatN<N> {
     }
 }
 
+impl<const N: usize> Mul<MatN<N>> for &MatN<N> {
+    type Output = MatN<N>;
+
+    #[inline]
+    fn mul(self, rhs: MatN<N>) -> MatN<N> {
+        self.mul_matn(&rhs)
+    }
+}
+
 impl<const N: usize> Mul for MatN<N> {
     type Output = Self;
 
     #[inline]
     fn mul(self, rhs: Self) -> Self {
         self.mul_matn(&rhs)
+    }
+}
+
+impl<const N: usize> Mul<&MatN<N>> for MatN<N> {
+    type Output = Self;
+
+    #[inline]
+    fn mul(self, rhs: &Self) -> Self {
+        self.mul_matn(rhs)
     }
 }
 
