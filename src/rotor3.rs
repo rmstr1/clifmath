@@ -22,7 +22,8 @@ impl Rotor3 {
     /// theta: angle of rotation, [0, TAU), right hand rule
     #[inline]
     pub fn from_angle_and_plane(theta: f32, plane: KVec<2, 3, 0, 0>) -> Self {
-        // use - theta so rotation angle is in direction of bv
+        // use (-theta) in the formula so rotation in positive theta direction
+        // correspods to rotation in positive direction of the plane bivector orientation
         Self::from_scalar_and_bivec((-theta / 2.0).cos(), plane * (-theta / 2.0).sin())
     }
 
