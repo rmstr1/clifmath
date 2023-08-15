@@ -2,14 +2,19 @@ use super::clif_even::ClifEven;
 use super::kvec::KVec;
 use super::mat3::Mat3;
 use super::mat4::Mat4;
-use super::vec3::Vec3;
+use super::vec3::{vec3, Vec3};
 
 pub type Rotor3 = ClifEven<3, 0, 0>;
 
 impl Rotor3 {
     #[inline]
     pub const fn from_scalar_and_bivec(s: f32, bv: KVec<2, 3, 0, 0>) -> Self {
-        let coefs = [s, bv.coefs[0], bv.coefs[1], bv.coefs[2]];
+        let coefs = [
+            s,
+            bv.coefs[0], // e0e1
+            bv.coefs[1], // e0e2
+            bv.coefs[2], // e1e2
+        ];
         Self::new(coefs)
     }
 
@@ -32,7 +37,7 @@ impl Rotor3 {
         let v_unit = v.normalize();
         let onto_unit = onto.normalize();
         let theta = v_unit.dot(onto_unit).acos();
-        Self::from_angle_and_plane(theta, v_unit.wedge(onto_unit))
+        Self::from_angle_and_plane(theta, onto_unit.wedge(v_unit))
     }
 
     #[inline]
@@ -40,7 +45,7 @@ impl Rotor3 {
         let v_unit = v.normalize();
         let towards_unit = towards.normalize();
         let theta = v_unit.dot(towards_unit).acos().min(theta_max);
-        Self::from_angle_and_plane(theta, v_unit.wedge(towards_unit))
+        Self::from_angle_and_plane(theta, towards_unit.wedge(v_unit))
     }
 
     #[inline]
@@ -50,31 +55,35 @@ impl Rotor3 {
 
     #[inline]
     pub const fn bv(&self) -> KVec<2, 3, 0, 0> {
-        KVec::<2, 3, 0, 0>::new([self.coefs[1], self.coefs[2], self.coefs[3]])
+        KVec::<2, 3, 0, 0>::new([
+            self.coefs[1], // e0e1
+            self.coefs[2], // e0e2
+            self.coefs[3], // e1e2
+        ])
     }
 
     pub fn to_mat3(&self) -> Mat3 {
-        let s = self.coefs[0];
-        let xy = self.coefs[1];
-        let zx = -self.coefs[2];
-        let yz = self.coefs[3];
+        let w = self.coefs[0];
+        let x = -self.coefs[3]; // e1e2
+        let y = self.coefs[2]; // e0e2
+        let z = -self.coefs[1]; // e0e1
 
-        let ss = s.powi(2);
-        let aa = xy.powi(2);
-        let bb = zx.powi(2);
-        let cc = yz.powi(2);
+        let ww = w.powi(2);
+        let xx = x.powi(2);
+        let yy = y.powi(2);
+        let zz = z.powi(2);
 
-        let sa = s * xy;
-        let sb = s * zx;
-        let sc = s * yz;
+        let wx = w * x;
+        let wy = w * y;
+        let wz = w * z;
 
-        let ab = xy * zx;
-        let bc = zx * yz;
-        let ca = yz * xy;
+        let xy = x * y;
+        let yz = y * z;
+        let xz = x * z;
 
-        let col_x = [ss + aa - bb - cc, 2.0 * (sc + ab), -2.0 * (sb - ca)];
-        let col_y = [-2.0 * (sc - ab), ss - aa + bb - cc, 2.0 * (sa + bc)];
-        let col_z = [2.0 * (sb + ca), -2.0 * (sa - bc), ss - aa - bb + cc];
+        let col_x = [ww + xx - yy - zz, 2.0 * (wz + xy), -2.0 * (wy - xz)];
+        let col_y = [-2.0 * (wz - xy), ww + yy - zz - xx, 2.0 * (wx + yz)];
+        let col_z = [2.0 * (wy + xz), -2.0 * (wx - yz), ww + zz - yy - xx];
 
         Mat3::from_cols([col_x, col_y, col_z])
     }
@@ -83,12 +92,69 @@ impl Rotor3 {
         self.to_mat3().to_mat4()
     }
 
+    /// Uses the geometric product of the clifford algebta to rotate a vector to rotate vec3
+    #[inline]
+    pub fn rotate_vec3_slow(&self, v: Vec3) -> Vec3 {
+        self.to_clif()
+            .gprod(&v.to_clif())
+            .gprod(&self.to_clif().reverse())
+            .grade_project::<1>()
+    }
+
     /// Fast rotation calculation without geometric product
-    /// TODO: use bv, v wedge or commutator product instead of complement + cross product?
     #[inline]
     pub fn rotate_vec3(&self, v: Vec3) -> Vec3 {
-        let ax = self.bv().left_complement();
+        let ax = -self.bv().left_complement();
         let t = ax.cross(v) * 2.0;
         v + t * self.s() + ax.cross(t)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::vec3::vec3;
+
+    #[test]
+    fn test_rotor3() {
+        let vec = vec3(1.0, 2.0, 3.0);
+        let rotor_xy = Rotor3::rotate_onto(vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0));
+        let rotor_yz = Rotor3::rotate_onto(vec3(0.0, 1.0, 0.0), vec3(0.0, 0.0, 1.0));
+        let rotor_zx = Rotor3::rotate_onto(vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0));
+
+        assert!(vec
+            .rotate_by(&rotor_xy)
+            .is_close(vec3(-2.0, 1.0, 3.0), 1.0e-3));
+        assert!(vec
+            .rotate_by(&rotor_yz)
+            .is_close(vec3(1.0, -3.0, 2.0), 1.0e-3));
+        assert!(vec
+            .rotate_by(&rotor_zx)
+            .is_close(vec3(3.0, 2.0, -1.0), 1.0e-3));
+    }
+
+    #[test]
+    fn test_rotor3_matrix() {
+        let vec = vec3(1.0, 2.0, 3.0);
+        let rotor_xy = Rotor3::rotate_onto(vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0));
+        let rotor_yz = Rotor3::rotate_onto(vec3(0.0, 1.0, 0.0), vec3(0.0, 0.0, 1.0));
+        let rotor_zx = Rotor3::rotate_onto(vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0));
+
+        dbg!(rotor_xy.to_mat3() * vec);
+        dbg!(vec.rotate_by(&rotor_xy));
+        dbg!(rotor_yz.to_mat3() * vec);
+        dbg!(vec.rotate_by(&rotor_yz));
+        dbg!(rotor_zx.to_mat3() * vec);
+        dbg!(vec.rotate_by(&rotor_zx));
+
+        assert!(vec
+            .rotate_by(&rotor_xy)
+            .is_close(rotor_xy.to_mat3() * vec, 1.0e-3));
+        assert!(vec
+            .rotate_by(&rotor_yz)
+            .is_close(rotor_yz.to_mat3() * vec, 1.0e-3));
+        assert!(vec
+            .rotate_by(&rotor_zx)
+            .is_close(rotor_zx.to_mat3() * vec, 1.0e-3));
     }
 }
