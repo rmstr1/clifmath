@@ -28,11 +28,11 @@ impl Rotor3 {
     }
 
     #[inline]
-    pub fn look_at(v: Vec3, look_at: Vec3) -> Self {
+    pub fn rotate_onto(v: Vec3, onto: Vec3) -> Self {
         let v_unit = v.normalize();
-        let look_at_unit = look_at.normalize();
-        let theta = v_unit.dot(look_at_unit).acos();
-        Self::from_angle_and_plane(theta, v_unit.wedge(look_at_unit))
+        let onto_unit = onto.normalize();
+        let theta = v_unit.dot(onto_unit).acos();
+        Self::from_angle_and_plane(theta, v_unit.wedge(onto_unit))
     }
 
     #[inline]
