@@ -15,11 +15,14 @@ pub mod util;
 pub mod vec3;
 pub mod vec4;
 
-// TODO: unitize and normalize: divide only basis elements participating in norm calculation?
-// TODO: even subalgebra dual => even subalgebra for N%2 == 0; odd subalgebra for N % 2 != 0
-// = dual rotation / motor (rotation around axis given by line / translation by vector given by line)
+/*
+TODO: unitize and normalize: divide only basis elements participating in norm calculation?
+TODO: even subalgebra dual => even subalgebra for N%2 == 0; odd subalgebra for N % 2 != 0
+= dual rotation / motor (rotation around axis given by line / translation by vector given by line)
 
-// journals:
-// https://www.springer.com/journal/6
-// papers:
-// https://arxiv.org/pdf/2107.03771.pdf
+journals:
+https://www.springer.com/journal/6
+
+papers:
+https://arxiv.org/pdf/2107.03771.pdf
+*/

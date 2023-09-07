@@ -2,7 +2,7 @@ use super::clif_even::ClifEven;
 use super::kvec::KVec;
 use super::mat3::Mat3;
 use super::mat4::Mat4;
-use super::vec3::{vec3, Vec3};
+use super::vec3::Vec3;
 
 pub type Rotor3 = ClifEven<3, 0, 0>;
 
