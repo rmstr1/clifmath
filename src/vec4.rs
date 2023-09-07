@@ -44,6 +44,6 @@ impl ProjVec4 {
 
     #[inline]
     pub fn transform_by(&self, motor: &Motor4) -> Self {
-        motor.transform_procvec4(*self)
+        motor.transform_projvec4(*self)
     }
 }

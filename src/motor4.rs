@@ -153,12 +153,12 @@ impl Motor4 {
     #[inline]
     pub fn transform_vec3(&self, v: Vec3) -> Vec3 {
         let proj_v = v.with_w(1.0);
-        self.transform_procvec4(proj_v).project_to_vec3()
+        self.transform_projvec4(proj_v).project_to_vec3()
     }
 
     // TODO: implement fast transformation without conversion to matrix.
     #[inline]
-    pub fn transform_procvec4(&self, v: ProjVec4) -> ProjVec4 {
+    pub fn transform_projvec4(&self, v: ProjVec4) -> ProjVec4 {
         let rotmat = self.to_mat4();
         rotmat * v
     }
