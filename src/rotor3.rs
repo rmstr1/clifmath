@@ -4,11 +4,11 @@ use super::mat3::Mat3;
 use super::mat4::Mat4;
 use super::vec3::Vec3;
 
-pub type Rotor3 = ClifEven<3, 0, 0>;
+pub type Rotor3 = ClifEven<f32, 3, 0, 0>;
 
 impl Rotor3 {
     #[inline]
-    pub const fn from_scalar_and_bivec(s: f32, bv: KVec<2, 3, 0, 0>) -> Self {
+    pub const fn from_scalar_and_bivec(s: f32, bv: KVec<f32, 2, 3, 0, 0>) -> Self {
         let coefs = [
             s,
             bv.coefs[0], // e0e1
@@ -21,7 +21,7 @@ impl Rotor3 {
     /// plane: unit bivector defining the rotation plane,
     /// theta: angle of rotation, [0, TAU), right hand rule
     #[inline]
-    pub fn from_angle_and_plane(theta: f32, plane: KVec<2, 3, 0, 0>) -> Self {
+    pub fn from_angle_and_plane(theta: f32, plane: KVec<f32, 2, 3, 0, 0>) -> Self {
         // use (-theta) in the formula so rotation in positive theta direction
         // correspods to rotation in positive direction of the plane bivector orientation
         Self::from_scalar_and_bivec((-theta / 2.0).cos(), plane * (-theta / 2.0).sin())
@@ -56,8 +56,8 @@ impl Rotor3 {
     }
 
     #[inline]
-    pub const fn bv(&self) -> KVec<2, 3, 0, 0> {
-        KVec::<2, 3, 0, 0>::new([
+    pub const fn bv(&self) -> KVec<f32, 2, 3, 0, 0> {
+        KVec::<f32, 2, 3, 0, 0>::new([
             self.coefs[1], // e0e1
             self.coefs[2], // e0e2
             self.coefs[3], // e1e2

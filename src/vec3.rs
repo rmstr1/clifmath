@@ -3,7 +3,7 @@ use super::motor4::Motor4;
 use super::rotor3::Rotor3;
 use super::vec4::ProjVec4;
 
-pub type Vec3 = KVec<1, 3, 0, 0>;
+pub type Vec3 = KVec<f32, 1, 3, 0, 0>;
 
 #[inline]
 pub const fn vec3(x: f32, y: f32, z: f32) -> Vec3 {
@@ -50,14 +50,14 @@ impl Vec3 {
     }
 
     // TODO: use Generalized inner product when implemented
-    pub fn project_onto_bivec(self, other: KVec<2, 3, 0, 0>) -> Vec3 {
+    pub fn project_onto_bivec(self, other: KVec<f32, 2, 3, 0, 0>) -> Vec3 {
         let other_normalized = other.normalize();
         self.to_clif()
             .gprod(&other_normalized.to_clif())
             .grade_project::<1>()
     }
 
-    pub fn reject_from_bivec(self, other: KVec<2, 3, 0, 0>) -> Vec3 {
+    pub fn reject_from_bivec(self, other: KVec<f32, 2, 3, 0, 0>) -> Vec3 {
         self - self.project_onto_bivec(other)
     }
 

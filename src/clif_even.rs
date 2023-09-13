@@ -1,7 +1,8 @@
 use super::blade_encoding::BladeEncoding;
 use super::clif::{Blades, CayleyTable, Clif, Coefs};
 use super::util::{Assert, IsTrue};
-use std::ops::{Add, Div, Mul, Sub};
+use num_traits::NumAssign;
+use std::ops::{Add, Div, Mul, Neg, Sub};
 
 pub type IndexMapping<const N: usize> = [usize; N];
 
@@ -15,50 +16,51 @@ pub type EvenIndexTable<const N: usize> =
 
 /// Even subalgebra of the clifford algebra with signature P + Q + R
 #[derive(Clone, Debug)]
-pub struct ClifEven<const P: usize, const Q: usize, const R: usize>
+pub struct ClifEven<F, const P: usize, const Q: usize, const R: usize>
 where
     [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
 {
-    pub coefs: Coefs<{ P + Q + R - 1 }>,
+    pub coefs: Coefs<F, { P + Q + R - 1 }>,
 }
 
-impl<const P: usize, const Q: usize, const R: usize> ClifEven<P, Q, R>
+impl<F, const P: usize, const Q: usize, const R: usize> ClifEven<F, P, Q, R>
 where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
     [(); P + Q + R + 1]:,
+    F: Copy + Clone + NumAssign + Neg<Output = F>,
 {
     /// maps ClifEven coefs index to Clif coefs index
     pub const INDEX_MAPPING: IndexMapping<{ 2_usize.pow((P + Q + R - 1) as u32) }> =
-        even_index_mapping::<{ P + Q + R }>(&Clif::<P, Q, R>::BLADES);
+        even_index_mapping::<{ P + Q + R }>(&Clif::<F, P, Q, R>::BLADES);
 
     pub const BLADES: EvenBlades<{ P + Q + R }> =
-        even_blades::<{ P + Q + R }>(&Clif::<P, Q, R>::BLADES);
+        even_blades::<{ P + Q + R }>(&Clif::<F, P, Q, R>::BLADES);
 
     pub const REVERSION_SIGNS: [i8; 2_usize.pow((P + Q + R - 1) as u32)] =
-        filtered_signs::<{ P + Q + R }>(&Clif::<P, Q, R>::REVERSION_SIGNS, &Self::INDEX_MAPPING);
+        filtered_signs::<{ P + Q + R }>(&Clif::<F, P, Q, R>::REVERSION_SIGNS, &Self::INDEX_MAPPING);
 
     pub const GPROD_CAYLEY_TABLE: EvenCayleyTable<{ P + Q + R }> =
         filtered_cayley_table::<{ P + Q + R }>(
-            &Clif::<P, Q, R>::GPROD_CAYLEY_TABLE,
+            &Clif::<F, P, Q, R>::GPROD_CAYLEY_TABLE,
             &Self::INDEX_MAPPING,
         );
 
     pub const GPROD_INDEX_TABLE: EvenIndexTable<{ P + Q + R }> =
         filtered_index_table::<{ P + Q + R }>(
-            &Clif::<P, Q, R>::GPROD_CAYLEY_TABLE,
+            &Clif::<F, P, Q, R>::GPROD_CAYLEY_TABLE,
             &Self::INDEX_MAPPING,
             &Self::BLADES,
         );
 
     #[inline]
-    pub const fn new(coefs: Coefs<{ P + Q + R - 1 }>) -> Self {
+    pub const fn new(coefs: Coefs<F, { P + Q + R - 1 }>) -> Self {
         Self { coefs }
     }
 
     #[inline]
-    pub const fn zero() -> Self {
-        Self::new([0.0; 2_usize.pow((P + Q + R - 1) as u32)])
+    pub fn zero() -> Self {
+        Self::new([F::zero(); 2_usize.pow((P + Q + R - 1) as u32)])
     }
 
     #[inline]
@@ -67,7 +69,7 @@ where
         other: &Self,
         index_table: &EvenIndexTable<{ P + Q + R }>,
     ) -> Self {
-        let mut res = [0.0; 2_usize.pow((P + Q + R - 1) as u32)];
+        let mut res = [F::zero(); 2_usize.pow((P + Q + R - 1) as u32)];
         for index_self in 0..2_usize.pow((P + Q + R - 1) as u32) {
             for index_other in 0..2_usize.pow((P + Q + R - 1) as u32) {
                 if let Some((sign, new_blade_index)) = index_table[index_self][index_other] {
@@ -89,8 +91,8 @@ where
     }
 
     #[inline]
-    fn inner_product_core(&self, other: &Self, table: &EvenCayleyTable<{ P + Q + R }>) -> f32 {
-        let mut res = 0.0;
+    fn inner_product_core(&self, other: &Self, table: &EvenCayleyTable<{ P + Q + R }>) -> F {
+        let mut res = F::zero();
         for index in 0..2_usize.pow((P + Q + R - 1) as u32) {
             if let Some((sign, _)) = table[index][index] {
                 let prod = self.coefs[index] * other.coefs[index];
@@ -105,7 +107,7 @@ where
     }
 
     #[inline]
-    pub fn dot(&self, other: &Self) -> f32 {
+    pub fn dot(&self, other: &Self) -> F {
         self.inner_product_core(other, &Self::GPROD_CAYLEY_TABLE)
     }
 
@@ -126,26 +128,32 @@ where
     }
 
     #[inline]
-    pub fn norm_squared(&self) -> f32 {
+    pub fn norm_squared(&self) -> F {
         self.dot(&self.reverse())
     }
 
     #[inline]
-    pub fn norm(&self) -> f32 {
+    pub fn norm(&self) -> F
+    where
+        F: num_traits::Float,
+    {
         self.norm_squared().sqrt()
     }
 
     #[inline]
-    pub fn normalize(&self) -> Self {
+    pub fn normalize(&self) -> Self
+    where
+        F: num_traits::Float,
+    {
         let u = self.norm();
-        if u < 1.0e-9 {
+        if u < F::from(1.0e-9).unwrap() {
             return Self::zero();
         };
         self.clone() / u
     }
 
     #[inline]
-    pub fn to_clif(&self) -> Clif<P, Q, R> {
+    pub fn to_clif(&self) -> Clif<F, P, Q, R> {
         let mut clif = Clif::zero();
 
         for (coef, mapped_index) in self.coefs.iter().zip(Self::INDEX_MAPPING.iter()) {
@@ -158,28 +166,29 @@ where
 
 /// The antigprod is only defined if the dimension of the underlying vector space is even (== number of grades in the clifford algebra is odd).
 /// Only then is the Even Clifford Algebra closed under the antigerometric product.
-impl<const P: usize, const Q: usize, const R: usize> ClifEven<P, Q, R>
+impl<F, const P: usize, const Q: usize, const R: usize> ClifEven<F, P, Q, R>
 where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
     [(); P + Q + R + 1]:,
     Assert<{ (P + Q + R) % 2 == 0 }>: IsTrue,
+    F: Copy + Clone + NumAssign + Neg<Output = F>,
 {
     pub const ANTIREVERSION_SIGNS: [i8; 2_usize.pow((P + Q + R - 1) as u32)] =
         filtered_signs::<{ P + Q + R }>(
-            &Clif::<P, Q, R>::ANTIREVERSION_SIGNS,
+            &Clif::<F, P, Q, R>::ANTIREVERSION_SIGNS,
             &Self::INDEX_MAPPING,
         );
 
     pub const ANTIGPROD_CAYLEY_TABLE: EvenCayleyTable<{ P + Q + R }> =
         filtered_cayley_table::<{ P + Q + R }>(
-            &Clif::<P, Q, R>::ANTIGPROD_CAYLEY_TABLE,
+            &Clif::<F, P, Q, R>::ANTIGPROD_CAYLEY_TABLE,
             &Self::INDEX_MAPPING,
         );
 
     pub const ANTIGPROD_INDEX_TABLE: EvenIndexTable<{ P + Q + R }> =
         filtered_index_table::<{ P + Q + R }>(
-            &Clif::<P, Q, R>::ANTIGPROD_CAYLEY_TABLE,
+            &Clif::<F, P, Q, R>::ANTIGPROD_CAYLEY_TABLE,
             &Self::INDEX_MAPPING,
             &Self::BLADES,
         );
@@ -190,7 +199,7 @@ where
     }
 
     #[inline]
-    pub fn antidot(&self, other: &Self) -> f32 {
+    pub fn antidot(&self, other: &Self) -> F {
         self.inner_product_core(other, &Self::ANTIGPROD_CAYLEY_TABLE)
     }
 
@@ -200,19 +209,25 @@ where
     }
 
     #[inline]
-    pub fn unit_squared(&self) -> f32 {
+    pub fn unit_squared(&self) -> F {
         self.antidot(&self.antireverse())
     }
 
     #[inline]
-    pub fn unit(&self) -> f32 {
+    pub fn unit(&self) -> F
+    where
+        F: num_traits::Float,
+    {
         self.unit_squared().sqrt()
     }
 
     #[inline]
-    pub fn unitize(&self) -> Self {
+    pub fn unitize(&self) -> Self
+    where
+        F: num_traits::Float,
+    {
         let u = self.unit();
-        if u < 1.0e-9 {
+        if u < F::from(1.0e-9).unwrap() {
             return Self::zero();
         };
         self.clone() / u
@@ -351,11 +366,12 @@ where
 
 macro_rules! impl_op_for_clif_even {
     ($optrait:ident, $opfname:ident) => {
-        impl<const P: usize, const Q: usize, const R: usize> $optrait for ClifEven<P, Q, R>
+        impl<F, const P: usize, const Q: usize, const R: usize> $optrait for ClifEven<F, P, Q, R>
         where
             [(); 2_usize.pow((P + Q + R) as u32)]:,
             [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
             [(); P + Q + R + 1]:,
+            F: Copy + Clone + NumAssign + Neg<Output = F>,
         {
             type Output = Self;
 
@@ -369,16 +385,17 @@ macro_rules! impl_op_for_clif_even {
             }
         }
 
-        impl<const P: usize, const Q: usize, const R: usize> $optrait<f32> for ClifEven<P, Q, R>
+        impl<F, const P: usize, const Q: usize, const R: usize> $optrait<F> for ClifEven<F, P, Q, R>
         where
             [(); 2_usize.pow((P + Q + R) as u32)]:,
             [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
             [(); P + Q + R + 1]:,
+            F: Copy + Clone + NumAssign + Neg<Output = F>,
         {
             type Output = Self;
 
             #[inline]
-            fn $opfname(self, rhs: f32) -> Self {
+            fn $opfname(self, rhs: F) -> Self {
                 Self::new(self.coefs.map(|val| val.$opfname(rhs)))
             }
         }
@@ -398,31 +415,31 @@ mod tests {
     #[test]
     fn test_tables() {
         println!("INDEX_MAPPING");
-        println!("{:?}\n", ClifEven::<3, 0, 1>::INDEX_MAPPING);
+        println!("{:?}\n", ClifEven::<f32, 3, 0, 1>::INDEX_MAPPING);
 
         println!("BLADES");
-        println!("{:?}\n", ClifEven::<3, 0, 1>::BLADES);
+        println!("{:?}\n", ClifEven::<f32, 3, 0, 1>::BLADES);
 
         println!("REVERSION_SIGNS");
-        println!("{:?}\n", ClifEven::<3, 0, 1>::REVERSION_SIGNS);
+        println!("{:?}\n", ClifEven::<f32, 3, 0, 1>::REVERSION_SIGNS);
 
         println!("ANTIREVERSION_SIGNS");
-        println!("{:?}\n", ClifEven::<3, 0, 1>::ANTIREVERSION_SIGNS);
+        println!("{:?}\n", ClifEven::<f32, 3, 0, 1>::ANTIREVERSION_SIGNS);
 
         println!("GPROD_CAYLEY_TABLE");
-        display_table(&ClifEven::<3, 0, 1>::GPROD_CAYLEY_TABLE);
+        display_table(&ClifEven::<f32, 3, 0, 1>::GPROD_CAYLEY_TABLE);
 
         println!("GPROD_INDEX_TABLE");
-        display_table(&ClifEven::<3, 0, 1>::GPROD_INDEX_TABLE);
+        display_table(&ClifEven::<f32, 3, 0, 1>::GPROD_INDEX_TABLE);
 
         println!("ANTIGPROD_CAYLEY_TABLE");
-        display_table(&ClifEven::<3, 0, 1>::ANTIGPROD_CAYLEY_TABLE);
+        display_table(&ClifEven::<f32, 3, 0, 1>::ANTIGPROD_CAYLEY_TABLE);
 
         println!("ANTIGPROD_INDEX_TABLE");
-        display_table(&ClifEven::<3, 0, 1>::ANTIGPROD_INDEX_TABLE);
+        display_table(&ClifEven::<f32, 3, 0, 1>::ANTIGPROD_INDEX_TABLE);
 
-        let clif_even1 = ClifEven::<3, 0, 0>::new([2.0, 0.0, 1.0, 0.0]);
-        let clif_even2 = ClifEven::<3, 0, 0>::new([2.0, 0.0, 0.0, 1.0]);
+        let clif_even1 = ClifEven::<f32, 3, 0, 0>::new([2.0, 0.0, 1.0, 0.0]);
+        let clif_even2 = ClifEven::<f32, 3, 0, 0>::new([2.0, 0.0, 0.0, 1.0]);
         let g = clif_even1.gprod(&clif_even2);
         println!("{:?}", g.coefs);
         println!("{:?}", g.to_clif().coefs);

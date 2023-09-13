@@ -2,7 +2,7 @@ use super::mat4::Mat4;
 use super::matn::MatN;
 
 /// column-major 3 x 3 matrix based on Vec3
-pub type Mat3 = MatN<3>;
+pub type Mat3 = MatN<f32, 3>;
 
 impl Mat3 {
     pub const fn to_mat4(self) -> Mat4 {

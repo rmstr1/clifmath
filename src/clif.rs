@@ -2,9 +2,10 @@ use super::blade_encoding::BladeEncoding;
 use super::combinatorics::{binomial, generate_blades};
 use super::kvec::KVec;
 use super::util::{Assert, IsTrue};
-use std::ops::{Add, AddAssign};
+use num_traits::NumAssign;
+use std::ops::{Add, AddAssign, Neg};
 
-pub type Coefs<const N: usize> = [f32; 2_usize.pow((N) as u32)];
+pub type Coefs<F, const N: usize> = [F; 2_usize.pow((N) as u32)];
 
 pub type Blades<const N: usize> = [BladeEncoding<N>; 2_usize.pow(N as u32)];
 
@@ -16,17 +17,18 @@ pub type IndexTable<const N: usize> =
 
 /// Clifford Algebra with signature <P, Q, R>
 #[derive(Clone, Debug)]
-pub struct Clif<const P: usize, const Q: usize, const R: usize>
+pub struct Clif<F, const P: usize, const Q: usize, const R: usize>
 where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
 {
-    pub coefs: Coefs<{ P + Q + R }>,
+    pub coefs: Coefs<F, { P + Q + R }>,
 }
 
-impl<const P: usize, const Q: usize, const R: usize> Clif<P, Q, R>
+impl<F, const P: usize, const Q: usize, const R: usize> Clif<F, P, Q, R>
 where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); P + Q + R + 1]:,
+    F: Copy + Clone + NumAssign + Neg<Output = F>,
 {
     pub const N: usize = P + Q + R;
     pub const DIM: usize = 2_usize.pow((P + Q + R) as u32);
@@ -67,13 +69,13 @@ where
         index_table::<{ P + Q + R }>(&Self::ANTIWEDGE_CAYLEY_TABLE, &Self::BLADES);
 
     #[inline]
-    pub const fn new(coefs: Coefs<{ P + Q + R }>) -> Self {
+    pub const fn new(coefs: Coefs<F, { P + Q + R }>) -> Self {
         Self { coefs }
     }
 
     #[inline]
-    pub const fn zero() -> Self {
-        Self::new([0.0; 2_usize.pow((P + Q + R) as u32)])
+    pub fn zero() -> Self {
+        Self::new([F::zero(); 2_usize.pow((P + Q + R) as u32)])
     }
 
     #[inline]
@@ -82,7 +84,7 @@ where
         other: &Self,
         index_table: &IndexTable<{ P + Q + R }>,
     ) -> Self {
-        let mut res = [0.0; 2_usize.pow((P + Q + R) as u32)];
+        let mut res = [F::zero(); 2_usize.pow((P + Q + R) as u32)];
         for index_self in 0..2_usize.pow((P + Q + R) as u32) {
             for index_other in 0..2_usize.pow((P + Q + R) as u32) {
                 if let Some((sign, new_blade_index)) = index_table[index_self][index_other] {
@@ -119,8 +121,8 @@ where
     }
 
     #[inline]
-    fn inner_product_core(&self, other: &Self, table: &CayleyTable<{ P + Q + R }>) -> f32 {
-        let mut res = 0.0;
+    fn inner_product_core(&self, other: &Self, table: &CayleyTable<{ P + Q + R }>) -> F {
+        let mut res = F::zero();
         for index in 0..2_usize.pow((P + Q + R) as u32) {
             if let Some((sign, _)) = table[index][index] {
                 let prod = self.coefs[index] * other.coefs[index];
@@ -135,12 +137,12 @@ where
     }
 
     #[inline]
-    pub fn dot(&self, other: &Self) -> f32 {
+    pub fn dot(&self, other: &Self) -> F {
         self.inner_product_core(other, &Self::GPROD_CAYLEY_TABLE)
     }
 
     #[inline]
-    pub fn antidot(&self, other: &Self) -> f32 {
+    pub fn antidot(&self, other: &Self) -> F {
         self.inner_product_core(other, &Self::ANTIGPROD_CAYLEY_TABLE)
     }
 
@@ -167,7 +169,7 @@ where
 
     #[inline]
     fn dualization_core(&self, signs: &[i8; 2_usize.pow((P + Q + R) as u32)]) -> Self {
-        let mut res = [0.0; 2_usize.pow((P + Q + R) as u32)];
+        let mut res = [F::zero(); 2_usize.pow((P + Q + R) as u32)];
         for index in 0..2_usize.pow((P + Q + R) as u32) {
             let dual_coef = self.coefs[Self::DUAL_INDICES[index]];
             if signs[index] == 1 {
@@ -190,26 +192,27 @@ where
     }
 
     #[inline]
-    pub const fn grade_project<const K: usize>(&self) -> KVec<K, P, Q, R>
+    pub fn grade_project<const K: usize>(&self) -> KVec<F, K, P, Q, R>
     where
         [(); binomial(P + Q + R, K)]:,
         Assert<{ K <= P + Q + R }>: IsTrue,
     {
         let grade_offset = Self::GRADE_OFFSETS[K];
-        let mut res = [0.0; binomial(P + Q + R, K)];
+        let mut res = [F::zero(); binomial(P + Q + R, K)];
         let mut index = 0;
         while index < binomial(P + Q + R, K) {
             res[index] = self.coefs[index + grade_offset];
             index += 1;
         }
-        KVec::<K, P, Q, R>::new(res)
+        KVec::<F, K, P, Q, R>::new(res)
     }
 }
 
-impl<const P: usize, const Q: usize, const R: usize> Add for Clif<P, Q, R>
+impl<F, const P: usize, const Q: usize, const R: usize> Add for Clif<F, P, Q, R>
 where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); P + Q + R + 1]:,
+    F: Copy + Clone + NumAssign + Neg<Output = F>,
 {
     type Output = Self;
 
@@ -222,10 +225,11 @@ where
     }
 }
 
-impl<const P: usize, const Q: usize, const R: usize> AddAssign for Clif<P, Q, R>
+impl<F, const P: usize, const Q: usize, const R: usize> AddAssign for Clif<F, P, Q, R>
 where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); P + Q + R + 1]:,
+    F: Copy + Clone + NumAssign + Neg<Output = F>,
 {
     #[inline]
     fn add_assign(&mut self, rhs: Self) {
@@ -476,8 +480,8 @@ mod tests {
     #[test]
     fn test_cayley_table() {
         println!("test clif:");
-        let clif1 = Clif::<3, 0, 0>::new([0.0, 2.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
-        let clif2 = Clif::<3, 0, 0>::new([0.0, 0.0, 2.0, 2.0, 0.0, 0.0, 0.0, 0.0]);
+        let clif1 = Clif::<f32, 3, 0, 0>::new([0.0, 2.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
+        let clif2 = Clif::<f32, 3, 0, 0>::new([0.0, 0.0, 2.0, 2.0, 0.0, 0.0, 0.0, 0.0]);
         let gp = clif2.grade_project::<1>();
         let res = clif1.gprod(&clif2);
         let d = clif1.dot(&clif2);
@@ -490,44 +494,44 @@ mod tests {
         //let cl = Clif::<3, 0, 1>::zero();
 
         println!("N");
-        println!("{}\n", Clif::<3, 0, 1>::N);
+        println!("{}\n", Clif::<f32, 3, 0, 1>::N);
         println!("DIM");
-        println!("{}\n", Clif::<3, 0, 1>::DIM);
+        println!("{}\n", Clif::<f32, 3, 0, 1>::DIM);
         println!("SIGNATURE");
-        println!("{:?}\n", Clif::<3, 0, 1>::SIGNATURE);
+        println!("{:?}\n", Clif::<f32, 3, 0, 1>::SIGNATURE);
         println!("BLADES");
-        println!("{:?}\n", Clif::<3, 0, 1>::BLADES);
+        println!("{:?}\n", Clif::<f32, 3, 0, 1>::BLADES);
         println!("GRADE_OFFSETS");
-        println!("{:?}\n", Clif::<3, 0, 1>::GRADE_OFFSETS);
+        println!("{:?}\n", Clif::<f32, 3, 0, 1>::GRADE_OFFSETS);
         println!("REVERSION_SIGNS");
-        println!("{:?}\n", Clif::<3, 0, 1>::REVERSION_SIGNS);
+        println!("{:?}\n", Clif::<f32, 3, 0, 1>::REVERSION_SIGNS);
         println!("ANTIREVERSION_SIGNS");
-        println!("{:?}\n", Clif::<3, 0, 1>::ANTIREVERSION_SIGNS);
+        println!("{:?}\n", Clif::<f32, 3, 0, 1>::ANTIREVERSION_SIGNS);
         println!("LEFT_COMPLEMENT_SIGNS");
-        println!("{:?}\n", Clif::<3, 0, 1>::LEFT_COMPLEMENT_SIGNS);
+        println!("{:?}\n", Clif::<f32, 3, 0, 1>::LEFT_COMPLEMENT_SIGNS);
         println!("RIGHT_COMPLEMENT_SIGNS");
-        println!("{:?}\n", Clif::<3, 0, 1>::RIGHT_COMPLEMENT_SIGNS);
+        println!("{:?}\n", Clif::<f32, 3, 0, 1>::RIGHT_COMPLEMENT_SIGNS);
         println!("DUAL_INDICES");
-        println!("{:?}\n", Clif::<3, 0, 1>::DUAL_INDICES);
+        println!("{:?}\n", Clif::<f32, 3, 0, 1>::DUAL_INDICES);
 
         println!("gprod cayley table:");
-        display_table(&Clif::<3, 0, 1>::GPROD_CAYLEY_TABLE);
+        display_table(&Clif::<f32, 3, 0, 1>::GPROD_CAYLEY_TABLE);
         println!("");
 
         println!("anti gprod cayley table:");
-        display_table(&Clif::<3, 0, 1>::ANTIGPROD_CAYLEY_TABLE);
+        display_table(&Clif::<f32, 3, 0, 1>::ANTIGPROD_CAYLEY_TABLE);
         println!("");
 
         println!("wedge cayley table:");
-        display_table(&Clif::<3, 0, 1>::WEDGE_CAYLEY_TABLE);
+        display_table(&Clif::<f32, 3, 0, 1>::WEDGE_CAYLEY_TABLE);
         println!("");
 
         println!("antiwedge cayley table:");
-        display_table(&Clif::<3, 0, 1>::ANTIWEDGE_CAYLEY_TABLE);
+        display_table(&Clif::<f32, 3, 0, 1>::ANTIWEDGE_CAYLEY_TABLE);
         println!("");
 
         println!("gprod index table:");
-        display_table(&Clif::<3, 0, 1>::GPROD_INDEX_TABLE);
+        display_table(&Clif::<f32, 3, 0, 1>::GPROD_INDEX_TABLE);
         println!("");
 
         println!("");

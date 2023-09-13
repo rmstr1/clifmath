@@ -1,59 +1,64 @@
 use super::clif::{CayleyTable, Clif};
 use super::combinatorics::binomial;
 use super::util::{Assert, IsTrue};
+use num_traits::NumAssign;
 use std::ops::{
     Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Rem, RemAssign, Sub, SubAssign,
 };
 
-type KBladeCoefs<const N: usize, const K: usize> = [f32; binomial(N, K)];
+type KBladeCoefs<F, const N: usize, const K: usize> = [F; binomial(N, K)];
 
 #[derive(Copy, Clone, Debug, PartialEq)]
-pub struct KVec<const K: usize, const P: usize, const Q: usize, const R: usize>
+pub struct KVec<F, const K: usize, const P: usize, const Q: usize, const R: usize>
 where
     [(); binomial(P + Q + R, K)]:,
 {
-    pub coefs: KBladeCoefs<{ P + Q + R }, K>,
+    pub coefs: KBladeCoefs<F, { P + Q + R }, K>,
 }
 
-impl<const K: usize, const P: usize, const Q: usize, const R: usize> KVec<K, P, Q, R>
+impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> KVec<F, K, P, Q, R>
 where
     Assert<{ K <= P + Q + R }>: IsTrue,
     [(); binomial(P + Q + R, K)]:,
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); P + Q + R + 1]:,
+    F: Copy + Clone + NumAssign + Neg<Output = F>,
 {
     #[inline]
-    pub const fn new(coefs: KBladeCoefs<{ P + Q + R }, K>) -> Self {
+    pub const fn new(coefs: KBladeCoefs<F, { P + Q + R }, K>) -> Self {
         Self { coefs }
     }
 
     #[inline]
-    pub const fn from_value(value: f32) -> Self {
+    pub const fn from_value(value: F) -> Self {
         Self::new([value; binomial(P + Q + R, K)])
     }
 
     #[inline]
-    pub const fn zero() -> Self {
-        Self::new([0.0; binomial(P + Q + R, K)])
+    pub fn zero() -> Self {
+        Self::new([F::zero(); binomial(P + Q + R, K)])
     }
 
     #[inline]
-    pub fn wedge<const K2: usize>(&self, other: KVec<K2, P, Q, R>) -> KVec<{ K + K2 }, P, Q, R>
+    pub fn wedge<const K2: usize>(
+        &self,
+        other: KVec<F, K2, P, Q, R>,
+    ) -> KVec<F, { K + K2 }, P, Q, R>
     where
         Assert<{ K2 <= P + Q + R }>: IsTrue,
         Assert<{ K + K2 <= P + Q + R }>: IsTrue,
         [(); binomial(P + Q + R, K2)]:,
         [(); binomial(P + Q + R, K + K2)]:,
     {
-        let grade_offset_res: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K + K2];
-        let grade_offset_self: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
-        let grade_offset_other: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K2];
+        let grade_offset_res: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K + K2];
+        let grade_offset_self: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K];
+        let grade_offset_other: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K2];
 
-        let mut res = [0.0; binomial(P + Q + R, K + K2)];
+        let mut res = [F::zero(); binomial(P + Q + R, K + K2)];
 
         for index_self in 0..binomial(P + Q + R, K) {
             for index_other in 0..binomial(P + Q + R, K2) {
-                if let Some((sign, blade_index)) = Clif::<P, Q, R>::WEDGE_INDEX_TABLE
+                if let Some((sign, blade_index)) = Clif::<F, P, Q, R>::WEDGE_INDEX_TABLE
                     [index_self + grade_offset_self][index_other + grade_offset_other]
                 {
                     let prod = self.coefs[index_self] * other.coefs[index_other];
@@ -66,14 +71,14 @@ where
             }
         }
 
-        KVec::<{ K + K2 }, P, Q, R>::new(res)
+        KVec::<F, { K + K2 }, P, Q, R>::new(res)
     }
 
     #[inline]
     pub fn antiwedge<const K2: usize>(
         &self,
-        other: KVec<K2, P, Q, R>,
-    ) -> KVec<{ (P + Q + R).saturating_sub(K + K2) }, P, Q, R>
+        other: KVec<F, K2, P, Q, R>,
+    ) -> KVec<F, { (P + Q + R).saturating_sub(K + K2) }, P, Q, R>
     where
         Assert<{ K2 <= P + Q + R }>: IsTrue,
         Assert<{ K + K2 <= P + Q + R }>: IsTrue,
@@ -82,15 +87,15 @@ where
         [(); binomial(P + Q + R, (P + Q + R).saturating_sub(K + K2))]:,
     {
         let grade_offset_res: usize =
-            Clif::<P, Q, R>::GRADE_OFFSETS[(P + Q + R).saturating_sub(K + K2)];
-        let grade_offset_self: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
-        let grade_offset_other: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K2];
+            Clif::<F, P, Q, R>::GRADE_OFFSETS[(P + Q + R).saturating_sub(K + K2)];
+        let grade_offset_self: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K];
+        let grade_offset_other: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K2];
 
-        let mut res = [0.0; binomial(P + Q + R, (P + Q + R).saturating_sub(K + K2))];
+        let mut res = [F::zero(); binomial(P + Q + R, (P + Q + R).saturating_sub(K + K2))];
 
         for index_self in 0..binomial(P + Q + R, K) {
             for index_other in 0..binomial(P + Q + R, K2) {
-                if let Some((sign, blade_index)) = Clif::<P, Q, R>::ANTIWEDGE_INDEX_TABLE
+                if let Some((sign, blade_index)) = Clif::<F, P, Q, R>::ANTIWEDGE_INDEX_TABLE
                     [index_self + grade_offset_self][index_other + grade_offset_other]
                 {
                     let prod = self.coefs[index_self] * other.coefs[index_other];
@@ -103,17 +108,17 @@ where
             }
         }
 
-        KVec::<{ (P + Q + R).saturating_sub(K + K2) }, P, Q, R>::new(res)
+        KVec::<F, { (P + Q + R).saturating_sub(K + K2) }, P, Q, R>::new(res)
     }
 
     // TODO: Generalized inner product:
     // if a, b are k-vectors, then
     // a.dot(b) = a.gprod(b).grade_project((grade_a - grade_b).abs())
     #[inline]
-    fn inner_product_core(&self, other: Self, table: &CayleyTable<{ P + Q + R }>) -> f32 {
-        let grade_offset: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
+    fn inner_product_core(&self, other: Self, table: &CayleyTable<{ P + Q + R }>) -> F {
+        let grade_offset: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K];
 
-        let mut sum = 0.0;
+        let mut sum = F::zero();
         for index in 0..binomial(P + Q + R, K) {
             if let Some((sign, _)) = table[index + grade_offset][index + grade_offset] {
                 let prod = self.coefs[index] * other.coefs[index];
@@ -128,56 +133,68 @@ where
     }
 
     #[inline]
-    pub fn dot(&self, other: Self) -> f32 {
-        self.inner_product_core(other, &Clif::<P, Q, R>::GPROD_CAYLEY_TABLE)
+    pub fn dot(&self, other: Self) -> F {
+        self.inner_product_core(other, &Clif::<F, P, Q, R>::GPROD_CAYLEY_TABLE)
     }
 
     #[inline]
-    pub fn antidot(&self, other: Self) -> f32 {
-        self.inner_product_core(other, &Clif::<P, Q, R>::ANTIGPROD_CAYLEY_TABLE)
+    pub fn antidot(&self, other: Self) -> F {
+        self.inner_product_core(other, &Clif::<F, P, Q, R>::ANTIGPROD_CAYLEY_TABLE)
     }
 
     #[inline]
-    pub fn norm_squared(&self) -> f32 {
+    pub fn norm_squared(&self) -> F {
         self.dot(self.reverse())
     }
 
     #[inline]
-    pub fn norm(&self) -> f32 {
+    pub fn norm(&self) -> F
+    where
+        F: num_traits::Float,
+    {
         self.norm_squared().sqrt()
     }
 
     #[inline]
-    pub fn normalize(self) -> Self {
+    pub fn normalize(self) -> Self
+    where
+        F: num_traits::Float,
+    {
         let l = self.norm();
-        if l < 1.0e-9 {
-            return Self::new([0.0; binomial(P + Q + R, K)]);
+        if l < F::from(1.0e-9).unwrap() {
+            return Self::new([F::zero(); binomial(P + Q + R, K)]);
         };
         self / l
     }
 
     #[inline]
-    pub fn unit_squared(&self) -> f32 {
+    pub fn unit_squared(&self) -> F {
         self.antidot(self.antireverse())
     }
 
     #[inline]
-    pub fn unit(&self) -> f32 {
+    pub fn unit(&self) -> F
+    where
+        F: num_traits::Float,
+    {
         self.unit_squared().sqrt()
     }
 
     #[inline]
-    pub fn unitize(self) -> Self {
+    pub fn unitize(self) -> Self
+    where
+        F: num_traits::Float,
+    {
         let u = self.unit();
-        if u < 1.0e-9 {
-            return Self::new([0.0; binomial(P + Q + R, K)]);
+        if u < F::from(1.0e-9).unwrap() {
+            return Self::new([F::zero(); binomial(P + Q + R, K)]);
         };
         self / u
     }
 
     #[inline]
     fn reversion_core(&self, signs: &[i8; 2_usize.pow((P + Q + R) as u32)]) -> Self {
-        let grade_offset: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
+        let grade_offset: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K];
 
         let mut res = self.coefs.clone();
 
@@ -191,61 +208,61 @@ where
 
     #[inline]
     pub fn reverse(&self) -> Self {
-        self.reversion_core(&Clif::<P, Q, R>::REVERSION_SIGNS)
+        self.reversion_core(&Clif::<F, P, Q, R>::REVERSION_SIGNS)
     }
 
     #[inline]
     pub fn antireverse(&self) -> Self {
-        self.reversion_core(&Clif::<P, Q, R>::ANTIREVERSION_SIGNS)
+        self.reversion_core(&Clif::<F, P, Q, R>::ANTIREVERSION_SIGNS)
     }
 
     #[inline]
     fn dualization_core(
         &self,
         signs: &[i8; 2_usize.pow((P + Q + R) as u32)],
-    ) -> KVec<{ P + Q + R - K }, P, Q, R>
+    ) -> KVec<F, { P + Q + R - K }, P, Q, R>
     where
         [(); binomial(P + Q + R, P + Q + R - K)]:,
         Assert<{ P + Q + R - K <= P + Q + R }>: IsTrue,
     {
-        let grade_offset_self: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
-        let grade_offset_res: usize = Clif::<P, Q, R>::GRADE_OFFSETS[P + Q + R - K];
+        let grade_offset_self: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K];
+        let grade_offset_res: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[P + Q + R - K];
 
-        let mut res = [0.0; binomial(P + Q + R, P + Q + R - K)];
+        let mut res = [F::zero(); binomial(P + Q + R, P + Q + R - K)];
 
         for index in 0..binomial(P + Q + R, K) {
             let dual_coef = self.coefs
-                [Clif::<P, Q, R>::DUAL_INDICES[index + grade_offset_res] - grade_offset_self];
+                [Clif::<F, P, Q, R>::DUAL_INDICES[index + grade_offset_res] - grade_offset_self];
             if signs[index + grade_offset_res] == 1 {
                 res[index] = dual_coef;
             } else {
                 res[index] = -dual_coef;
             }
         }
-        KVec::<{ P + Q + R - K }, P, Q, R>::new(res)
+        KVec::<F, { P + Q + R - K }, P, Q, R>::new(res)
     }
 
     #[inline]
-    pub fn left_complement(self) -> KVec<{ P + Q + R - K }, P, Q, R>
+    pub fn left_complement(self) -> KVec<F, { P + Q + R - K }, P, Q, R>
     where
         [(); binomial(P + Q + R, P + Q + R - K)]:,
         Assert<{ P + Q + R - K <= P + Q + R }>: IsTrue,
     {
-        self.dualization_core(&Clif::<P, Q, R>::LEFT_COMPLEMENT_SIGNS)
+        self.dualization_core(&Clif::<F, P, Q, R>::LEFT_COMPLEMENT_SIGNS)
     }
 
     #[inline]
-    pub fn right_complement(self) -> KVec<{ P + Q + R - K }, P, Q, R>
+    pub fn right_complement(self) -> KVec<F, { P + Q + R - K }, P, Q, R>
     where
         [(); binomial(P + Q + R, P + Q + R - K)]:,
         Assert<{ P + Q + R - K <= P + Q + R }>: IsTrue,
     {
-        self.dualization_core(&Clif::<P, Q, R>::RIGHT_COMPLEMENT_SIGNS)
+        self.dualization_core(&Clif::<F, P, Q, R>::RIGHT_COMPLEMENT_SIGNS)
     }
 
     #[inline]
-    pub fn to_clif(self) -> Clif<P, Q, R> {
-        let grade_offset: usize = Clif::<P, Q, R>::GRADE_OFFSETS[K];
+    pub fn to_clif(self) -> Clif<F, P, Q, R> {
+        let grade_offset: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K];
         let mut clif = Clif::zero();
 
         for index in 0..binomial(P + Q + R, K) {
@@ -256,34 +273,44 @@ where
     }
 
     #[inline]
-    pub fn lerp(self, other: Self, t: f32) -> Self {
-        let mut res = [0.0; binomial(P + Q + R, K)];
+    pub fn lerp(self, other: Self, t: F) -> Self
+    where
+        F: num_traits::Float,
+    {
+        let mut res = [F::zero(); binomial(P + Q + R, K)];
         for index in 0..binomial(P + Q + R, K) {
-            res[index] = (1.0 - t) * self.coefs[index] + t * other.coefs[index];
+            res[index] = (F::from(1.0).unwrap() - t) * self.coefs[index] + t * other.coefs[index];
         }
         Self::new(res)
     }
 
     #[inline]
-    pub fn is_close(self, other: Self, eps: f32) -> bool {
+    pub fn is_close(self, other: Self, eps: F) -> bool
+    where
+        F: num_traits::Signed + std::cmp::PartialOrd,
+    {
         (self - other).coefs.into_iter().all(|val| val.abs() < eps)
     }
 
     #[inline]
-    pub fn signum(self) -> Self {
+    pub fn signum(self) -> Self
+    where
+        F: num_traits::Signed,
+    {
         Self::new(self.coefs.map(|val| val.signum()))
     }
 }
 
 macro_rules! impl_op_for_kvec {
     ($optrait:ident, $opfname:ident) => {
-        impl<const K: usize, const P: usize, const Q: usize, const R: usize> $optrait
-            for KVec<K, P, Q, R>
+        impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait
+            for KVec<F, K, P, Q, R>
         where
             [(); 2_usize.pow((P + Q + R) as u32)]:,
             [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
             Assert<{ K <= P + Q + R }>: IsTrue,
+            F: Copy + Clone + NumAssign + Neg<Output = F>,
         {
             type Output = Self;
 
@@ -297,18 +324,19 @@ macro_rules! impl_op_for_kvec {
             }
         }
 
-        impl<const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<f32>
-            for KVec<K, P, Q, R>
+        impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<F>
+            for KVec<F, K, P, Q, R>
         where
             [(); 2_usize.pow((P + Q + R) as u32)]:,
             [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
             Assert<{ K <= P + Q + R }>: IsTrue,
+            F: Copy + Clone + NumAssign + Neg<Output = F>,
         {
             type Output = Self;
 
             #[inline]
-            fn $opfname(self, rhs: f32) -> Self {
+            fn $opfname(self, rhs: F) -> Self {
                 Self::new(self.coefs.map(|val| val.$opfname(rhs)))
             }
         }
@@ -317,13 +345,14 @@ macro_rules! impl_op_for_kvec {
 
 macro_rules! impl_assign_op_for_kvec {
     ($optrait:ident, $opfname:ident) => {
-        impl<const K: usize, const P: usize, const Q: usize, const R: usize> $optrait
-            for KVec<K, P, Q, R>
+        impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait
+            for KVec<F, K, P, Q, R>
         where
             [(); 2_usize.pow((P + Q + R) as u32)]:,
             [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
             Assert<{ K <= P + Q + R }>: IsTrue,
+            F: Copy + Clone + NumAssign + Neg<Output = F>,
         {
             #[inline]
             fn $opfname(&mut self, rhs: Self) {
@@ -333,16 +362,17 @@ macro_rules! impl_assign_op_for_kvec {
             }
         }
 
-        impl<const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<f32>
-            for KVec<K, P, Q, R>
+        impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<F>
+            for KVec<F, K, P, Q, R>
         where
             [(); 2_usize.pow((P + Q + R) as u32)]:,
             [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
             Assert<{ K <= P + Q + R }>: IsTrue,
+            F: Copy + Clone + NumAssign + Neg<Output = F>,
         {
             #[inline]
-            fn $opfname(&mut self, rhs: f32) {
+            fn $opfname(&mut self, rhs: F) {
                 for index in 0..binomial(P + Q + R, K) {
                     self.coefs[index].$opfname(rhs);
                 }
@@ -363,12 +393,13 @@ impl_assign_op_for_kvec!(DivAssign, div_assign);
 impl_assign_op_for_kvec!(MulAssign, mul_assign);
 impl_assign_op_for_kvec!(RemAssign, rem_assign);
 
-impl<const K: usize, const P: usize, const Q: usize, const R: usize> Neg for KVec<K, P, Q, R>
+impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> Neg for KVec<F, K, P, Q, R>
 where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); P + Q + R + 1]:,
     [(); binomial(P + Q + R, K)]:,
     Assert<{ K <= P + Q + R }>: IsTrue,
+    F: Copy + Clone + NumAssign + Neg<Output = F>,
 {
     type Output = Self;
 
@@ -384,17 +415,17 @@ mod tests {
 
     #[test]
     fn test_dot_product() {
-        let vec1 = KVec::<1, 3, 0, 0>::new([1.0, 2.0, 3.0]);
-        let vec2 = KVec::<1, 3, 0, 0>::new([4.0, 5.0, 6.0]);
+        let vec1 = KVec::<f32, 1, 3, 0, 0>::new([1.0, 2.0, 3.0]);
+        let vec2 = KVec::<f32, 1, 3, 0, 0>::new([4.0, 5.0, 6.0]);
         assert!(vec1.dot(vec2) == 1.0 * 4.0 + 2.0 * 5.0 + 3.0 * 6.0);
     }
 
     #[test]
     fn test_wedge_product() {
-        let vec1 = KVec::<1, 3, 0, 0>::new([2.0, 0.0, 0.0]);
-        let vec2 = KVec::<1, 3, 0, 0>::new([0.0, 2.0, 0.0]);
-        let vec3 = KVec::<1, 3, 0, 0>::new([0.0, 0.0, 2.0]);
-        let bivec1 = KVec::<2, 3, 0, 0>::new([0.0, 2.0, 2.0]);
+        let vec1 = KVec::<f32, 1, 3, 0, 0>::new([2.0, 0.0, 0.0]);
+        let vec2 = KVec::<f32, 1, 3, 0, 0>::new([0.0, 2.0, 0.0]);
+        let vec3 = KVec::<f32, 1, 3, 0, 0>::new([0.0, 0.0, 2.0]);
+        let bivec1 = KVec::<f32, 2, 3, 0, 0>::new([0.0, 2.0, 2.0]);
         let bv12 = vec1.wedge(vec2);
         assert!(bv12.coefs == [2.0 * 2.0, 0.0, 0.0]);
         let bv13 = vec1.wedge(vec3);
@@ -407,29 +438,29 @@ mod tests {
 
     #[test]
     fn test_norm_unit_product() {
-        let vec1 = KVec::<1, 3, 0, 1>::new([1.0, 2.0, 3.0, 4.0]);
+        let vec1 = KVec::<f32, 1, 3, 0, 1>::new([1.0, 2.0, 3.0, 4.0]);
         assert!(vec1.unit() == 4.0);
         assert!((vec1.norm() - 14.0_f32.sqrt()).abs() < f32::EPSILON);
     }
 
     #[test]
     fn test_complements() {
-        let vec = KVec::<1, 3, 0, 1>::new([1.0, 2.0, 3.0, 4.0]);
-        let bv = KVec::<2, 3, 0, 1>::new([5.0, 6.0, 7.0, 8.0, 9.0, 10.0]);
+        let vec = KVec::<f32, 1, 3, 0, 1>::new([1.0, 2.0, 3.0, 4.0]);
+        let bv = KVec::<f32, 2, 3, 0, 1>::new([5.0, 6.0, 7.0, 8.0, 9.0, 10.0]);
 
         let vec_complement = vec.left_complement();
         assert!(vec_complement.coefs == [4.0, -3.0, 2.0, -1.0]);
         let bv_complement = bv.left_complement();
         assert!(bv_complement.coefs == [9.0, 10.0, -8.0, -7.0, 5.0, 6.0]);
 
-        let vec3_complement = KVec::<1, 3, 0, 0>::new([1.0, 2.0, 3.0]).left_complement();
+        let vec3_complement = KVec::<f32, 1, 3, 0, 0>::new([1.0, 2.0, 3.0]).left_complement();
         assert!(vec3_complement.coefs == [3.0, -2.0, 1.0]);
     }
 
     #[test]
     fn test_ops() {
-        let vec1 = KVec::<1, 3, 0, 0>::new([1.0, 2.0, 3.0]);
-        let vec2 = KVec::<1, 3, 0, 0>::new([4.0, 5.0, 6.0]);
+        let vec1 = KVec::<f32, 1, 3, 0, 0>::new([1.0, 2.0, 3.0]);
+        let vec2 = KVec::<f32, 1, 3, 0, 0>::new([4.0, 5.0, 6.0]);
         assert!((vec1 + vec2).coefs == [1.0 + 4.0, 2.0 + 5.0, 3.0 + 6.0]);
         assert!((vec1 * vec2).coefs == [1.0 * 4.0, 2.0 * 5.0, 3.0 * 6.0]);
         assert!((vec1 - vec2).coefs == [1.0 - 4.0, 2.0 - 5.0, 3.0 - 6.0]);

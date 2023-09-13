@@ -1,7 +1,7 @@
 use super::matn::MatN;
 use super::vec3::Vec3;
 
-pub type Mat4 = MatN<4>;
+pub type Mat4 = MatN<f32, 4>;
 
 impl Mat4 {
     pub const fn translation(vec: Vec3) -> Self {

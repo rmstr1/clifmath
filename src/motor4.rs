@@ -4,13 +4,13 @@ use super::mat4::Mat4;
 use super::vec3::Vec3;
 use super::vec4::ProjVec4;
 
-pub type Motor4 = ClifEven<3, 0, 1>;
+pub type Motor4 = ClifEven<f32, 3, 0, 1>;
 
 impl Motor4 {
     #[inline]
     pub const fn from_scalar_and_bivec_and_antiscalar(
         s: f32,
-        bv: KVec<2, 3, 0, 1>,
+        bv: KVec<f32, 2, 3, 0, 1>,
         a: f32,
     ) -> Self {
         let coefs = [
@@ -28,7 +28,11 @@ impl Motor4 {
 
     /// expects input line to be unitized.
     #[inline]
-    pub fn from_angle_and_line_and_distance(theta: f32, line: KVec<2, 3, 0, 1>, d: f32) -> Self {
+    pub fn from_angle_and_line_and_distance(
+        theta: f32,
+        line: KVec<f32, 2, 3, 0, 1>,
+        d: f32,
+    ) -> Self {
         let s = -(d / 2.0) * (theta / 2.0).sin();
         let a = (theta / 2.0).cos();
         let mut bv = line * (theta / 2.0).sin();
@@ -50,8 +54,8 @@ impl Motor4 {
     }
 
     #[inline]
-    pub const fn bv(&self) -> KVec<2, 3, 0, 1> {
-        KVec::<2, 3, 0, 1>::new([
+    pub const fn bv(&self) -> KVec<f32, 2, 3, 0, 1> {
+        KVec::<f32, 2, 3, 0, 1>::new([
             self.coefs[1], // e0e1
             self.coefs[2], // e1e2
             self.coefs[3], // e0e2
@@ -170,8 +174,8 @@ mod tests {
 
     #[test]
     fn test_motor() {
-        let p = KVec::<1, 3, 0, 0>::new([0.23, 1.0, -2.0]);
-        let q = KVec::<1, 3, 0, 0>::new([1.0, 0.0, 3.0]);
+        let p = KVec::<f32, 1, 3, 0, 0>::new([0.23, 1.0, -2.0]);
+        let q = KVec::<f32, 1, 3, 0, 0>::new([1.0, 0.0, 3.0]);
         let motor =
             Motor4::from_angle_and_p_and_q_and_distance(std::f32::consts::TAU * 0.1444, p, q, 3.0);
 
