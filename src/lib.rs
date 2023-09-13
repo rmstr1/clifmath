@@ -15,6 +15,18 @@ mod util;
 pub mod vec3;
 pub mod vec4;
 
+// generic parameters glossary:
+//
+// F: numerical type of coefficients ("Field")
+//
+// P: number of dimensions with positive signature (e_i * e_i = 1)
+// Q: number of dimensions with negative signature (e_i * e_i = -1)
+// R: number of dimensions with zero signature (e_i * e_i = 0)
+//
+// N: = P + Q + R = dimension of underlying vector space
+//
+// K; as in K-Vector, i.e. 1-Vector, BiVector, TriVector, ...
+
 /*
 TODO: unitize and normalize: divide only basis elements participating in norm calculation?
 TODO: even subalgebra dual => even subalgebra for N%2 == 0; odd subalgebra for N % 2 != 0

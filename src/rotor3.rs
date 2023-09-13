@@ -9,7 +9,7 @@ pub type Rotor3<F> = ClifEven<F, 3, 0, 0>;
 
 impl<F> Rotor3<F>
 where
-    F: Copy + Clone + NumAssign + Signed + num_traits::Float,
+    F: Copy + Clone + NumAssign + Signed,
 {
     #[inline]
     pub const fn from_scalar_and_bivec(s: F, bv: KVec<F, 2, 3, 0, 0>) -> Self {
@@ -25,7 +25,10 @@ where
     /// plane: unit bivector defining the rotation plane,
     /// theta: angle of rotation, [0, TAU), right hand rule
     #[inline]
-    pub fn from_angle_and_plane(theta: F, plane: KVec<F, 2, 3, 0, 0>) -> Self {
+    pub fn from_angle_and_plane(theta: F, plane: KVec<F, 2, 3, 0, 0>) -> Self
+    where
+        F: num_traits::Float,
+    {
         // use (-theta) in the formula so rotation in positive theta direction
         // correspods to rotation in positive direction of the plane bivector orientation
         let one_half = F::one() / F::from(2.0).unwrap();
@@ -35,12 +38,18 @@ where
     /// axis: unit vector defining the axis of rotation,
     /// theta: angle of rotation, [0, TAU), right hand rule
     #[inline]
-    pub fn from_angle_and_axis(theta: F, axis: Vec3<F>) -> Self {
+    pub fn from_angle_and_axis(theta: F, axis: Vec3<F>) -> Self
+    where
+        F: num_traits::Float,
+    {
         Self::from_angle_and_plane(theta, axis.left_complement())
     }
 
     #[inline]
-    pub fn rotate_onto(v: Vec3<F>, onto: Vec3<F>) -> Self {
+    pub fn rotate_onto(v: Vec3<F>, onto: Vec3<F>) -> Self
+    where
+        F: num_traits::Float,
+    {
         let v_unit = v.normalize();
         let onto_unit = onto.normalize();
         let theta = v_unit.dot(onto_unit).acos();
@@ -48,7 +57,10 @@ where
     }
 
     #[inline]
-    pub fn rotate_towards(v: Vec3<F>, towards: Vec3<F>, theta_max: F) -> Self {
+    pub fn rotate_towards(v: Vec3<F>, towards: Vec3<F>, theta_max: F) -> Self
+    where
+        F: num_traits::Float,
+    {
         let v_unit = v.normalize();
         let towards_unit = towards.normalize();
         let theta = v_unit.dot(towards_unit).acos().min(theta_max);
@@ -69,7 +81,10 @@ where
         ])
     }
 
-    pub fn to_mat3(&self) -> Mat3<F> {
+    pub fn to_mat3(&self) -> Mat3<F>
+    where
+        F: num_traits::Float,
+    {
         let w = self.coefs[0];
         let x = -self.coefs[3]; // e1e2
         let y = self.coefs[2]; // e0e2
@@ -97,7 +112,10 @@ where
         Mat3::from_cols([col_x, col_y, col_z])
     }
 
-    pub fn to_mat4(&self) -> Mat4<F> {
+    pub fn to_mat4(&self) -> Mat4<F>
+    where
+        F: num_traits::Float,
+    {
         self.to_mat3().to_mat4()
     }
 
@@ -112,7 +130,10 @@ where
 
     /// Fast rotation calculation without geometric product
     #[inline]
-    pub fn rotate_vec3(&self, v: Vec3<F>) -> Vec3<F> {
+    pub fn rotate_vec3(&self, v: Vec3<F>) -> Vec3<F>
+    where
+        F: num_traits::Float,
+    {
         let ax = -self.bv().left_complement();
         let t = ax.cross(v) * F::from(2.0).unwrap();
         v + t * self.s() + ax.cross(t)

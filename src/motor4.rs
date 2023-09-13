@@ -9,7 +9,7 @@ pub type Motor4<F> = ClifEven<F, 3, 0, 1>;
 
 impl<F> Motor4<F>
 where
-    F: Copy + Clone + NumAssign + Signed + num_traits::Float,
+    F: Copy + Clone + NumAssign + Signed,
 {
     #[inline]
     pub const fn from_scalar_and_bivec_and_antiscalar(s: F, bv: KVec<F, 2, 3, 0, 1>, a: F) -> Self {
@@ -28,7 +28,10 @@ where
 
     /// expects input line to be unitized.
     #[inline]
-    pub fn from_angle_and_line_and_distance(theta: F, line: KVec<F, 2, 3, 0, 1>, d: F) -> Self {
+    pub fn from_angle_and_line_and_distance(theta: F, line: KVec<F, 2, 3, 0, 1>, d: F) -> Self
+    where
+        F: num_traits::Float,
+    {
         let one_half = F::one() / F::from(2.0).unwrap();
         let s = -(d * one_half) * (theta * one_half).sin();
         let a = (theta * one_half).cos();
@@ -40,7 +43,10 @@ where
     }
 
     #[inline]
-    pub fn from_angle_and_p_and_q_and_distance(theta: F, p: Vec3<F>, q: Vec3<F>, d: F) -> Self {
+    pub fn from_angle_and_p_and_q_and_distance(theta: F, p: Vec3<F>, q: Vec3<F>, d: F) -> Self
+    where
+        F: num_traits::Float,
+    {
         let line = p.with_w(F::one()).wedge(q.with_w(F::one())).unitize();
         Self::from_angle_and_line_and_distance(theta, line, d)
     }
@@ -67,7 +73,10 @@ where
         self.coefs[7]
     }
 
-    fn to_mat4_a_b(&self) -> (Mat4<F>, Mat4<F>) {
+    fn to_mat4_a_b(&self) -> (Mat4<F>, Mat4<F>)
+    where
+        F: num_traits::Float,
+    {
         let s = self.s();
         let bv = self.bv();
         let a = self.a();
@@ -154,29 +163,44 @@ where
         )
     }
 
-    pub fn to_mat4(&self) -> Mat4<F> {
+    pub fn to_mat4(&self) -> Mat4<F>
+    where
+        F: num_traits::Float,
+    {
         let (a, b) = self.to_mat4_a_b();
         a + b
     }
 
-    pub fn to_mat4_inv(&self) -> Mat4<F> {
+    pub fn to_mat4_inv(&self) -> Mat4<F>
+    where
+        F: num_traits::Float,
+    {
         let (a, b) = self.to_mat4_a_b();
         a - b
     }
 
-    pub fn lerp(&self, other: &Self, t: F) -> Self {
+    pub fn lerp(&self, other: &Self, t: F) -> Self
+    where
+        F: num_traits::Float,
+    {
         (self.clone() * (F::one() - t) + other.clone() * t).unitize()
     }
 
     #[inline]
-    pub fn transform_vec3(&self, v: Vec3<F>) -> Vec3<F> {
+    pub fn transform_vec3(&self, v: Vec3<F>) -> Vec3<F>
+    where
+        F: num_traits::Float,
+    {
         let proj_v = v.with_w(F::one());
         self.transform_projvec4(proj_v).project_to_vec3()
     }
 
     // TODO: implement fast transformation without conversion to matrix.
     #[inline]
-    pub fn transform_projvec4(&self, v: ProjVec4<F>) -> ProjVec4<F> {
+    pub fn transform_projvec4(&self, v: ProjVec4<F>) -> ProjVec4<F>
+    where
+        F: num_traits::Float,
+    {
         let rotmat = self.to_mat4();
         rotmat * v
     }
