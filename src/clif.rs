@@ -3,7 +3,7 @@ use super::combinatorics::{binomial, generate_blades};
 use super::kvec::KVec;
 use super::util::{Assert, IsTrue};
 use num_traits::{NumAssign, Signed};
-use std::ops::{Add, AddAssign, Neg};
+use std::ops::{Add, AddAssign};
 
 pub type Coefs<F, const N: usize> = [F; 2_usize.pow((N) as u32)];
 
