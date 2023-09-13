@@ -1,24 +1,28 @@
 use super::matn::MatN;
 use super::vec3::Vec3;
+use num_traits::{NumAssign, Signed};
 
-pub type Mat4 = MatN<f32, 4>;
+pub type Mat4<F> = MatN<F, 4>;
 
-impl Mat4 {
-    pub const fn translation(vec: Vec3) -> Self {
+impl<F> Mat4<F>
+where
+    F: Copy + Clone + NumAssign + Signed,
+{
+    pub fn translation(vec: Vec3<F>) -> Self {
         Self::from_cols([
-            [1.0, 0.0, 0.0, 0.0],
-            [0.0, 1.0, 0.0, 0.0],
-            [0.0, 0.0, 1.0, 0.0],
-            [vec.coefs[0], vec.coefs[1], vec.coefs[2], 1.0],
+            [F::one(), F::zero(), F::zero(), F::zero()],
+            [F::zero(), F::one(), F::zero(), F::zero()],
+            [F::zero(), F::zero(), F::one(), F::zero()],
+            [vec.coefs[0], vec.coefs[1], vec.coefs[2], F::one()],
         ])
     }
 
-    pub const fn scale(vec: Vec3) -> Self {
+    pub fn scale(vec: Vec3<F>) -> Self {
         Self::from_cols([
-            [vec.coefs[0], 0.0, 0.0, 0.0],
-            [0.0, vec.coefs[1], 0.0, 0.0],
-            [0.0, 0.0, vec.coefs[2], 0.0],
-            [0.0, 0.0, 0.0, 1.0],
+            [vec.coefs[0], F::zero(), F::zero(), F::zero()],
+            [F::zero(), vec.coefs[1], F::zero(), F::zero()],
+            [F::zero(), F::zero(), vec.coefs[2], F::zero()],
+            [F::zero(), F::zero(), F::zero(), F::one()],
         ])
     }
 
@@ -31,19 +35,22 @@ impl Mat4 {
     /// NOTE: Forward and up vector must not be colinear.
     ///
     /// v' (in view space) = M * v (in world space)
-    pub fn view_transform(position: Vec3, camera_forward: Vec3, global_up: Vec3) -> Self {
+    pub fn view_transform(position: Vec3<F>, camera_forward: Vec3<F>, global_up: Vec3<F>) -> Self
+    where
+        F: num_traits::Float,
+    {
         let forward = -camera_forward;
         let up = global_up.reject_from(forward).normalize();
         let right = up.cross(forward);
         Self::from_cols([
-            right.with_w(0.0).coefs,
-            up.with_w(0.0).coefs,
-            forward.with_w(0.0).coefs,
+            right.with_w(F::zero()).coefs,
+            up.with_w(F::zero()).coefs,
+            forward.with_w(F::zero()).coefs,
             [
                 right.dot(-position),
                 up.dot(-position),
                 forward.dot(-position),
-                1.0,
+                F::one(),
             ],
         ])
     }
@@ -52,13 +59,17 @@ impl Mat4 {
     /// aspect: viewport aspect ratio (width / height)
     /// n: distance to near clipping plane
     /// f: distance to far clipping plane
-    pub fn perspective(fov_y_rad: f32, aspect: f32, n: f32, f: f32) -> Self {
-        let focal_length = 1.0 / (fov_y_rad / 2.0).tan();
+    pub fn perspective(fov_y_rad: F, aspect: F, n: F, f: F) -> Self
+    where
+        F: num_traits::Float,
+    {
+        let two = F::from(2.0).unwrap();
+        let focal_length = F::one() / (fov_y_rad / two).tan();
         Self::from_cols([
-            [focal_length / aspect, 0.0, 0.0, 0.0],
-            [0.0, focal_length, 0.0, 0.0],
-            [0.0, 0.0, -(f + n) / (f - n), -1.0],
-            [0.0, 0.0, -2.0 * f * n / (f - n), 0.0],
+            [focal_length / aspect, F::zero(), F::zero(), F::zero()],
+            [F::zero(), focal_length, F::zero(), F::zero()],
+            [F::zero(), F::zero(), -(f + n) / (f - n), -F::one()],
+            [F::zero(), F::zero(), -two * f * n / (f - n), F::zero()],
         ])
     }
 
@@ -66,18 +77,22 @@ impl Mat4 {
     /// t: distance to top clipping plane (= -distance to bottom clipping plane)
     /// n: distance to near clipping plane
     /// f: distance to far clipping plane
-    pub fn orthographic(right: f32, top: f32, n: f32, f: f32) -> Self {
+    pub fn orthographic(right: F, top: F, n: F, f: F) -> Self
+    where
+        F: num_traits::Float,
+    {
+        let two = F::from(2.0).unwrap();
         Self::from_cols([
-            [1.0 / right, 0.0, 0.0, 0.0],
-            [0.0, 1.0 / top, 0.0, 0.0],
-            [0.0, 0.0, -2.0 / (f - n), 0.0],
-            [0.0, 0.0, -(f + n) / (f - n), 1.0],
+            [F::one() / right, F::zero(), F::zero(), F::zero()],
+            [F::zero(), F::one() / top, F::zero(), F::zero()],
+            [F::zero(), F::zero(), -two / (f - n), F::zero()],
+            [F::zero(), F::zero(), -(f + n) / (f - n), F::one()],
         ])
     }
 
     #[inline]
-    pub fn to_array_col_major(&self) -> [f32; 4 * 4] {
-        let mut res = [0.0; 4 * 4];
+    pub fn to_array_col_major(&self) -> [F; 4 * 4] {
+        let mut res = [F::zero(); 4 * 4];
         for col_index in 0..4 {
             for row_index in 0..4 {
                 res[col_index * 4 + row_index] = self.cols[col_index][row_index]

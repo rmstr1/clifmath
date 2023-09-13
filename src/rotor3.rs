@@ -3,12 +3,16 @@ use super::kvec::KVec;
 use super::mat3::Mat3;
 use super::mat4::Mat4;
 use super::vec3::Vec3;
+use num_traits::{NumAssign, Signed};
 
-pub type Rotor3 = ClifEven<f32, 3, 0, 0>;
+pub type Rotor3<F> = ClifEven<F, 3, 0, 0>;
 
-impl Rotor3 {
+impl<F> Rotor3<F>
+where
+    F: Copy + Clone + NumAssign + Signed + num_traits::Float,
+{
     #[inline]
-    pub const fn from_scalar_and_bivec(s: f32, bv: KVec<f32, 2, 3, 0, 0>) -> Self {
+    pub const fn from_scalar_and_bivec(s: F, bv: KVec<F, 2, 3, 0, 0>) -> Self {
         let coefs = [
             s,
             bv.coefs[0], // e0e1
@@ -21,21 +25,22 @@ impl Rotor3 {
     /// plane: unit bivector defining the rotation plane,
     /// theta: angle of rotation, [0, TAU), right hand rule
     #[inline]
-    pub fn from_angle_and_plane(theta: f32, plane: KVec<f32, 2, 3, 0, 0>) -> Self {
+    pub fn from_angle_and_plane(theta: F, plane: KVec<F, 2, 3, 0, 0>) -> Self {
         // use (-theta) in the formula so rotation in positive theta direction
         // correspods to rotation in positive direction of the plane bivector orientation
-        Self::from_scalar_and_bivec((-theta / 2.0).cos(), plane * (-theta / 2.0).sin())
+        let one_half = F::one() / F::from(2.0).unwrap();
+        Self::from_scalar_and_bivec((-theta * one_half).cos(), plane * (-theta * one_half).sin())
     }
 
     /// axis: unit vector defining the axis of rotation,
     /// theta: angle of rotation, [0, TAU), right hand rule
     #[inline]
-    pub fn from_angle_and_axis(theta: f32, axis: Vec3) -> Self {
+    pub fn from_angle_and_axis(theta: F, axis: Vec3<F>) -> Self {
         Self::from_angle_and_plane(theta, axis.left_complement())
     }
 
     #[inline]
-    pub fn rotate_onto(v: Vec3, onto: Vec3) -> Self {
+    pub fn rotate_onto(v: Vec3<F>, onto: Vec3<F>) -> Self {
         let v_unit = v.normalize();
         let onto_unit = onto.normalize();
         let theta = v_unit.dot(onto_unit).acos();
@@ -43,7 +48,7 @@ impl Rotor3 {
     }
 
     #[inline]
-    pub fn rotate_towards(v: Vec3, towards: Vec3, theta_max: f32) -> Self {
+    pub fn rotate_towards(v: Vec3<F>, towards: Vec3<F>, theta_max: F) -> Self {
         let v_unit = v.normalize();
         let towards_unit = towards.normalize();
         let theta = v_unit.dot(towards_unit).acos().min(theta_max);
@@ -51,20 +56,20 @@ impl Rotor3 {
     }
 
     #[inline]
-    pub const fn s(&self) -> f32 {
+    pub const fn s(&self) -> F {
         self.coefs[0]
     }
 
     #[inline]
-    pub const fn bv(&self) -> KVec<f32, 2, 3, 0, 0> {
-        KVec::<f32, 2, 3, 0, 0>::new([
+    pub const fn bv(&self) -> KVec<F, 2, 3, 0, 0> {
+        KVec::<F, 2, 3, 0, 0>::new([
             self.coefs[1], // e0e1
             self.coefs[2], // e0e2
             self.coefs[3], // e1e2
         ])
     }
 
-    pub fn to_mat3(&self) -> Mat3 {
+    pub fn to_mat3(&self) -> Mat3<F> {
         let w = self.coefs[0];
         let x = -self.coefs[3]; // e1e2
         let y = self.coefs[2]; // e0e2
@@ -83,20 +88,22 @@ impl Rotor3 {
         let yz = y * z;
         let xz = x * z;
 
-        let col_x = [ww + xx - yy - zz, 2.0 * (wz + xy), -2.0 * (wy - xz)];
-        let col_y = [-2.0 * (wz - xy), ww + yy - zz - xx, 2.0 * (wx + yz)];
-        let col_z = [2.0 * (wy + xz), -2.0 * (wx - yz), ww + zz - yy - xx];
+        let two = F::from(2.0).unwrap();
+
+        let col_x = [ww + xx - yy - zz, two * (wz + xy), -two * (wy - xz)];
+        let col_y = [-two * (wz - xy), ww + yy - zz - xx, two * (wx + yz)];
+        let col_z = [two * (wy + xz), -two * (wx - yz), ww + zz - yy - xx];
 
         Mat3::from_cols([col_x, col_y, col_z])
     }
 
-    pub fn to_mat4(&self) -> Mat4 {
+    pub fn to_mat4(&self) -> Mat4<F> {
         self.to_mat3().to_mat4()
     }
 
     /// Uses the geometric product of the clifford algebta to rotate a vector to rotate vec3
     #[inline]
-    pub fn rotate_vec3_slow(&self, v: Vec3) -> Vec3 {
+    pub fn rotate_vec3_slow(&self, v: Vec3<F>) -> Vec3<F> {
         self.to_clif()
             .gprod(&v.to_clif())
             .gprod(&self.to_clif().reverse())
@@ -105,9 +112,9 @@ impl Rotor3 {
 
     /// Fast rotation calculation without geometric product
     #[inline]
-    pub fn rotate_vec3(&self, v: Vec3) -> Vec3 {
+    pub fn rotate_vec3(&self, v: Vec3<F>) -> Vec3<F> {
         let ax = -self.bv().left_complement();
-        let t = ax.cross(v) * 2.0;
+        let t = ax.cross(v) * F::from(2.0).unwrap();
         v + t * self.s() + ax.cross(t)
     }
 }
@@ -165,27 +172,27 @@ mod tests {
 
         dbg!(
             vec.rotate_by(&rotor_xy),
-            vec.rotate_around(axis_xy, std::f32::consts::TAU / 4.0)
+            vec.rotate_around(axis_xy, std::F::consts::TAU / 4.0)
         );
         dbg!(
             vec.rotate_by(&rotor_yz),
-            vec.rotate_around(axis_yz, std::f32::consts::TAU / 4.0)
+            vec.rotate_around(axis_yz, std::F::consts::TAU / 4.0)
         );
         dbg!(
             vec.rotate_by(&rotor_zx),
-            vec.rotate_around(axis_zx, std::f32::consts::TAU / 4.0)
+            vec.rotate_around(axis_zx, std::F::consts::TAU / 4.0)
         );
 
         assert!(vec.rotate_by(&rotor_xy).is_close(
-            vec.rotate_around(axis_xy, std::f32::consts::TAU / 4.0),
+            vec.rotate_around(axis_xy, std::F::consts::TAU / 4.0),
             1.0e-3
         ));
         assert!(vec.rotate_by(&rotor_yz).is_close(
-            vec.rotate_around(axis_yz, std::f32::consts::TAU / 4.0),
+            vec.rotate_around(axis_yz, std::F::consts::TAU / 4.0),
             1.0e-3
         ));
         assert!(vec.rotate_by(&rotor_zx).is_close(
-            vec.rotate_around(axis_zx, std::f32::consts::TAU / 4.0),
+            vec.rotate_around(axis_zx, std::F::consts::TAU / 4.0),
             1.0e-3
         ));
     }*/

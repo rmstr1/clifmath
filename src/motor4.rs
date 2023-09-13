@@ -3,16 +3,16 @@ use super::kvec::KVec;
 use super::mat4::Mat4;
 use super::vec3::Vec3;
 use super::vec4::ProjVec4;
+use num_traits::{NumAssign, Signed};
 
-pub type Motor4 = ClifEven<f32, 3, 0, 1>;
+pub type Motor4<F> = ClifEven<F, 3, 0, 1>;
 
-impl Motor4 {
+impl<F> Motor4<F>
+where
+    F: Copy + Clone + NumAssign + Signed + num_traits::Float,
+{
     #[inline]
-    pub const fn from_scalar_and_bivec_and_antiscalar(
-        s: f32,
-        bv: KVec<f32, 2, 3, 0, 1>,
-        a: f32,
-    ) -> Self {
+    pub const fn from_scalar_and_bivec_and_antiscalar(s: F, bv: KVec<F, 2, 3, 0, 1>, a: F) -> Self {
         let coefs = [
             s,
             bv.coefs[0], // e0e1
@@ -28,34 +28,31 @@ impl Motor4 {
 
     /// expects input line to be unitized.
     #[inline]
-    pub fn from_angle_and_line_and_distance(
-        theta: f32,
-        line: KVec<f32, 2, 3, 0, 1>,
-        d: f32,
-    ) -> Self {
-        let s = -(d / 2.0) * (theta / 2.0).sin();
-        let a = (theta / 2.0).cos();
-        let mut bv = line * (theta / 2.0).sin();
-        bv.coefs[0] -= line.coefs[4] * (d / 2.0) * (theta / 2.0).cos(); // e0e1 - e2e3
-        bv.coefs[2] += line.coefs[3] * (d / 2.0) * (theta / 2.0).cos(); // e0e2 + e1e3
-        bv.coefs[1] -= line.coefs[5] * (d / 2.0) * (theta / 2.0).cos(); // e1e2 - e0e3
+    pub fn from_angle_and_line_and_distance(theta: F, line: KVec<F, 2, 3, 0, 1>, d: F) -> Self {
+        let one_half = F::one() / F::from(2.0).unwrap();
+        let s = -(d * one_half) * (theta * one_half).sin();
+        let a = (theta * one_half).cos();
+        let mut bv = line * (theta * one_half).sin();
+        bv.coefs[0] -= line.coefs[4] * (d * one_half) * (theta * one_half).cos(); // e0e1 - e2e3
+        bv.coefs[2] += line.coefs[3] * (d * one_half) * (theta * one_half).cos(); // e0e2 + e1e3
+        bv.coefs[1] -= line.coefs[5] * (d * one_half) * (theta * one_half).cos(); // e1e2 - e0e3
         Self::from_scalar_and_bivec_and_antiscalar(s, bv, a)
     }
 
     #[inline]
-    pub fn from_angle_and_p_and_q_and_distance(theta: f32, p: Vec3, q: Vec3, d: f32) -> Self {
-        let line = p.with_w(1.0).wedge(q.with_w(1.0)).unitize();
+    pub fn from_angle_and_p_and_q_and_distance(theta: F, p: Vec3<F>, q: Vec3<F>, d: F) -> Self {
+        let line = p.with_w(F::one()).wedge(q.with_w(F::one())).unitize();
         Self::from_angle_and_line_and_distance(theta, line, d)
     }
 
     #[inline]
-    pub const fn s(&self) -> f32 {
+    pub const fn s(&self) -> F {
         self.coefs[0]
     }
 
     #[inline]
-    pub const fn bv(&self) -> KVec<f32, 2, 3, 0, 1> {
-        KVec::<f32, 2, 3, 0, 1>::new([
+    pub const fn bv(&self) -> KVec<F, 2, 3, 0, 1> {
+        KVec::<F, 2, 3, 0, 1>::new([
             self.coefs[1], // e0e1
             self.coefs[2], // e1e2
             self.coefs[3], // e0e2
@@ -66,11 +63,11 @@ impl Motor4 {
     }
 
     #[inline]
-    pub const fn a(&self) -> f32 {
+    pub const fn a(&self) -> F {
         self.coefs[7]
     }
 
-    fn to_mat4_a_b(&self) -> (Mat4, Mat4) {
+    fn to_mat4_a_b(&self) -> (Mat4<F>, Mat4<F>) {
         let s = self.s();
         let bv = self.bv();
         let a = self.a();
@@ -114,24 +111,41 @@ impl Motor4 {
         let uyrw = uy * rw;
         let uzrw = uz * rw;
 
-        let a_col_x = [1.0 - 2.0 * (ryry + rzrz), 2.0 * rxry, 2.0 * rzrx, 0.0];
-        let a_col_y = [2.0 * rxry, 1.0 - 2.0 * (rzrz + rxrx), 2.0 * ryrz, 0.0];
-        let a_col_z = [2.0 * rzrx, 2.0 * ryrz, 1.0 - 2.0 * (rxrx + ryry), 0.0];
+        let two = F::from(2.0).unwrap();
+
+        let a_col_x = [
+            F::one() - two * (ryry + rzrz),
+            two * rxry,
+            two * rzrx,
+            F::zero(),
+        ];
+        let a_col_y = [
+            two * rxry,
+            F::one() - two * (rzrz + rxrx),
+            two * ryrz,
+            F::zero(),
+        ];
+        let a_col_z = [
+            two * rzrx,
+            two * ryrz,
+            F::one() - two * (rxrx + ryry),
+            F::zero(),
+        ];
         let a_col_w = [
-            2.0 * (ryuz - uyrz),
-            2.0 * (rzux - uzrx),
-            2.0 * (rxuy - uxry),
-            1.0,
+            two * (ryuz - uyrz),
+            two * (rzux - uzrx),
+            two * (rxuy - uxry),
+            F::one(),
         ];
 
-        let b_col_x = [0.0, 2.0 * rzrw, -2.0 * ryrw, 0.0];
-        let b_col_y = [-2.0 * rzrw, 0.0, 2.0 * rxrw, 0.0];
-        let b_col_z = [2.0 * ryrw, -2.0 * rxrw, 0.0, 0.0];
+        let b_col_x = [F::zero(), two * rzrw, -two * ryrw, F::zero()];
+        let b_col_y = [-two * rzrw, F::zero(), two * rxrw, F::zero()];
+        let b_col_z = [two * ryrw, -two * rxrw, F::zero(), F::zero()];
         let b_col_w = [
-            2.0 * (uxrw - rxuw),
-            2.0 * (uyrw - ryuw),
-            2.0 * (uzrw - rzuw),
-            0.0,
+            two * (uxrw - rxuw),
+            two * (uyrw - ryuw),
+            two * (uzrw - rzuw),
+            F::zero(),
         ];
 
         (
@@ -140,29 +154,29 @@ impl Motor4 {
         )
     }
 
-    pub fn to_mat4(&self) -> Mat4 {
+    pub fn to_mat4(&self) -> Mat4<F> {
         let (a, b) = self.to_mat4_a_b();
         a + b
     }
 
-    pub fn to_mat4_inv(&self) -> Mat4 {
+    pub fn to_mat4_inv(&self) -> Mat4<F> {
         let (a, b) = self.to_mat4_a_b();
         a - b
     }
 
-    pub fn lerp(&self, other: &Self, t: f32) -> Self {
-        (self.clone() * (1.0 - t) + other.clone() * t).unitize()
+    pub fn lerp(&self, other: &Self, t: F) -> Self {
+        (self.clone() * (F::one() - t) + other.clone() * t).unitize()
     }
 
     #[inline]
-    pub fn transform_vec3(&self, v: Vec3) -> Vec3 {
-        let proj_v = v.with_w(1.0);
+    pub fn transform_vec3(&self, v: Vec3<F>) -> Vec3<F> {
+        let proj_v = v.with_w(F::one());
         self.transform_projvec4(proj_v).project_to_vec3()
     }
 
     // TODO: implement fast transformation without conversion to matrix.
     #[inline]
-    pub fn transform_projvec4(&self, v: ProjVec4) -> ProjVec4 {
+    pub fn transform_projvec4(&self, v: ProjVec4<F>) -> ProjVec4<F> {
         let rotmat = self.to_mat4();
         rotmat * v
     }
