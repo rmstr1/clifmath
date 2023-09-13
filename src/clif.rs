@@ -2,7 +2,7 @@ use super::blade_encoding::BladeEncoding;
 use super::combinatorics::{binomial, generate_blades};
 use super::kvec::KVec;
 use super::util::{Assert, IsTrue};
-use num_traits::NumAssign;
+use num_traits::{NumAssign, Signed};
 use std::ops::{Add, AddAssign, Neg};
 
 pub type Coefs<F, const N: usize> = [F; 2_usize.pow((N) as u32)];
@@ -28,7 +28,7 @@ impl<F, const P: usize, const Q: usize, const R: usize> Clif<F, P, Q, R>
 where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); P + Q + R + 1]:,
-    F: Copy + Clone + NumAssign + Neg<Output = F>,
+    F: Copy + Clone + NumAssign + Signed,
 {
     pub const N: usize = P + Q + R;
     pub const DIM: usize = 2_usize.pow((P + Q + R) as u32);
@@ -212,7 +212,7 @@ impl<F, const P: usize, const Q: usize, const R: usize> Add for Clif<F, P, Q, R>
 where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); P + Q + R + 1]:,
-    F: Copy + Clone + NumAssign + Neg<Output = F>,
+    F: Copy + Clone + NumAssign + Signed,
 {
     type Output = Self;
 
@@ -229,7 +229,7 @@ impl<F, const P: usize, const Q: usize, const R: usize> AddAssign for Clif<F, P,
 where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); P + Q + R + 1]:,
-    F: Copy + Clone + NumAssign + Neg<Output = F>,
+    F: Copy + Clone + NumAssign + Signed,
 {
     #[inline]
     fn add_assign(&mut self, rhs: Self) {

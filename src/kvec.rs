@@ -1,7 +1,7 @@
 use super::clif::{CayleyTable, Clif};
 use super::combinatorics::binomial;
 use super::util::{Assert, IsTrue};
-use num_traits::NumAssign;
+use num_traits::{NumAssign, Signed};
 use std::ops::{
     Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Rem, RemAssign, Sub, SubAssign,
 };
@@ -22,7 +22,7 @@ where
     [(); binomial(P + Q + R, K)]:,
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); P + Q + R + 1]:,
-    F: Copy + Clone + NumAssign + Neg<Output = F>,
+    F: Copy + Clone + NumAssign + Signed,
 {
     #[inline]
     pub const fn new(coefs: KBladeCoefs<F, { P + Q + R }, K>) -> Self {
@@ -310,7 +310,7 @@ macro_rules! impl_op_for_kvec {
             [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
             Assert<{ K <= P + Q + R }>: IsTrue,
-            F: Copy + Clone + NumAssign + Neg<Output = F>,
+            F: Copy + Clone + NumAssign + Signed,
         {
             type Output = Self;
 
@@ -331,7 +331,7 @@ macro_rules! impl_op_for_kvec {
             [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
             Assert<{ K <= P + Q + R }>: IsTrue,
-            F: Copy + Clone + NumAssign + Neg<Output = F>,
+            F: Copy + Clone + NumAssign + Signed,
         {
             type Output = Self;
 
@@ -352,7 +352,7 @@ macro_rules! impl_assign_op_for_kvec {
             [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
             Assert<{ K <= P + Q + R }>: IsTrue,
-            F: Copy + Clone + NumAssign + Neg<Output = F>,
+            F: Copy + Clone + NumAssign + Signed,
         {
             #[inline]
             fn $opfname(&mut self, rhs: Self) {
@@ -369,7 +369,7 @@ macro_rules! impl_assign_op_for_kvec {
             [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
             Assert<{ K <= P + Q + R }>: IsTrue,
-            F: Copy + Clone + NumAssign + Neg<Output = F>,
+            F: Copy + Clone + NumAssign + Signed,
         {
             #[inline]
             fn $opfname(&mut self, rhs: F) {
@@ -399,7 +399,7 @@ where
     [(); P + Q + R + 1]:,
     [(); binomial(P + Q + R, K)]:,
     Assert<{ K <= P + Q + R }>: IsTrue,
-    F: Copy + Clone + NumAssign + Neg<Output = F>,
+    F: Copy + Clone + NumAssign + Signed,
 {
     type Output = Self;
 

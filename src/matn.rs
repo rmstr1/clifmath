@@ -1,8 +1,8 @@
 use super::combinatorics::binomial;
 use super::kvec::KVec;
 use super::util::{Assert, IsTrue};
-use num_traits::{NumAssign, One};
-use std::ops::{Add, Mul, Neg, Sub};
+use num_traits::{NumAssign, Signed};
+use std::ops::{Add, Mul, Sub};
 
 /// column-major N x N matrix
 #[derive(Clone, Debug, PartialEq)]
@@ -12,7 +12,7 @@ pub struct MatN<F, const N: usize> {
 
 impl<F, const N: usize> MatN<F, N>
 where
-    F: Copy + Clone + NumAssign + One + Neg<Output = F>,
+    F: Copy + Clone + NumAssign + Signed,
 {
     #[inline]
     pub const fn from_cols(cols: [[F; N]; N]) -> Self {
@@ -70,7 +70,7 @@ where
 
 impl<F, const N: usize> Add for MatN<F, N>
 where
-    F: Copy + Clone + NumAssign + One + Neg<Output = F>,
+    F: Copy + Clone + NumAssign + Signed,
 {
     type Output = MatN<F, N>;
 
@@ -87,7 +87,7 @@ where
 
 impl<F, const N: usize> Sub for MatN<F, N>
 where
-    F: Copy + Clone + NumAssign + One + Neg<Output = F>,
+    F: Copy + Clone + NumAssign + Signed,
 {
     type Output = MatN<F, N>;
 
@@ -104,7 +104,7 @@ where
 
 impl<F, const N: usize> Mul for &MatN<F, N>
 where
-    F: Copy + Clone + NumAssign + One + Neg<Output = F>,
+    F: Copy + Clone + NumAssign + Signed,
 {
     type Output = MatN<F, N>;
 
@@ -116,7 +116,7 @@ where
 
 impl<F, const N: usize> Mul<MatN<F, N>> for &MatN<F, N>
 where
-    F: Copy + Clone + NumAssign + One + Neg<Output = F>,
+    F: Copy + Clone + NumAssign + Signed,
 {
     type Output = MatN<F, N>;
 
@@ -128,7 +128,7 @@ where
 
 impl<F, const N: usize> Mul for MatN<F, N>
 where
-    F: Copy + Clone + NumAssign + One + Neg<Output = F>,
+    F: Copy + Clone + NumAssign + Signed,
 {
     type Output = Self;
 
@@ -140,7 +140,7 @@ where
 
 impl<F, const N: usize> Mul<&MatN<F, N>> for MatN<F, N>
 where
-    F: Copy + Clone + NumAssign + One + Neg<Output = F>,
+    F: Copy + Clone + NumAssign + Signed,
 {
     type Output = Self;
 
@@ -158,7 +158,7 @@ where
     [(); P + Q + R + 1]:,
     [(); binomial(P + Q + R, 1)]:,
     Assert<{ 1 <= P + Q + R }>: IsTrue,
-    F: Copy + Clone + NumAssign + Neg<Output = F>,
+    F: Copy + Clone + NumAssign + Signed,
 {
     type Output = KVec<F, 1, P, Q, R>;
 
@@ -190,7 +190,7 @@ where
     [(); P + Q + R + 1]:,
     [(); binomial(P + Q + R, 1)]:,
     Assert<{ 1 <= P + Q + R }>: IsTrue,
-    F: Copy + Clone + NumAssign + Neg<Output = F>,
+    F: Copy + Clone + NumAssign + Signed,
 {
     type Output = KVec<F, 1, P, Q, R>;
 

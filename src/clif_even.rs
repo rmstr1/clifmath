@@ -1,8 +1,8 @@
 use super::blade_encoding::BladeEncoding;
 use super::clif::{Blades, CayleyTable, Clif, Coefs};
 use super::util::{Assert, IsTrue};
-use num_traits::NumAssign;
-use std::ops::{Add, Div, Mul, Neg, Sub};
+use num_traits::{NumAssign, Signed};
+use std::ops::{Add, Div, Mul, Sub};
 
 pub type IndexMapping<const N: usize> = [usize; N];
 
@@ -28,7 +28,7 @@ where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
     [(); P + Q + R + 1]:,
-    F: Copy + Clone + NumAssign + Neg<Output = F>,
+    F: Copy + Clone + NumAssign + Signed,
 {
     /// maps ClifEven coefs index to Clif coefs index
     pub const INDEX_MAPPING: IndexMapping<{ 2_usize.pow((P + Q + R - 1) as u32) }> =
@@ -172,7 +172,7 @@ where
     [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
     [(); P + Q + R + 1]:,
     Assert<{ (P + Q + R) % 2 == 0 }>: IsTrue,
-    F: Copy + Clone + NumAssign + Neg<Output = F>,
+    F: Copy + Clone + NumAssign + Signed,
 {
     pub const ANTIREVERSION_SIGNS: [i8; 2_usize.pow((P + Q + R - 1) as u32)] =
         filtered_signs::<{ P + Q + R }>(
@@ -371,7 +371,7 @@ macro_rules! impl_op_for_clif_even {
             [(); 2_usize.pow((P + Q + R) as u32)]:,
             [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
             [(); P + Q + R + 1]:,
-            F: Copy + Clone + NumAssign + Neg<Output = F>,
+            F: Copy + Clone + NumAssign + Signed,
         {
             type Output = Self;
 
@@ -390,7 +390,7 @@ macro_rules! impl_op_for_clif_even {
             [(); 2_usize.pow((P + Q + R) as u32)]:,
             [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
             [(); P + Q + R + 1]:,
-            F: Copy + Clone + NumAssign + Neg<Output = F>,
+            F: Copy + Clone + NumAssign + Signed,
         {
             type Output = Self;
 
