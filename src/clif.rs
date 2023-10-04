@@ -16,7 +16,7 @@ pub type IndexTable<const N: usize> =
     [[Option<(i8, usize)>; 2_usize.pow((N) as u32)]; 2_usize.pow((N) as u32)];
 
 /// Clifford Algebra with signature <P, Q, R>
-#[derive(Clone, Debug)]
+#[derive(Copy, Clone, Debug)]
 pub struct Clif<F, const P: usize, const Q: usize, const R: usize>
 where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
@@ -28,7 +28,7 @@ impl<F, const P: usize, const Q: usize, const R: usize> Clif<F, P, Q, R>
 where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); P + Q + R + 1]:,
-    F: Copy + Clone + NumAssign + Signed,
+    F: Clone + NumAssign + Signed,
 {
     pub const N: usize = P + Q + R;
     pub const DIM: usize = 2_usize.pow((P + Q + R) as u32);
@@ -88,7 +88,7 @@ where
         for index_self in 0..2_usize.pow((P + Q + R) as u32) {
             for index_other in 0..2_usize.pow((P + Q + R) as u32) {
                 if let Some((sign, new_blade_index)) = index_table[index_self][index_other] {
-                    let prod = self.coefs[index_self] * other.coefs[index_other];
+                    let prod = self.coefs[index_self].clone() * other.coefs[index_other].clone();
                     if sign > 0 {
                         res[new_blade_index] += prod;
                     } else {
@@ -125,7 +125,7 @@ where
         let mut res = F::zero();
         for index in 0..2_usize.pow((P + Q + R) as u32) {
             if let Some((sign, _)) = table[index][index] {
-                let prod = self.coefs[index] * other.coefs[index];
+                let prod = self.coefs[index].clone() * other.coefs[index].clone();
                 if sign > 0 {
                     res += prod;
                 } else {
@@ -151,7 +151,7 @@ where
         let mut res = self.coefs.clone();
         for index in 0..2_usize.pow((P + Q + R) as u32) {
             if signs[index] == -1 {
-                res[index] = -res[index];
+                res[index] = -res[index].clone();
             }
         }
         Self::new(res)
@@ -171,7 +171,7 @@ where
     fn dualization_core(&self, signs: &[i8; 2_usize.pow((P + Q + R) as u32)]) -> Self {
         let mut res = core::array::from_fn(|_| F::zero());
         for index in 0..2_usize.pow((P + Q + R) as u32) {
-            let dual_coef = self.coefs[Self::DUAL_INDICES[index]];
+            let dual_coef = self.coefs[Self::DUAL_INDICES[index]].clone();
             if signs[index] == 1 {
                 res[index] = dual_coef;
             } else {
@@ -203,7 +203,7 @@ where
         let mut res = core::array::from_fn(|_| F::zero());
         let mut index = 0;
         while index < binomial(P + Q + R, K) {
-            res[index] = self.coefs[index + grade_offset];
+            res[index] = self.coefs[index + grade_offset].clone();
             index += 1;
         }
         KVec::<F, K, P, Q, R>::new(res)
@@ -214,14 +214,14 @@ impl<F, const P: usize, const Q: usize, const R: usize> Add for Clif<F, P, Q, R>
 where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); P + Q + R + 1]:,
-    F: Copy + Clone + NumAssign + Signed,
+    F: Clone + NumAssign + Signed,
 {
     type Output = Self;
 
     #[inline]
     fn add(mut self, rhs: Self) -> Self {
         for index in 0..2_usize.pow((P + Q + R) as u32) {
-            self.coefs[index] = self.coefs[index] + rhs.coefs[index];
+            self.coefs[index] = self.coefs[index].clone() + rhs.coefs[index].clone();
         }
         self
     }
@@ -231,12 +231,12 @@ impl<F, const P: usize, const Q: usize, const R: usize> AddAssign for Clif<F, P,
 where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); P + Q + R + 1]:,
-    F: Copy + Clone + NumAssign + Signed,
+    F: Clone + NumAssign + Signed,
 {
     #[inline]
     fn add_assign(&mut self, rhs: Self) {
         for index in 0..2_usize.pow((P + Q + R) as u32) {
-            self.coefs[index] = self.coefs[index] + rhs.coefs[index];
+            self.coefs[index] = self.coefs[index].clone() + rhs.coefs[index].clone();
         }
     }
 }

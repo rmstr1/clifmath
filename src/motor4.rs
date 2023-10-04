@@ -9,18 +9,18 @@ pub type Motor4<F> = ClifEven<F, 3, 0, 1>;
 
 impl<F> Motor4<F>
 where
-    F: Copy + Clone + NumAssign + Signed,
+    F: Clone + NumAssign + Signed,
 {
     #[inline]
-    pub const fn from_scalar_and_bivec_and_antiscalar(s: F, bv: KVec<F, 2, 3, 0, 1>, a: F) -> Self {
+    pub fn from_scalar_and_bivec_and_antiscalar(s: F, bv: KVec<F, 2, 3, 0, 1>, a: F) -> Self {
         let coefs = [
             s,
-            bv.coefs[0], // e0e1
-            bv.coefs[1], // e1e2
-            bv.coefs[2], // e0e2
-            bv.coefs[3], // e1e3
-            bv.coefs[4], // e2e3
-            bv.coefs[5], // e0e3
+            bv.coefs[0].clone(), // e0e1
+            bv.coefs[1].clone(), // e1e2
+            bv.coefs[2].clone(), // e0e2
+            bv.coefs[3].clone(), // e1e3
+            bv.coefs[4].clone(), // e2e3
+            bv.coefs[5].clone(), // e0e3
             a,
         ];
         Self::new(coefs)
@@ -52,34 +52,34 @@ where
     }
 
     #[inline]
-    pub const fn s(&self) -> F {
-        self.coefs[0]
+    pub const fn s(&self) -> &F {
+        &self.coefs[0]
     }
 
     #[inline]
-    pub const fn bv(&self) -> KVec<F, 2, 3, 0, 1> {
+    pub fn bv(&self) -> KVec<F, 2, 3, 0, 1> {
         KVec::<F, 2, 3, 0, 1>::new([
-            self.coefs[1], // e0e1
-            self.coefs[2], // e1e2
-            self.coefs[3], // e0e2
-            self.coefs[4], // e1e3
-            self.coefs[5], // e2e3
-            self.coefs[6], // e0e3
+            self.coefs[1].clone(), // e0e1
+            self.coefs[2].clone(), // e1e2
+            self.coefs[3].clone(), // e0e2
+            self.coefs[4].clone(), // e1e3
+            self.coefs[5].clone(), // e2e3
+            self.coefs[6].clone(), // e0e3
         ])
     }
 
     #[inline]
-    pub const fn a(&self) -> F {
-        self.coefs[7]
+    pub const fn a(&self) -> &F {
+        &self.coefs[7]
     }
 
     fn to_mat4_a_b(&self) -> (Mat4<F>, Mat4<F>)
     where
         F: num_traits::Float,
     {
-        let s = self.s();
+        let s = self.s().clone();
         let bv = self.bv();
-        let a = self.a();
+        let a = self.a().clone();
 
         // TODO: check sign of coefs
         let ux = bv.coefs[1]; // e1e2

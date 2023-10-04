@@ -8,7 +8,7 @@ pub type Vec4<F> = KVec<F, 1, 4, 0, 0>;
 #[inline]
 pub fn vec4<F>(x: F, y: F, z: F, t: F) -> Vec4<F>
 where
-    F: Copy + Clone + NumAssign + Signed,
+    F: Clone + NumAssign + Signed,
 {
     Vec4::new([x, y, z, t])
 }
@@ -18,38 +18,42 @@ pub type ProjVec4<F> = KVec<F, 1, 3, 0, 1>;
 #[inline]
 pub fn projvec4<F>(x: F, y: F, z: F, w: F) -> Vec4<F>
 where
-    F: Copy + Clone + NumAssign + Signed,
+    F: Clone + NumAssign + Signed,
 {
     Vec4::new([x, y, z, w])
 }
 
 impl<F> ProjVec4<F>
 where
-    F: Copy + Clone + NumAssign + Signed,
+    F: Clone + NumAssign + Signed,
 {
     #[inline]
-    pub fn x(&self) -> F {
-        self.coefs[0]
+    pub fn x(&self) -> &F {
+        &self.coefs[0]
     }
 
     #[inline]
-    pub fn y(&self) -> F {
-        self.coefs[1]
+    pub fn y(&self) -> &F {
+        &self.coefs[1]
     }
 
     #[inline]
-    pub fn z(&self) -> F {
-        self.coefs[2]
+    pub fn z(&self) -> &F {
+        &self.coefs[2]
     }
 
     #[inline]
-    pub fn w(&self) -> F {
-        self.coefs[3]
+    pub fn w(&self) -> &F {
+        &self.coefs[3]
     }
 
     #[inline]
     pub fn project_to_vec3(&self) -> Vec3<F> {
-        Vec3::new([self.coefs[0], self.coefs[1], self.coefs[2]]) / self.coefs[3]
+        Vec3::new([
+            self.coefs[0].clone(),
+            self.coefs[1].clone(),
+            self.coefs[2].clone(),
+        ]) / self.coefs[3].clone()
     }
 
     #[inline]

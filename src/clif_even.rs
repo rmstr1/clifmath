@@ -15,7 +15,7 @@ pub type EvenIndexTable<const N: usize> =
     [[Option<(i8, usize)>; 2_usize.pow((N - 1) as u32)]; 2_usize.pow((N - 1) as u32)];
 
 /// Even subalgebra of the clifford algebra with signature P + Q + R
-#[derive(Clone, Debug)]
+#[derive(Copy, Clone, Debug)]
 pub struct ClifEven<F, const P: usize, const Q: usize, const R: usize>
 where
     [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
@@ -28,7 +28,7 @@ where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
     [(); P + Q + R + 1]:,
-    F: Copy + Clone + NumAssign + Signed,
+    F: Clone + NumAssign + Signed,
 {
     /// maps ClifEven coefs index to Clif coefs index
     pub const INDEX_MAPPING: IndexMapping<{ 2_usize.pow((P + Q + R - 1) as u32) }> =
@@ -73,7 +73,7 @@ where
         for index_self in 0..2_usize.pow((P + Q + R - 1) as u32) {
             for index_other in 0..2_usize.pow((P + Q + R - 1) as u32) {
                 if let Some((sign, new_blade_index)) = index_table[index_self][index_other] {
-                    let prod = self.coefs[index_self] * other.coefs[index_other];
+                    let prod = self.coefs[index_self].clone() * other.coefs[index_other].clone();
                     if sign > 0 {
                         res[new_blade_index] += prod;
                     } else {
@@ -95,7 +95,7 @@ where
         let mut res = F::zero();
         for index in 0..2_usize.pow((P + Q + R - 1) as u32) {
             if let Some((sign, _)) = table[index][index] {
-                let prod = self.coefs[index] * other.coefs[index];
+                let prod = self.coefs[index].clone() * other.coefs[index].clone();
                 if sign > 0 {
                     res += prod;
                 } else {
@@ -116,7 +116,7 @@ where
         let mut res = self.coefs.clone();
         for index in 0..2_usize.pow((P + Q + R - 1) as u32) {
             if signs[index] == -1 {
-                res[index] = -res[index];
+                res[index] = -res[index].clone();
             }
         }
         Self::new(res)
@@ -157,7 +157,7 @@ where
         let mut clif = Clif::zero();
 
         for (coef, mapped_index) in self.coefs.iter().zip(Self::INDEX_MAPPING.iter()) {
-            clif.coefs[*mapped_index] = *coef;
+            clif.coefs[*mapped_index] = coef.clone();
         }
 
         clif
@@ -172,7 +172,7 @@ where
     [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
     [(); P + Q + R + 1]:,
     Assert<{ (P + Q + R) % 2 == 0 }>: IsTrue,
-    F: Copy + Clone + NumAssign + Signed,
+    F: Clone + NumAssign + Signed,
 {
     pub const ANTIREVERSION_SIGNS: [i8; 2_usize.pow((P + Q + R - 1) as u32)] =
         filtered_signs::<{ P + Q + R }>(
@@ -371,7 +371,7 @@ macro_rules! impl_op_for_clif_even {
             [(); 2_usize.pow((P + Q + R) as u32)]:,
             [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
             [(); P + Q + R + 1]:,
-            F: Copy + Clone + NumAssign + Signed,
+            F: Clone + NumAssign + Signed,
         {
             type Output = Self;
 
@@ -379,7 +379,7 @@ macro_rules! impl_op_for_clif_even {
             fn $opfname(self, rhs: Self) -> Self {
                 let mut res = Self::zero();
                 for index in 0..2_usize.pow((P + Q + R - 1) as u32) {
-                    res.coefs[index] = self.coefs[index].$opfname(rhs.coefs[index]);
+                    res.coefs[index] = self.coefs[index].clone().$opfname(rhs.coefs[index].clone());
                 }
                 res
             }
@@ -390,13 +390,13 @@ macro_rules! impl_op_for_clif_even {
             [(); 2_usize.pow((P + Q + R) as u32)]:,
             [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
             [(); P + Q + R + 1]:,
-            F: Copy + Clone + NumAssign + Signed,
+            F: Clone + NumAssign + Signed,
         {
             type Output = Self;
 
             #[inline]
             fn $opfname(self, rhs: F) -> Self {
-                Self::new(self.coefs.map(|val| val.$opfname(rhs)))
+                Self::new(self.coefs.map(|val| val.$opfname(rhs.clone())))
             }
         }
     };

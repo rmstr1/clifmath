@@ -9,15 +9,15 @@ pub type Rotor3<F> = ClifEven<F, 3, 0, 0>;
 
 impl<F> Rotor3<F>
 where
-    F: Copy + Clone + NumAssign + Signed,
+    F: Clone + NumAssign + Signed,
 {
     #[inline]
-    pub const fn from_scalar_and_bivec(s: F, bv: KVec<F, 2, 3, 0, 0>) -> Self {
+    pub fn from_scalar_and_bivec(s: F, bv: KVec<F, 2, 3, 0, 0>) -> Self {
         let coefs = [
             s,
-            bv.coefs[0], // e0e1
-            bv.coefs[1], // e0e2
-            bv.coefs[2], // e1e2
+            bv.coefs[0].clone(), // e0e1
+            bv.coefs[1].clone(), // e0e2
+            bv.coefs[2].clone(), // e1e2
         ];
         Self::new(coefs)
     }
@@ -68,16 +68,16 @@ where
     }
 
     #[inline]
-    pub const fn s(&self) -> F {
-        self.coefs[0]
+    pub const fn s(&self) -> &F {
+        &self.coefs[0]
     }
 
     #[inline]
-    pub const fn bv(&self) -> KVec<F, 2, 3, 0, 0> {
+    pub fn bv(&self) -> KVec<F, 2, 3, 0, 0> {
         KVec::<F, 2, 3, 0, 0>::new([
-            self.coefs[1], // e0e1
-            self.coefs[2], // e0e2
-            self.coefs[3], // e1e2
+            self.coefs[1].clone(), // e0e1
+            self.coefs[2].clone(), // e0e2
+            self.coefs[3].clone(), // e1e2
         ])
     }
 
@@ -136,7 +136,7 @@ where
     {
         let ax = -self.bv().left_complement();
         let t = ax.cross(v) * F::from(2.0).unwrap();
-        v + t * self.s() + ax.cross(t)
+        v + t * self.s().clone() + ax.cross(t)
     }
 }
 

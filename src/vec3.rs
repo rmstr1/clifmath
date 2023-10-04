@@ -9,33 +9,38 @@ pub type Vec3<F> = KVec<F, 1, 3, 0, 0>;
 #[inline]
 pub const fn vec3<F>(x: F, y: F, z: F) -> Vec3<F>
 where
-    F: Copy + Clone + NumAssign + Signed,
+    F: Clone + NumAssign + Signed,
 {
     Vec3::new([x, y, z])
 }
 
 impl<F> Vec3<F>
 where
-    F: Copy + Clone + NumAssign + Signed,
+    F: Clone + NumAssign + Signed,
 {
     #[inline]
-    pub fn x(&self) -> F {
-        self.coefs[0]
+    pub fn x(&self) -> &F {
+        &self.coefs[0]
     }
 
     #[inline]
-    pub fn y(&self) -> F {
-        self.coefs[1]
+    pub fn y(&self) -> &F {
+        &self.coefs[1]
     }
 
     #[inline]
-    pub fn z(&self) -> F {
-        self.coefs[2]
+    pub fn z(&self) -> &F {
+        &self.coefs[2]
     }
 
     #[inline]
     pub fn with_w(&self, w: F) -> ProjVec4<F> {
-        ProjVec4::new([self.coefs[0], self.coefs[1], self.coefs[2], w])
+        ProjVec4::new([
+            self.coefs[0].clone(),
+            self.coefs[1].clone(),
+            self.coefs[2].clone(),
+            w,
+        ])
     }
 
     #[inline]
