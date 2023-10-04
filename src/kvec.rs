@@ -30,13 +30,13 @@ where
     }
 
     #[inline]
-    pub const fn from_value(value: F) -> Self {
-        Self::new([value; binomial(P + Q + R, K)])
+    pub fn from_value(value: F) -> Self {
+        Self::new(core::array::from_fn(|_| value))
     }
 
     #[inline]
     pub fn zero() -> Self {
-        Self::new([F::zero(); binomial(P + Q + R, K)])
+        Self::new(core::array::from_fn(|_| F::zero()))
     }
 
     #[inline]
@@ -54,7 +54,7 @@ where
         let grade_offset_self: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K];
         let grade_offset_other: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K2];
 
-        let mut res = [F::zero(); binomial(P + Q + R, K + K2)];
+        let mut res = core::array::from_fn(|_| F::zero());
 
         for index_self in 0..binomial(P + Q + R, K) {
             for index_other in 0..binomial(P + Q + R, K2) {
@@ -91,7 +91,7 @@ where
         let grade_offset_self: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K];
         let grade_offset_other: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K2];
 
-        let mut res = [F::zero(); binomial(P + Q + R, (K + K2) - (P + Q + R))];
+        let mut res = core::array::from_fn(|_| F::zero());
 
         for index_self in 0..binomial(P + Q + R, K) {
             for index_other in 0..binomial(P + Q + R, K2) {
@@ -162,7 +162,7 @@ where
     {
         let l = self.norm();
         if l < F::from(1.0e-9).unwrap() {
-            return Self::new([F::zero(); binomial(P + Q + R, K)]);
+            return Self::new(core::array::from_fn(|_| F::zero()));
         };
         self / l
     }
@@ -187,7 +187,7 @@ where
     {
         let u = self.unit();
         if u < F::from(1.0e-9).unwrap() {
-            return Self::new([F::zero(); binomial(P + Q + R, K)]);
+            return Self::new(core::array::from_fn(|_| F::zero()));
         };
         self / u
     }
@@ -228,7 +228,7 @@ where
         let grade_offset_self: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K];
         let grade_offset_res: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[P + Q + R - K];
 
-        let mut res = [F::zero(); binomial(P + Q + R, P + Q + R - K)];
+        let mut res = core::array::from_fn(|_| F::zero());
 
         for index in 0..binomial(P + Q + R, K) {
             let dual_coef = self.coefs
@@ -277,7 +277,7 @@ where
     where
         F: num_traits::Float,
     {
-        let mut res = [F::zero(); binomial(P + Q + R, K)];
+        let mut res = core::array::from_fn(|_| F::zero());
         for index in 0..binomial(P + Q + R, K) {
             res[index] = (F::from(1.0).unwrap() - t) * self.coefs[index] + t * other.coefs[index];
         }

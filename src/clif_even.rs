@@ -60,7 +60,7 @@ where
 
     #[inline]
     pub fn zero() -> Self {
-        Self::new([F::zero(); 2_usize.pow((P + Q + R - 1) as u32)])
+        Self::new(core::array::from_fn(|_| F::zero()))
     }
 
     #[inline]
@@ -69,7 +69,7 @@ where
         other: &Self,
         index_table: &EvenIndexTable<{ P + Q + R }>,
     ) -> Self {
-        let mut res = [F::zero(); 2_usize.pow((P + Q + R - 1) as u32)];
+        let mut res = core::array::from_fn(|_| F::zero());
         for index_self in 0..2_usize.pow((P + Q + R - 1) as u32) {
             for index_other in 0..2_usize.pow((P + Q + R - 1) as u32) {
                 if let Some((sign, new_blade_index)) = index_table[index_self][index_other] {

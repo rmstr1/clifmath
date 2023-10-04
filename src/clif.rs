@@ -75,7 +75,7 @@ where
 
     #[inline]
     pub fn zero() -> Self {
-        Self::new([F::zero(); 2_usize.pow((P + Q + R) as u32)])
+        Self::new(core::array::from_fn(|_| F::zero()))
     }
 
     #[inline]
@@ -84,7 +84,7 @@ where
         other: &Self,
         index_table: &IndexTable<{ P + Q + R }>,
     ) -> Self {
-        let mut res = [F::zero(); 2_usize.pow((P + Q + R) as u32)];
+        let mut res = core::array::from_fn(|_| F::zero());
         for index_self in 0..2_usize.pow((P + Q + R) as u32) {
             for index_other in 0..2_usize.pow((P + Q + R) as u32) {
                 if let Some((sign, new_blade_index)) = index_table[index_self][index_other] {
@@ -169,7 +169,7 @@ where
 
     #[inline]
     fn dualization_core(&self, signs: &[i8; 2_usize.pow((P + Q + R) as u32)]) -> Self {
-        let mut res = [F::zero(); 2_usize.pow((P + Q + R) as u32)];
+        let mut res = core::array::from_fn(|_| F::zero());
         for index in 0..2_usize.pow((P + Q + R) as u32) {
             let dual_coef = self.coefs[Self::DUAL_INDICES[index]];
             if signs[index] == 1 {
@@ -200,7 +200,7 @@ where
         Assert<{ K <= P + Q + R }>: IsTrue,
     {
         let grade_offset = Self::GRADE_OFFSETS[K];
-        let mut res = [F::zero(); binomial(P + Q + R, K)];
+        let mut res = core::array::from_fn(|_| F::zero());
         let mut index = 0;
         while index < binomial(P + Q + R, K) {
             res[index] = self.coefs[index + grade_offset];
