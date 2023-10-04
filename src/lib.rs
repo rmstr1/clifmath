@@ -32,7 +32,7 @@ TODO: unitize and normalize: divide only basis elements participating in norm ca
 TODO: even subalgebra dual => even subalgebra for N%2 == 0; odd subalgebra for N % 2 != 0
 = dual rotation / motor (rotation around axis given by line / translation by vector given by line)
 TODO: saturating sub for KVec wedge and antiwedge dimensions? == return 0Vec if dim saturates??
-TODO: remove copy trait bound so we can use BigInt? needs core::array::from_fn to be const.
+TODO: remove copy trait bound so we can use BigInt?
 
 journals:
 https://www.springer.com/journal/6
