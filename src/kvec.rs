@@ -74,24 +74,24 @@ where
         KVec::<F, { K + K2 }, P, Q, R>::new(res)
     }
 
+    // grade of result: antigrade of input == antigrade of outputs => grade = N - ((N - K) + (N - K2)) = K + K2 - N
     #[inline]
     pub fn antiwedge<const K2: usize>(
         &self,
         other: KVec<F, K2, P, Q, R>,
-    ) -> KVec<F, { (P + Q + R).saturating_sub(K + K2) }, P, Q, R>
+    ) -> KVec<F, { (K + K2) - (P + Q + R) }, P, Q, R>
     where
         Assert<{ K2 <= P + Q + R }>: IsTrue,
-        Assert<{ K + K2 <= P + Q + R }>: IsTrue,
-        Assert<{ (P + Q + R).saturating_sub(K + K2) <= P + Q + R }>: IsTrue,
+        Assert<{ (P + Q + R) <= K + K2 }>: IsTrue,
+        Assert<{ (K + K2) - (P + Q + R) <= P + Q + R }>: IsTrue,
         [(); binomial(P + Q + R, K2)]:,
-        [(); binomial(P + Q + R, (P + Q + R).saturating_sub(K + K2))]:,
+        [(); binomial(P + Q + R, (K + K2) - (P + Q + R))]:,
     {
-        let grade_offset_res: usize =
-            Clif::<F, P, Q, R>::GRADE_OFFSETS[(P + Q + R).saturating_sub(K + K2)];
+        let grade_offset_res: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[(K + K2) - (P + Q + R)];
         let grade_offset_self: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K];
         let grade_offset_other: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K2];
 
-        let mut res = [F::zero(); binomial(P + Q + R, (P + Q + R).saturating_sub(K + K2))];
+        let mut res = [F::zero(); binomial(P + Q + R, (K + K2) - (P + Q + R))];
 
         for index_self in 0..binomial(P + Q + R, K) {
             for index_other in 0..binomial(P + Q + R, K2) {
@@ -108,7 +108,7 @@ where
             }
         }
 
-        KVec::<F, { (P + Q + R).saturating_sub(K + K2) }, P, Q, R>::new(res)
+        KVec::<F, { (K + K2) - (P + Q + R) }, P, Q, R>::new(res)
     }
 
     // TODO: Generalized inner product:
@@ -432,8 +432,21 @@ mod tests {
         assert!(bv13.coefs == [0.0, 2.0 * 2.0, 0.0]);
         let bv32 = vec3.wedge(vec2);
         assert!(bv32.coefs == [0.0, 0.0, -2.0 * 2.0]);
+    }
+
+    #[test]
+    fn test_antiwedge_product() {
+        let vec1 = KVec::<f32, 1, 3, 0, 0>::new([2.0, 0.0, 0.0]);
+        let vec2 = KVec::<f32, 1, 3, 0, 0>::new([0.0, 2.0, 0.0]);
+        let bivec1 = KVec::<f32, 2, 3, 0, 0>::new([0.0, 2.0, 2.0]);
+        let bv12 = vec1.wedge(vec2);
+
         let a32 = vec1.antiwedge(bivec1);
         assert!(a32.coefs == [2.0 * 2.0]);
+
+        let a112 = bv12.antiwedge(bivec1);
+        dbg!(a112);
+        assert!(a112.coefs == [2.0 * 2.0 * 2.0, 2.0 * 2.0 * 2.0, 0.0]);
     }
 
     #[test]
