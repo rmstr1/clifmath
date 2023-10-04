@@ -186,6 +186,8 @@ where
         self.dualization_core(&Self::LEFT_COMPLEMENT_SIGNS)
     }
 
+    /// AKA Hodge dual
+    /// This is in general not an involution; therefore the left complement differs e.g. in 4d projective (3, 0, 1) clif
     #[inline]
     pub fn right_complement(&self) -> Self {
         self.dualization_core(&Self::RIGHT_COMPLEMENT_SIGNS)

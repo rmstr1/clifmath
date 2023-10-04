@@ -40,11 +40,7 @@ where
 
     #[inline]
     pub fn cross(self, other: Self) -> Self {
-        vec3(
-            self.coefs[1] * other.coefs[2] - self.coefs[2] * other.coefs[1],
-            self.coefs[2] * other.coefs[0] - self.coefs[0] * other.coefs[2],
-            self.coefs[0] * other.coefs[1] - self.coefs[1] * other.coefs[0],
-        )
+        self.wedge(other).right_complement() // right_complement == hodge star operator
     }
 
     pub fn project_onto(self, other: Self) -> Self
