@@ -1,7 +1,7 @@
 use super::clif::{CayleyTable, Clif};
 use super::combinatorics::binomial;
 use super::util::{Assert, IsTrue};
-use num_traits::{NumAssign, Signed};
+use num_traits::{NumAssignRef, NumRef, Signed};
 use std::ops::{
     Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Rem, RemAssign, Sub, SubAssign,
 };
@@ -22,7 +22,7 @@ where
     [(); binomial(P + Q + R, K)]:,
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); P + Q + R + 1]:,
-    F: Clone + NumAssign + Signed,
+    F: Clone + NumRef + NumAssignRef + Signed,
 {
     #[inline]
     pub const fn new(coefs: KBladeCoefs<F, { P + Q + R }, K>) -> Self {
@@ -61,7 +61,7 @@ where
                 if let Some((sign, blade_index)) = Clif::<F, P, Q, R>::WEDGE_INDEX_TABLE
                     [index_self + grade_offset_self][index_other + grade_offset_other]
                 {
-                    let prod = self.coefs[index_self].clone() * other.coefs[index_other].clone();
+                    let prod = self.coefs[index_self].clone() * &other.coefs[index_other];
                     if sign > 0 {
                         res[blade_index - grade_offset_res] += prod;
                     } else {
@@ -98,7 +98,7 @@ where
                 if let Some((sign, blade_index)) = Clif::<F, P, Q, R>::ANTIWEDGE_INDEX_TABLE
                     [index_self + grade_offset_self][index_other + grade_offset_other]
                 {
-                    let prod = self.coefs[index_self].clone() * other.coefs[index_other].clone();
+                    let prod = self.coefs[index_self].clone() * &other.coefs[index_other];
                     if sign > 0 {
                         res[blade_index - grade_offset_res] += prod;
                     } else {
@@ -121,7 +121,7 @@ where
         let mut sum = F::zero();
         for index in 0..binomial(P + Q + R, K) {
             if let Some((sign, _)) = table[index + grade_offset][index + grade_offset] {
-                let prod = self.coefs[index].clone() * other.coefs[index].clone();
+                let prod = self.coefs[index].clone() * &other.coefs[index];
                 if sign > 0 {
                     sum += prod;
                 } else {
@@ -311,7 +311,7 @@ macro_rules! impl_op_for_kvec {
             [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
             Assert<{ K <= P + Q + R }>: IsTrue,
-            F: Clone + NumAssign + Signed,
+            F: Clone + NumRef + NumAssignRef + Signed,
         {
             type Output = Self;
 
@@ -319,7 +319,7 @@ macro_rules! impl_op_for_kvec {
             fn $opfname(self, rhs: Self) -> Self {
                 let mut res = Self::zero();
                 for index in 0..binomial(P + Q + R, K) {
-                    res.coefs[index] = self.coefs[index].clone().$opfname(rhs.coefs[index].clone());
+                    res.coefs[index] = self.coefs[index].clone().$opfname(&rhs.coefs[index]);
                 }
                 res
             }
@@ -332,13 +332,13 @@ macro_rules! impl_op_for_kvec {
             [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
             Assert<{ K <= P + Q + R }>: IsTrue,
-            F: Clone + NumAssign + Signed,
+            F: Clone + NumRef + NumAssignRef + Signed,
         {
             type Output = Self;
 
             #[inline]
             fn $opfname(self, rhs: F) -> Self {
-                Self::new(self.coefs.map(|val| val.$opfname(rhs.clone())))
+                Self::new(self.coefs.map(|val| val.$opfname(&rhs)))
             }
         }
     };
@@ -353,12 +353,12 @@ macro_rules! impl_assign_op_for_kvec {
             [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
             Assert<{ K <= P + Q + R }>: IsTrue,
-            F: Clone + NumAssign + Signed,
+            F: Clone + NumRef + NumAssignRef + Signed,
         {
             #[inline]
             fn $opfname(&mut self, rhs: Self) {
                 for index in 0..binomial(P + Q + R, K) {
-                    self.coefs[index].$opfname(rhs.coefs[index].clone());
+                    self.coefs[index].$opfname(&rhs.coefs[index]);
                 }
             }
         }
@@ -370,12 +370,12 @@ macro_rules! impl_assign_op_for_kvec {
             [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
             Assert<{ K <= P + Q + R }>: IsTrue,
-            F: Clone + NumAssign + Signed,
+            F: Clone + NumRef + NumAssignRef + Signed,
         {
             #[inline]
             fn $opfname(&mut self, rhs: F) {
                 for index in 0..binomial(P + Q + R, K) {
-                    self.coefs[index].$opfname(rhs.clone());
+                    self.coefs[index].$opfname(&rhs);
                 }
             }
         }
@@ -400,7 +400,7 @@ where
     [(); P + Q + R + 1]:,
     [(); binomial(P + Q + R, K)]:,
     Assert<{ K <= P + Q + R }>: IsTrue,
-    F: Clone + NumAssign + Signed,
+    F: Clone + NumRef + NumAssignRef + Signed,
 {
     type Output = Self;
 

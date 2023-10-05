@@ -1,12 +1,12 @@
 use super::matn::MatN;
 use super::vec3::Vec3;
-use num_traits::{NumAssign, Signed};
+use num_traits::{NumAssignRef, NumRef, Signed};
 
 pub type Mat4<F> = MatN<F, 4>;
 
 impl<F> Mat4<F>
 where
-    F: Copy + Clone + NumAssign + Signed,
+    F: Copy + Clone + NumRef + NumAssignRef + Signed,
 {
     pub fn translation(vec: Vec3<F>) -> Self {
         Self::from_cols([

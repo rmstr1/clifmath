@@ -2,21 +2,21 @@ use super::kvec::KVec;
 use super::motor4::Motor4;
 use super::rotor3::Rotor3;
 use super::vec4::ProjVec4;
-use num_traits::{NumAssign, Signed};
+use num_traits::{NumAssignRef, NumRef, Signed};
 
 pub type Vec3<F> = KVec<F, 1, 3, 0, 0>;
 
 #[inline]
 pub const fn vec3<F>(x: F, y: F, z: F) -> Vec3<F>
 where
-    F: Clone + NumAssign + Signed,
+    F: Clone + NumRef + NumAssignRef + Signed,
 {
     Vec3::new([x, y, z])
 }
 
 impl<F> Vec3<F>
 where
-    F: Clone + NumAssign + Signed,
+    F: Clone + NumRef + NumAssignRef + Signed,
 {
     #[inline]
     pub fn x(&self) -> &F {

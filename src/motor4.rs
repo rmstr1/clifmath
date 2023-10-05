@@ -3,13 +3,13 @@ use super::kvec::KVec;
 use super::mat4::Mat4;
 use super::vec3::Vec3;
 use super::vec4::ProjVec4;
-use num_traits::{NumAssign, Signed};
+use num_traits::{NumAssignRef, NumRef, Signed};
 
 pub type Motor4<F> = ClifEven<F, 3, 0, 1>;
 
 impl<F> Motor4<F>
 where
-    F: Clone + NumAssign + Signed,
+    F: Clone + NumRef + NumAssignRef + Signed,
 {
     #[inline]
     pub fn from_scalar_and_bivec_and_antiscalar(s: F, bv: KVec<F, 2, 3, 0, 1>, a: F) -> Self {

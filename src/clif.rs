@@ -2,7 +2,7 @@ use super::blade_encoding::BladeEncoding;
 use super::combinatorics::{binomial, generate_blades};
 use super::kvec::KVec;
 use super::util::{Assert, IsTrue};
-use num_traits::{NumAssign, Signed};
+use num_traits::{NumAssignRef, NumRef, Signed};
 use std::ops::{Add, AddAssign};
 
 pub type Coefs<F, const N: usize> = [F; 2_usize.pow((N) as u32)];
@@ -28,7 +28,7 @@ impl<F, const P: usize, const Q: usize, const R: usize> Clif<F, P, Q, R>
 where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); P + Q + R + 1]:,
-    F: Clone + NumAssign + Signed,
+    F: Clone + NumRef + NumAssignRef + Signed,
 {
     pub const N: usize = P + Q + R;
     pub const DIM: usize = 2_usize.pow((P + Q + R) as u32);
@@ -88,7 +88,7 @@ where
         for index_self in 0..2_usize.pow((P + Q + R) as u32) {
             for index_other in 0..2_usize.pow((P + Q + R) as u32) {
                 if let Some((sign, new_blade_index)) = index_table[index_self][index_other] {
-                    let prod = self.coefs[index_self].clone() * other.coefs[index_other].clone();
+                    let prod = self.coefs[index_self].clone() * &other.coefs[index_other];
                     if sign > 0 {
                         res[new_blade_index] += prod;
                     } else {
@@ -125,7 +125,7 @@ where
         let mut res = F::zero();
         for index in 0..2_usize.pow((P + Q + R) as u32) {
             if let Some((sign, _)) = table[index][index] {
-                let prod = self.coefs[index].clone() * other.coefs[index].clone();
+                let prod = self.coefs[index].clone() * &other.coefs[index];
                 if sign > 0 {
                     res += prod;
                 } else {
@@ -214,14 +214,14 @@ impl<F, const P: usize, const Q: usize, const R: usize> Add for Clif<F, P, Q, R>
 where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); P + Q + R + 1]:,
-    F: Clone + NumAssign + Signed,
+    F: Clone + NumRef + NumAssignRef + Signed,
 {
     type Output = Self;
 
     #[inline]
     fn add(mut self, rhs: Self) -> Self {
         for index in 0..2_usize.pow((P + Q + R) as u32) {
-            self.coefs[index] = self.coefs[index].clone() + rhs.coefs[index].clone();
+            self.coefs[index] = self.coefs[index].clone() + &rhs.coefs[index];
         }
         self
     }
@@ -231,12 +231,12 @@ impl<F, const P: usize, const Q: usize, const R: usize> AddAssign for Clif<F, P,
 where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); P + Q + R + 1]:,
-    F: Clone + NumAssign + Signed,
+    F: Clone + NumRef + NumAssignRef + Signed,
 {
     #[inline]
     fn add_assign(&mut self, rhs: Self) {
         for index in 0..2_usize.pow((P + Q + R) as u32) {
-            self.coefs[index] = self.coefs[index].clone() + rhs.coefs[index].clone();
+            self.coefs[index] = self.coefs[index].clone() + &rhs.coefs[index];
         }
     }
 }
