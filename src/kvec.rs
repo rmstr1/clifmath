@@ -147,6 +147,7 @@ where
         self.dot(self.reverse())
     }
 
+    // aka bulk norm
     #[inline]
     pub fn norm(&self) -> F
     where
@@ -155,6 +156,7 @@ where
         self.norm_squared().sqrt()
     }
 
+    // bulk normalize
     #[inline]
     pub fn normalize(self) -> Self
     where
@@ -172,6 +174,7 @@ where
         self.antidot(self.antireverse())
     }
 
+    // aka weight norm
     #[inline]
     pub fn unit(&self) -> F
     where
@@ -180,6 +183,7 @@ where
         self.unit_squared().sqrt()
     }
 
+    // weight normalize
     #[inline]
     pub fn unitize(self) -> Self
     where
