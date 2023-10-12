@@ -26,6 +26,7 @@ pub const fn binomial(n: usize, mut k: usize) -> usize {
 
     b
 }
+
 /// computes the parity of reverting a permutation of n elements with neighbour-swaps.
 /// i.e. returns 1 if the permutation can be reverted in an even number of neighbour-swaps,
 /// -1 if it can be reverted in an odd number of neighbour-swaps.

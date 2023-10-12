@@ -6,6 +6,7 @@ pub trait IsTrue {}
 
 impl IsTrue for Assert<true> {}
 
+#[cfg(test)]
 pub fn display_table<T, const N: usize>(table: &[[Option<(i8, T)>; N]; N])
 where
     T: std::string::ToString,

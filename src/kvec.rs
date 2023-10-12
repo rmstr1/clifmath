@@ -464,7 +464,6 @@ mod tests {
         let vec1 = KVec::<f32, 1, 3, 0, 0>::new([2.0, 0.0, 0.0]);
         let vec2 = KVec::<f32, 1, 3, 0, 0>::new([0.0, 2.0, 0.0]);
         let vec3 = KVec::<f32, 1, 3, 0, 0>::new([0.0, 0.0, 2.0]);
-        let bivec1 = KVec::<f32, 2, 3, 0, 0>::new([0.0, 2.0, 2.0]);
         let bv12 = vec1.wedge(vec2);
         assert!(bv12.coefs == [2.0 * 2.0, 0.0, 0.0]);
         let bv13 = vec1.wedge(vec3);
