@@ -329,6 +329,27 @@ macro_rules! impl_op_for_kvec {
             }
         }
 
+        impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<&Self>
+            for KVec<F, K, P, Q, R>
+        where
+            [(); 2_usize.pow((P + Q + R) as u32)]:,
+            [(); P + Q + R + 1]:,
+            [(); binomial(P + Q + R, K)]:,
+            Assert<{ K <= P + Q + R }>: IsTrue,
+            F: Clone + NumRef + NumAssignRef + Signed,
+        {
+            type Output = Self;
+
+            #[inline]
+            fn $opfname(self, rhs: &Self) -> Self {
+                let mut res = Self::zero();
+                for index in 0..binomial(P + Q + R, K) {
+                    res.coefs[index] = self.coefs[index].clone().$opfname(&rhs.coefs[index]);
+                }
+                res
+            }
+        }
+
         impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<F>
             for KVec<F, K, P, Q, R>
         where
@@ -350,6 +371,7 @@ macro_rules! impl_op_for_kvec {
 
 macro_rules! impl_assign_op_for_kvec {
     ($optrait:ident, $opfname:ident) => {
+        // KVec (op) KVec
         impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait
             for KVec<F, K, P, Q, R>
         where
@@ -361,6 +383,23 @@ macro_rules! impl_assign_op_for_kvec {
         {
             #[inline]
             fn $opfname(&mut self, rhs: Self) {
+                for index in 0..binomial(P + Q + R, K) {
+                    self.coefs[index].$opfname(&rhs.coefs[index]);
+                }
+            }
+        }
+
+        impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<&Self>
+            for KVec<F, K, P, Q, R>
+        where
+            [(); 2_usize.pow((P + Q + R) as u32)]:,
+            [(); P + Q + R + 1]:,
+            [(); binomial(P + Q + R, K)]:,
+            Assert<{ K <= P + Q + R }>: IsTrue,
+            F: Clone + NumRef + NumAssignRef + Signed,
+        {
+            #[inline]
+            fn $opfname(&mut self, rhs: &Self) {
                 for index in 0..binomial(P + Q + R, K) {
                     self.coefs[index].$opfname(&rhs.coefs[index]);
                 }
