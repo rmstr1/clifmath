@@ -1,6 +1,7 @@
 use super::clif::{CayleyTable, Clif};
 use super::combinatorics::binomial;
 use super::util::{Assert, IsTrue};
+use crate::clif_even::ClifEven;
 use num_traits::{NumAssignRef, NumRef, Signed};
 use std::ops::{
     Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Rem, RemAssign, Sub, SubAssign,
@@ -298,6 +299,77 @@ where
         F: num_traits::Signed,
     {
         Self::new(self.coefs.map(|val| val.signum()))
+    }
+
+    /// gprod of two even blades is part of the even subalgebra
+    #[inline]
+    pub fn gprod_even<const K2: usize>(&self, other: KVec<F, K2, P, Q, R>) -> ClifEven<F, P, Q, R>
+    where
+        Assert<{ K2 <= P + Q + R }>: IsTrue,
+        [(); binomial(P + Q + R, K2)]:,
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
+        [(); P + Q + R + 1]:,
+        Assert<{ (K % 2) == 0 }>: IsTrue,
+        Assert<{ (K2 % 2) == 0 }>: IsTrue,
+    {
+        let grade_offset_other: usize = KVec::<F, K2, P, Q, R>::GRADE_OFFSET;
+
+        let mut res = core::array::from_fn(|_| F::zero());
+
+        for index_self in 0..binomial(P + Q + R, K) {
+            for index_other in 0..binomial(P + Q + R, K2) {
+                if let Some((sign, blade_index)) = Clif::<F, P, Q, R>::GPROD_INDEX_TABLE
+                    [index_self + Self::GRADE_OFFSET][index_other + grade_offset_other]
+                {
+                    let prod = self.coefs[index_self].clone() * &other.coefs[index_other];
+                    if sign > 0 {
+                        res[ClifEven::<F, P, Q, R>::INDEX_MAPPING[blade_index]] += prod;
+                    } else {
+                        res[ClifEven::<F, P, Q, R>::INDEX_MAPPING[blade_index]] -= prod;
+                    }
+                }
+            }
+        }
+
+        ClifEven::new(res)
+    }
+
+    #[inline]
+    pub fn antigprod_even<const K2: usize>(
+        &self,
+        other: KVec<F, K2, P, Q, R>,
+    ) -> ClifEven<F, P, Q, R>
+    where
+        Assert<{ K2 <= P + Q + R }>: IsTrue,
+        [(); binomial(P + Q + R, K2)]:,
+        [(); 2_usize.pow((P + Q + R) as u32)]:,
+        [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
+        [(); P + Q + R + 1]:,
+        Assert<{ (K % 2) == 0 }>: IsTrue,
+        Assert<{ (K2 % 2) == 0 }>: IsTrue,
+        Assert<{ (P + Q + R) % 2 == 0 }>: IsTrue, // res is a even clif only if dimension of the underlying vector space is even.
+    {
+        let grade_offset_other: usize = KVec::<F, K2, P, Q, R>::GRADE_OFFSET;
+
+        let mut res = core::array::from_fn(|_| F::zero());
+
+        for index_self in 0..binomial(P + Q + R, K) {
+            for index_other in 0..binomial(P + Q + R, K2) {
+                if let Some((sign, blade_index)) = Clif::<F, P, Q, R>::ANTIGPROD_INDEX_TABLE
+                    [index_self + Self::GRADE_OFFSET][index_other + grade_offset_other]
+                {
+                    let prod = self.coefs[index_self].clone() * &other.coefs[index_other];
+                    if sign > 0 {
+                        res[ClifEven::<F, P, Q, R>::INDEX_MAPPING[blade_index]] += prod;
+                    } else {
+                        res[ClifEven::<F, P, Q, R>::INDEX_MAPPING[blade_index]] -= prod;
+                    }
+                }
+            }
+        }
+
+        ClifEven::new(res)
     }
 }
 

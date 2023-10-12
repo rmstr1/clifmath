@@ -164,7 +164,7 @@ where
     }
 }
 
-/// The antigprod is only defined if the dimension of the underlying vector space is even (== number of grades in the clifford algebra is odd).
+/// The antigprod for even Clifford algebra is only even if the dimension of the underlying vector space is even (== number of grades in the clifford algebra is odd).
 /// Only then is the Even Clifford Algebra closed under the antigerometric product.
 impl<F, const P: usize, const Q: usize, const R: usize> ClifEven<F, P, Q, R>
 where
