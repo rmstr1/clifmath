@@ -1,20 +1,19 @@
+//! A Generic Clifford Algebra Library.
+//!
+//! GLOSSARY:
+//!
+//! - F ... numerical type of coefficients ("Field")
+//! - P ... number of dimensions with positive signature (e_i * e_i = 1)
+//! - Q ... number of dimensions with negative signature (e_i * e_i = -1)
+//! - R ... number of dimensions with zero signature (e_i * e_i = 0)
+//! - N ... = P + Q + R = dimension of underlying vector space
+//! - K ... as in K-Vector, i.e. 1-Vector, BiVector, TriVector, ...
+//! - CAYLEY_TABLE ... 2D Array, where entries [i][j] are the sign and blade encoding of the product of the ith and jth Clif/ClifEven basis blade
+//! - INDEX_TABLE ... 2D Array, where entries [i][j] are the sign and resulting basis blade index of the product of the ith and jth Clif/ClifEven basis blade
+
 #![feature(generic_const_exprs)]
 #![allow(long_running_const_eval)]
 
-/// GLOSSARY:
-///
-/// F: numerical type of coefficients ("Field")
-///
-/// P: number of dimensions with positive signature (e_i * e_i = 1)
-/// Q: number of dimensions with negative signature (e_i * e_i = -1)
-/// R: number of dimensions with zero signature (e_i * e_i = 0)
-///
-/// N: = P + Q + R = dimension of underlying vector space
-///
-/// K; as in K-Vector, i.e. 1-Vector, BiVector, TriVector, ...
-///
-/// CAYLEY_TABLE 2D Array, where entries [i][j] are the sign and blade encoding of the product of the ith and jth Clif/ClifEven basis blade
-/// INDEX_TABLE 2D Array, where entries [i][j] are the sign and resulting basis blade index of the product of the ith and jth Clif/ClifEven basis blade
 pub mod blade_encoding;
 pub mod clif;
 pub mod clif_even;
