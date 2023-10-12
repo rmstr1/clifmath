@@ -24,6 +24,9 @@ where
     [(); P + Q + R + 1]:,
     F: Clone + NumRef + NumAssignRef + Signed,
 {
+    // OFFSET of this grade's coefs in Clif coefs; e.g. GRADE_OFFSETS[0] == 0, GRADE_OFFSETS[1] == 1, GRADE_OFFSETS[2] == 1 + N, ...
+    const GRADE_OFFSET: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K];
+
     #[inline]
     pub const fn new(coefs: KBladeCoefs<F, { P + Q + R }, K>) -> Self {
         Self { coefs }
@@ -50,16 +53,15 @@ where
         [(); binomial(P + Q + R, K2)]:,
         [(); binomial(P + Q + R, K + K2)]:,
     {
-        let grade_offset_res: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K + K2];
-        let grade_offset_self: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K];
-        let grade_offset_other: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K2];
+        let grade_offset_other: usize = KVec::<F, K2, P, Q, R>::GRADE_OFFSET;
+        let grade_offset_res: usize = KVec::<F, { K + K2 }, P, Q, R>::GRADE_OFFSET;
 
         let mut res = core::array::from_fn(|_| F::zero());
 
         for index_self in 0..binomial(P + Q + R, K) {
             for index_other in 0..binomial(P + Q + R, K2) {
                 if let Some((sign, blade_index)) = Clif::<F, P, Q, R>::WEDGE_INDEX_TABLE
-                    [index_self + grade_offset_self][index_other + grade_offset_other]
+                    [index_self + Self::GRADE_OFFSET][index_other + grade_offset_other]
                 {
                     let prod = self.coefs[index_self].clone() * &other.coefs[index_other];
                     if sign > 0 {
@@ -87,16 +89,15 @@ where
         [(); binomial(P + Q + R, K2)]:,
         [(); binomial(P + Q + R, (K + K2) - (P + Q + R))]:,
     {
-        let grade_offset_res: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[(K + K2) - (P + Q + R)];
-        let grade_offset_self: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K];
-        let grade_offset_other: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K2];
+        let grade_offset_other: usize = KVec::<F, K2, P, Q, R>::GRADE_OFFSET;
+        let grade_offset_res: usize = KVec::<F, { (K + K2) - (P + Q + R) }, P, Q, R>::GRADE_OFFSET;
 
         let mut res = core::array::from_fn(|_| F::zero());
 
         for index_self in 0..binomial(P + Q + R, K) {
             for index_other in 0..binomial(P + Q + R, K2) {
                 if let Some((sign, blade_index)) = Clif::<F, P, Q, R>::ANTIWEDGE_INDEX_TABLE
-                    [index_self + grade_offset_self][index_other + grade_offset_other]
+                    [index_self + Self::GRADE_OFFSET][index_other + grade_offset_other]
                 {
                     let prod = self.coefs[index_self].clone() * &other.coefs[index_other];
                     if sign > 0 {
@@ -116,11 +117,9 @@ where
     // a.dot(b) = a.gprod(b).grade_project((grade_a - grade_b).abs())
     #[inline]
     fn inner_product_core(&self, other: Self, table: &CayleyTable<{ P + Q + R }>) -> F {
-        let grade_offset: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K];
-
         let mut sum = F::zero();
         for index in 0..binomial(P + Q + R, K) {
-            if let Some((sign, _)) = table[index + grade_offset][index + grade_offset] {
+            if let Some((sign, _)) = table[index + Self::GRADE_OFFSET][index + Self::GRADE_OFFSET] {
                 let prod = self.coefs[index].clone() * &other.coefs[index];
                 if sign > 0 {
                     sum += prod;
@@ -198,12 +197,10 @@ where
 
     #[inline]
     fn reversion_core(&self, signs: &[i8; 2_usize.pow((P + Q + R) as u32)]) -> Self {
-        let grade_offset: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K];
-
         let mut res = self.coefs.clone();
 
         for index in 0..binomial(P + Q + R, K) {
-            if signs[index + grade_offset] == -1 {
+            if signs[index + Self::GRADE_OFFSET] == -1 {
                 res[index] = -res[index].clone();
             }
         }
@@ -229,14 +226,13 @@ where
         [(); binomial(P + Q + R, P + Q + R - K)]:,
         Assert<{ P + Q + R - K <= P + Q + R }>: IsTrue,
     {
-        let grade_offset_self: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K];
-        let grade_offset_res: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[P + Q + R - K];
+        let grade_offset_res: usize = KVec::<F, { P + Q + R - K }, P, Q, R>::GRADE_OFFSET;
 
         let mut res = core::array::from_fn(|_| F::zero());
 
         for index in 0..binomial(P + Q + R, K) {
             let dual_coef = self.coefs
-                [Clif::<F, P, Q, R>::DUAL_INDICES[index + grade_offset_res] - grade_offset_self]
+                [Clif::<F, P, Q, R>::DUAL_INDICES[index + grade_offset_res] - Self::GRADE_OFFSET]
                 .clone();
             if signs[index + grade_offset_res] == 1 {
                 res[index] = dual_coef;
@@ -267,11 +263,10 @@ where
 
     #[inline]
     pub fn to_clif(self) -> Clif<F, P, Q, R> {
-        let grade_offset: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K];
         let mut clif = Clif::zero();
 
         for index in 0..binomial(P + Q + R, K) {
-            clif.coefs[index + grade_offset] = self.coefs[index].clone();
+            clif.coefs[index + Self::GRADE_OFFSET] = self.coefs[index].clone();
         }
 
         clif
