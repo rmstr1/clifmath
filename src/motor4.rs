@@ -32,14 +32,53 @@ where
     where
         F: num_traits::Float,
     {
-        let one_half = F::one() / F::from(2.0).unwrap();
-        let s = -(d * one_half) * (theta * one_half).sin();
-        let a = (theta * one_half).cos();
-        let mut bv = line * (theta * one_half).sin();
-        bv.coefs[0] -= line.coefs[4] * (d * one_half) * (theta * one_half).cos(); // e0e1 - e2e3
-        bv.coefs[2] += line.coefs[3] * (d * one_half) * (theta * one_half).cos(); // e0e2 + e1e3
-        bv.coefs[1] -= line.coefs[5] * (d * one_half) * (theta * one_half).cos(); // e1e2 - e0e3
+        let half_angle = theta / F::from(2.0).unwrap();
+        let half_distance = d / F::from(2.0).unwrap();
+        let s = -half_distance * half_angle.sin();
+        let a = half_angle.cos();
+        let mut bv = line * (half_angle).sin();
+        bv.coefs[0] -= line.coefs[4] * half_distance * half_angle.cos(); // e0e1 - e2e3
+        bv.coefs[2] += line.coefs[3] * half_distance * half_angle.cos(); // e0e2 + e1e3
+        bv.coefs[1] -= line.coefs[5] * half_distance * half_angle.cos(); // e1e2 - e0e3
         Self::from_scalar_and_bivec_and_antiscalar(s, bv, a)
+    }
+
+    /// Motor corresponding to translation by t
+    #[inline]
+    pub fn from_translation_vector(t: KVec<F, 1, 3, 0, 0>) -> Self
+    where
+        F: num_traits::Float,
+    {
+        let [x, y, z] = (t / F::from(2.0).unwrap()).coefs;
+        let bv = KVec::new([
+            x,         // e0e1
+            z,         // e1e2
+            -y,        // e0e2
+            F::zero(), // e1e3
+            F::zero(), // e2e3
+            F::zero(), // e0e3
+        ]);
+        Self::from_scalar_and_bivec_and_antiscalar(F::zero(), bv, F::one())
+    }
+
+    /// Motor corresponding to rotation around axis through origin by theta
+    /// Expects axis to be normalized
+    #[inline]
+    pub fn from_angle_and_axis(theta: F, axis: KVec<F, 1, 3, 0, 0>) -> Self
+    where
+        F: num_traits::Float,
+    {
+        let half_angle = theta / F::from(2.0).unwrap();
+        let [x, y, z] = (axis * half_angle.sin()).coefs;
+        let bv = KVec::new([
+            F::zero(), // e0e1
+            F::zero(), // e1e2
+            F::zero(), // e0e2
+            -x,        // e1e3
+            -y,        // e2e3
+            -z,        // e0e3
+        ]);
+        Self::from_scalar_and_bivec_and_antiscalar(half_angle.cos(), bv, F::zero())
     }
 
     #[inline]
