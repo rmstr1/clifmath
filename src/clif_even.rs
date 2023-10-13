@@ -1,7 +1,7 @@
 use super::blade_encoding::BladeEncoding;
 use super::clif::{Blades, CayleyTable, Clif, Coefs};
 use super::util::{Assert, IsTrue};
-use num_traits::{Float, NumAssignRef, NumRef, Signed};
+use num_traits::{NumAssignRef, NumRef, Signed};
 use std::ops::{Add, Div, Mul, Sub};
 
 pub type IndexMapping<const N: usize> = [usize; N];

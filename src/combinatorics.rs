@@ -1,5 +1,6 @@
 use super::blade_encoding::BladeEncoding;
 
+/// Computes the binomial coefficient n over k
 pub const fn binomial(n: usize, mut k: usize) -> usize {
     if k > n {
         return 0;
@@ -27,7 +28,7 @@ pub const fn binomial(n: usize, mut k: usize) -> usize {
     b
 }
 
-/// computes the parity of reverting a permutation of n elements with neighbour-swaps.
+/// Computes the parity of reverting a permutation of n elements with neighbour-swaps.
 /// i.e. returns 1 if the permutation can be reverted in an even number of neighbour-swaps,
 /// -1 if it can be reverted in an odd number of neighbour-swaps.
 pub const fn reversion_parity(n: usize) -> i8 {
@@ -38,23 +39,24 @@ pub const fn reversion_parity(n: usize) -> i8 {
     }
 }
 
-/// generate list of all N over k combinations of blades, in "cool-lex" order
+/// Generates a list of all K-Blades of dimension N, in "cool-lex" order
 /// Ruskey, F., Williams, A. (2005). Generating Blades by Prefix Shifts.
 /// In: Wang, L. (eds) Computing and Combinatorics. COCOON 2005.
 /// Lecture Notes in Computer Science, vol 3595. Springer, Berlin, Heidelberg.
 /// https://doi.org/10.1007/11533719_58
-pub const fn generate_combinations<const N: usize, const K: usize>(
+pub const fn generate_combinations_cool_lex_order<const N: usize, const K: usize>(
 ) -> [BladeEncoding<N>; binomial(N, K)] {
     let mut res = [BladeEncoding::<N>::empty(); binomial(N, K)];
     let mut state = [false; N];
+
+    let mut x = 0;
+    let mut y = 0;
 
     let mut index = 0;
     while index < K {
         state[index] = true;
         index += 1;
     }
-    let mut x = 0;
-    let mut y = 0;
 
     let mut index = 0;
     while index < binomial(N, K) {
@@ -88,7 +90,8 @@ pub const fn generate_combinations<const N: usize, const K: usize>(
     res
 }
 
-/// returns array combinations of N blades in ascending length, and in "cool-lex" order for combinations of the same length;
+/// returns array of K-Blades for a basis of dimension N (i.e. choose K of N basis vectors, for K = 0..=N)
+/// ordered by ascending K, and in "cool-lex" order for combinations of the same K;
 /// TODO: lexicographical order?
 pub const fn generate_blades<const N: usize>() -> [BladeEncoding<N>; 2_usize.pow(N as u32)] {
     let mut res = [BladeEncoding::<N>::empty(); 2_usize.pow(N as u32)];
@@ -141,10 +144,7 @@ pub const fn generate_blades<const N: usize>() -> [BladeEncoding<N>; 2_usize.pow
                 index += 1;
             }
         } else {
-            // for second half of the grades, invert the elements at inverse index;
-            // then we naturally get the index of the anti-blade as TWO_POW_N - 1 - index
-            // TODO: or revert order per-blade?
-            // TODO: middle-grade anti-blade for even N?
+            // just invert the blade at the dual index;
             let mut subindex = 0;
             while subindex < n_combinations_in_grade {
                 res[index] = res[2_usize.pow(N as u32) - 1 - index].not();
