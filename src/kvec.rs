@@ -263,7 +263,7 @@ where
     }
 
     #[inline]
-    pub fn to_clif(self) -> Clif<F, P, Q, R> {
+    pub fn to_clif(&self) -> Clif<F, P, Q, R> {
         let mut clif = Clif::zero();
 
         for index in 0..binomial(P + Q + R, K) {
