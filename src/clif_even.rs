@@ -1,7 +1,7 @@
 use super::blade_encoding::BladeEncoding;
 use super::clif::{Blades, CayleyTable, Clif, Coefs};
 use super::util::{Assert, IsTrue};
-use num_traits::{NumAssignRef, NumRef, Signed};
+use num_traits::{Float, NumAssignRef, NumRef, Signed};
 use std::ops::{Add, Div, Mul, Sub};
 
 pub type IndexMapping<const N: usize> = [usize; N];
@@ -154,6 +154,14 @@ where
             return Self::zero();
         };
         self.clone() / u
+    }
+
+    #[inline]
+    pub fn lerp(&self, other: &Self, t: F) -> Self
+    where
+        F: num_traits::Float,
+    {
+        self.clone() * (F::one() - t) + other.clone() * t
     }
 
     #[inline]
@@ -403,12 +411,11 @@ macro_rules! impl_op_for_clif_even {
             type Output = Self;
 
             #[inline]
-            fn $opfname(self, rhs: Self) -> Self {
-                let mut res = Self::zero();
+            fn $opfname(mut self, rhs: Self) -> Self {
                 for index in 0..2_usize.pow((P + Q + R - 1) as u32) {
-                    res.coefs[index] = self.coefs[index].clone().$opfname(&rhs.coefs[index]);
+                    self.coefs[index] = self.coefs[index].clone().$opfname(&rhs.coefs[index]);
                 }
-                res
+                self
             }
         }
 

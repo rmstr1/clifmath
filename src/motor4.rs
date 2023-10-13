@@ -221,13 +221,6 @@ where
         a - b
     }
 
-    pub fn lerp(&self, other: &Self, t: F) -> Self
-    where
-        F: num_traits::Float,
-    {
-        (self.clone() * (F::one() - t) + other.clone() * t).unitize()
-    }
-
     #[inline]
     pub fn transform_vec3(&self, v: Vec3<F>) -> Vec3<F>
     where

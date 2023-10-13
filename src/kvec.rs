@@ -274,15 +274,11 @@ where
     }
 
     #[inline]
-    pub fn lerp(self, other: Self, t: F) -> Self
+    pub fn lerp(&self, other: &Self, t: F) -> Self
     where
         F: num_traits::Float,
     {
-        let mut res = core::array::from_fn(|_| F::zero());
-        for index in 0..binomial(P + Q + R, K) {
-            res[index] = (F::from(1.0).unwrap() - t) * self.coefs[index] + t * other.coefs[index];
-        }
-        Self::new(res)
+        self.clone() * (F::one() - t) + other.clone() * t
     }
 
     #[inline]
@@ -389,12 +385,11 @@ macro_rules! impl_op_for_kvec {
             type Output = Self;
 
             #[inline]
-            fn $opfname(self, rhs: Self) -> Self {
-                let mut res = Self::zero();
+            fn $opfname(mut self, rhs: Self) -> Self {
                 for index in 0..binomial(P + Q + R, K) {
-                    res.coefs[index] = self.coefs[index].clone().$opfname(&rhs.coefs[index]);
+                    self.coefs[index] = self.coefs[index].clone().$opfname(&rhs.coefs[index]);
                 }
-                res
+                self
             }
         }
 
@@ -410,12 +405,11 @@ macro_rules! impl_op_for_kvec {
             type Output = Self;
 
             #[inline]
-            fn $opfname(self, rhs: &Self) -> Self {
-                let mut res = Self::zero();
+            fn $opfname(mut self, rhs: &Self) -> Self {
                 for index in 0..binomial(P + Q + R, K) {
-                    res.coefs[index] = self.coefs[index].clone().$opfname(&rhs.coefs[index]);
+                    self.coefs[index] = self.coefs[index].clone().$opfname(&rhs.coefs[index]);
                 }
-                res
+                self
             }
         }
 
@@ -594,7 +588,7 @@ mod tests {
     }
 
     #[test]
-    fn test_asd() {
+    fn test_motor_from_lines_antigprod() {
         let a = KVec::<f32, 1, 3, 0, 1>::new([0.0, 0.0, 0.0, 1.0]);
         let b = KVec::<f32, 1, 3, 0, 1>::new([0.0, 1.0, 0.0, 1.0]);
         let c = KVec::<f32, 1, 3, 0, 1>::new([-1.0, 0.0, 1.0, 1.0]);

@@ -3,7 +3,7 @@ use super::combinatorics::{binomial, generate_blades};
 use super::kvec::KVec;
 use super::util::{Assert, IsTrue};
 use num_traits::{NumAssignRef, NumRef, Signed};
-use std::ops::{Add, AddAssign};
+use std::ops::{Add, Div, Mul, Sub};
 
 pub type Coefs<F, const N: usize> = [F; 2_usize.pow((N) as u32)];
 
@@ -194,6 +194,14 @@ where
     }
 
     #[inline]
+    pub fn lerp(&self, other: &Self, t: F) -> Self
+    where
+        F: num_traits::Float,
+    {
+        self.clone() * (F::one() - t) + other.clone() * t
+    }
+
+    #[inline]
     pub fn grade_project<const K: usize>(&self) -> KVec<F, K, P, Q, R>
     where
         [(); binomial(P + Q + R, K)]:,
@@ -210,36 +218,45 @@ where
     }
 }
 
-impl<F, const P: usize, const Q: usize, const R: usize> Add for Clif<F, P, Q, R>
-where
-    [(); 2_usize.pow((P + Q + R) as u32)]:,
-    [(); P + Q + R + 1]:,
-    F: Clone + NumRef + NumAssignRef + Signed,
-{
-    type Output = Self;
+macro_rules! impl_op_for_clif {
+    ($optrait:ident, $opfname:ident) => {
+        impl<F, const P: usize, const Q: usize, const R: usize> $optrait for Clif<F, P, Q, R>
+        where
+            [(); 2_usize.pow((P + Q + R) as u32)]:,
+            [(); P + Q + R + 1]:,
+            F: Clone + NumRef + NumAssignRef + Signed,
+        {
+            type Output = Self;
 
-    #[inline]
-    fn add(mut self, rhs: Self) -> Self {
-        for index in 0..2_usize.pow((P + Q + R) as u32) {
-            self.coefs[index] = self.coefs[index].clone() + &rhs.coefs[index];
+            #[inline]
+            fn $opfname(mut self, rhs: Self) -> Self {
+                for index in 0..2_usize.pow((P + Q + R) as u32) {
+                    self.coefs[index] = self.coefs[index].clone().$opfname(&rhs.coefs[index]);
+                }
+                self
+            }
         }
-        self
-    }
+
+        impl<F, const P: usize, const Q: usize, const R: usize> $optrait<F> for Clif<F, P, Q, R>
+        where
+            [(); 2_usize.pow((P + Q + R) as u32)]:,
+            [(); P + Q + R + 1]:,
+            F: Clone + NumRef + NumAssignRef + Signed,
+        {
+            type Output = Self;
+
+            #[inline]
+            fn $opfname(self, rhs: F) -> Self {
+                Self::new(self.coefs.map(|val| val.$opfname(&rhs)))
+            }
+        }
+    };
 }
 
-impl<F, const P: usize, const Q: usize, const R: usize> AddAssign for Clif<F, P, Q, R>
-where
-    [(); 2_usize.pow((P + Q + R) as u32)]:,
-    [(); P + Q + R + 1]:,
-    F: Clone + NumRef + NumAssignRef + Signed,
-{
-    #[inline]
-    fn add_assign(&mut self, rhs: Self) {
-        for index in 0..2_usize.pow((P + Q + R) as u32) {
-            self.coefs[index] = self.coefs[index].clone() + &rhs.coefs[index];
-        }
-    }
-}
+impl_op_for_clif!(Add, add);
+impl_op_for_clif!(Mul, mul);
+impl_op_for_clif!(Sub, sub);
+impl_op_for_clif!(Div, div);
 
 const fn signature<const N: usize>(p: usize, q: usize, r: usize) -> [i8; N] {
     let mut res = [0; N];
