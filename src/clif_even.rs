@@ -34,6 +34,10 @@ where
     pub const INDEX_MAPPING: IndexMapping<{ 2_usize.pow((P + Q + R - 1) as u32) }> =
         even_index_mapping::<{ P + Q + R }>(&Clif::<F, P, Q, R>::BLADES);
 
+    /// maps Clif coefs index to ClifEven coefs index
+    pub const REVERSE_INDEX_MAPPING: IndexMapping<{ 2_usize.pow((P + Q + R) as u32) }> =
+        reverse_even_index_mapping::<{ P + Q + R }>(&Clif::<F, P, Q, R>::BLADES);
+
     pub const BLADES: EvenBlades<{ P + Q + R }> =
         even_blades::<{ P + Q + R }>(&Clif::<F, P, Q, R>::BLADES);
 
@@ -250,6 +254,29 @@ where
         if blades[index].grade() % 2 == 0 {
             res[res_index] = index;
             res_index += 1;
+        }
+        index += 1;
+    }
+    res
+}
+
+/// maps index of Clif<P, Q, R> coefs to index of ClifEven<P, Q, R> coefs
+const fn reverse_even_index_mapping<const N: usize>(
+    blades: &Blades<N>,
+) -> IndexMapping<{ 2_usize.pow(N as u32) }>
+where
+    [(); 2_usize.pow(N as u32)]:,
+{
+    let mut res = [0; 2_usize.pow(N as u32)];
+
+    let mut index = 0;
+    let mut res_index = 0;
+    while index < 2_usize.pow(N as u32) {
+        if blades[index].grade() % 2 == 0 {
+            res[index] = res_index;
+            res_index += 1;
+        } else {
+            res[index] = 2_usize.pow(N as u32); // add invalid index here
         }
         index += 1;
     }

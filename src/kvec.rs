@@ -322,11 +322,12 @@ where
                 if let Some((sign, blade_index)) = Clif::<F, P, Q, R>::GPROD_INDEX_TABLE
                     [index_self + Self::GRADE_OFFSET][index_other + grade_offset_other]
                 {
+                    let res_index = ClifEven::<F, P, Q, R>::REVERSE_INDEX_MAPPING[blade_index];
                     let prod = self.coefs[index_self].clone() * &other.coefs[index_other];
                     if sign > 0 {
-                        res[ClifEven::<F, P, Q, R>::INDEX_MAPPING[blade_index]] += prod;
+                        res[res_index] += prod;
                     } else {
-                        res[ClifEven::<F, P, Q, R>::INDEX_MAPPING[blade_index]] -= prod;
+                        res[res_index] -= prod;
                     }
                 }
             }
@@ -359,11 +360,12 @@ where
                 if let Some((sign, blade_index)) = Clif::<F, P, Q, R>::ANTIGPROD_INDEX_TABLE
                     [index_self + Self::GRADE_OFFSET][index_other + grade_offset_other]
                 {
+                    let res_index = ClifEven::<F, P, Q, R>::REVERSE_INDEX_MAPPING[blade_index];
                     let prod = self.coefs[index_self].clone() * &other.coefs[index_other];
                     if sign > 0 {
-                        res[ClifEven::<F, P, Q, R>::INDEX_MAPPING[blade_index]] += prod;
+                        res[res_index] += prod;
                     } else {
-                        res[ClifEven::<F, P, Q, R>::INDEX_MAPPING[blade_index]] -= prod;
+                        res[res_index] -= prod;
                     }
                 }
             }
@@ -589,5 +591,31 @@ mod tests {
         assert!((vec1 - vec2).coefs == [1.0 - 4.0, 2.0 - 5.0, 3.0 - 6.0]);
         assert!((vec1 / vec2).coefs == [1.0 / 4.0, 2.0 / 5.0, 3.0 / 6.0]);
         assert!((-vec1).coefs == [-1.0, -2.0, -3.0]);
+    }
+
+    #[test]
+    fn test_asd() {
+        let a = KVec::<f32, 1, 3, 0, 1>::new([0.0, 0.0, 0.0, 1.0]);
+        let b = KVec::<f32, 1, 3, 0, 1>::new([0.0, 1.0, 0.0, 1.0]);
+        let c = KVec::<f32, 1, 3, 0, 1>::new([-1.0, 0.0, 1.0, 1.0]);
+        let d = KVec::<f32, 1, 3, 0, 1>::new([0.0, 0.0, 1.0, 1.0]);
+
+        let v = KVec::<f32, 1, 3, 0, 1>::new([1.0, 1.0, 0.0, 1.0]);
+
+        let line_a = a.wedge(b);
+        let line_b = c.wedge(d);
+
+        let motor = line_a.antigprod_even(line_b.antireverse()).unitize();
+
+        dbg!(&motor);
+        let tt = v.transform_by(&motor);
+
+        let gt = motor
+            .to_clif()
+            .antigprod(&v.to_clif())
+            .antigprod(&motor.to_clif().antireverse())
+            .grade_project::<1>();
+
+        assert!(gt.is_close(tt, 0.001));
     }
 }

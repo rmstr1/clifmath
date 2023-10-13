@@ -112,6 +112,7 @@ where
         &self.coefs[7]
     }
 
+    /// Motor must be unitized.
     fn to_mat4_a_b(&self) -> (Mat4<F>, Mat4<F>)
     where
         F: num_traits::Float,
@@ -202,6 +203,7 @@ where
         )
     }
 
+    /// Motor must be unitized.
     pub fn to_mat4(&self) -> Mat4<F>
     where
         F: num_traits::Float,
@@ -210,6 +212,7 @@ where
         a + b
     }
 
+    /// Motor must be unitized.
     pub fn to_mat4_inv(&self) -> Mat4<F>
     where
         F: num_traits::Float,
