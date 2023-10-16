@@ -604,11 +604,7 @@ mod tests {
         dbg!(&motor);
         let tt = v.transform_by(&motor);
 
-        let gt = motor
-            .to_clif()
-            .antigprod(&v.to_clif())
-            .antigprod(&motor.to_clif().antireverse())
-            .grade_project::<1>();
+        let gt = motor.transform_kvec(v);
 
         assert!(gt.is_close(tt, 0.001));
     }

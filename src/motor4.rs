@@ -1,6 +1,8 @@
 use super::clif_even::ClifEven;
+use super::combinatorics::binomial;
 use super::kvec::KVec;
 use super::mat4::Mat4;
+use super::util::{Assert, IsTrue};
 use super::vec3::Vec3;
 use super::vec4::ProjVec4;
 use num_traits::{NumAssignRef, NumRef, Signed};
@@ -230,7 +232,22 @@ where
         self.transform_projvec4(proj_v).project_to_vec3()
     }
 
+    pub fn transform_kvec<const K: usize>(&self, other: KVec<F, K, 3, 0, 1>) -> KVec<F, K, 3, 0, 1>
+    where
+        Assert<{ K <= 3 + 0 + 1 }>: IsTrue,
+        [(); binomial(3 + 0 + 1, K)]:,
+        [(); 2_usize.pow((3 + 0 + 1) as u32)]:,
+        [(); 3 + 0 + 1 + 1]:,
+    {
+        let motor_clif = self.to_clif();
+        motor_clif
+            .antigprod(&other.clone().to_clif())
+            .antigprod(&motor_clif.antireverse())
+            .grade_project::<K>()
+    }
+
     // TODO: implement fast transformation without conversion to matrix.
+    /// NOTES: assumes self is unitized.
     #[inline]
     pub fn transform_projvec4(&self, v: ProjVec4<F>) -> ProjVec4<F>
     where
