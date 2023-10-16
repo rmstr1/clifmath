@@ -241,7 +241,7 @@ where
     {
         let motor_clif = self.to_clif();
         motor_clif
-            .antigprod(&other.clone().to_clif())
+            .antigprod(&other.to_clif())
             .antigprod(&motor_clif.antireverse())
             .grade_project::<K>()
     }
