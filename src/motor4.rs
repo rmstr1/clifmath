@@ -28,6 +28,21 @@ where
         Self::new(coefs)
     }
 
+    #[inline]
+    pub fn identity() -> Self {
+        let coefs = [
+            F::zero(),
+            F::zero(),
+            F::zero(),
+            F::zero(),
+            F::zero(),
+            F::zero(),
+            F::zero(),
+            F::one(),
+        ];
+        Self::new(coefs)
+    }
+
     /// expects input line to be unitized.
     #[inline]
     pub fn from_angle_and_line_and_distance(theta: F, line: KVec<F, 2, 3, 0, 1>, d: F) -> Self
@@ -274,20 +289,21 @@ mod tests {
         let v_tmat = v.transform_by(&motor);
 
         // Transform with antigeometric product
-        let vc = v.with_w(1.0).to_clif();
-        let mc = motor.to_clif();
-        let mc_arev = mc.antireverse();
-
-        let v_tgeom = mc
-            .antigprod(&vc)
-            .antigprod(&mc_arev)
-            .grade_project::<1>()
-            .project_to_vec3();
+        let v_tgeom = motor.transform_kvec(v.with_w(1.0)).project_to_vec3();
 
         dbg!(v_tmat);
         dbg!(v_tgeom);
-        assert!((v_tmat.x() - v_tgeom.x()).abs() < 0.0001);
-        assert!((v_tmat.y() - v_tgeom.y()).abs() < 0.0001);
-        assert!((v_tmat.z() - v_tgeom.z()).abs() < 0.0001);
+        assert!(v_tmat.is_close(v_tgeom, 0.0001));
+    }
+
+    #[test]
+    fn test_motor_identity() {
+        let motor = Motor4::identity();
+
+        let v = ProjVec4::new([1.0, 1.0, 1.0, 1.0]);
+
+        let v_transform = motor.transform_kvec(v);
+
+        assert!(v.is_close(v_transform, 0.0000001));
     }
 }
