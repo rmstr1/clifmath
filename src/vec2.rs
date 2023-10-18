@@ -1,5 +1,5 @@
 use super::kvec::KVec;
-use super::vec3::Vec3;
+use super::vec3::{ProjVec3, Vec3};
 use num_traits::{NumAssignRef, NumRef, Signed};
 
 pub type Vec2<F> = KVec<F, 1, 2, 0, 0>;
@@ -29,6 +29,11 @@ where
     #[inline]
     pub fn with_z(&self, z: F) -> Vec3<F> {
         Vec3::new([self.coefs[0].clone(), self.coefs[1].clone(), z])
+    }
+
+    #[inline]
+    pub fn with_w(&self, w: F) -> ProjVec3<F> {
+        ProjVec3::new([self.coefs[0].clone(), self.coefs[1].clone(), w])
     }
 
     pub fn project_onto(self, other: Self) -> Self

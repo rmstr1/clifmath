@@ -16,11 +16,11 @@ where
 pub type ProjVec4<F> = KVec<F, 1, 3, 0, 1>;
 
 #[inline]
-pub fn projvec4<F>(x: F, y: F, z: F, w: F) -> Vec4<F>
+pub fn projvec4<F>(x: F, y: F, z: F, w: F) -> ProjVec4<F>
 where
     F: Clone + NumRef + NumAssignRef + Signed,
 {
-    Vec4::new([x, y, z, w])
+    ProjVec4::new([x, y, z, w])
 }
 
 impl<F> ProjVec4<F>
