@@ -1,0 +1,73 @@
+use super::kvec::KVec;
+use super::vec3::Vec3;
+use num_traits::{NumAssignRef, NumRef, Signed};
+
+pub type Vec2<F> = KVec<F, 1, 2, 0, 0>;
+
+#[inline]
+pub const fn Vec2<F>(x: F, y: F) -> Vec2<F>
+where
+    F: Clone + NumRef + NumAssignRef + Signed,
+{
+    Vec2::new([x, y])
+}
+
+impl<F> Vec2<F>
+where
+    F: Clone + NumRef + NumAssignRef + Signed,
+{
+    #[inline]
+    pub fn x(&self) -> &F {
+        &self.coefs[0]
+    }
+
+    #[inline]
+    pub fn y(&self) -> &F {
+        &self.coefs[1]
+    }
+
+    #[inline]
+    pub fn with_z(&self, z: F) -> Vec3<F> {
+        Vec3::new([self.coefs[0].clone(), self.coefs[1].clone(), z])
+    }
+
+    pub fn project_onto(self, other: Self) -> Self
+    where
+        F: num_traits::Float,
+    {
+        let other_normalized = other.normalize();
+        other_normalized * self.dot(other_normalized)
+    }
+
+    pub fn reject_from(self, other: Self) -> Self
+    where
+        F: num_traits::Float,
+    {
+        self - self.project_onto(other)
+    }
+
+    // rotate around origin by theta
+    #[inline]
+    pub fn rotate(self, theta: F) -> Self
+    where
+        F: num_traits::Float,
+    {
+        let [x, y] = self.coefs;
+        Self::new([
+            x * theta.cos() - y * theta.sin(),
+            x * theta.sin() + y * theta.cos(),
+        ])
+    }
+
+    // rotate around point by theta
+    #[inline]
+    pub fn rotate_around(mut self, point: Self, theta: F) -> Self
+    where
+        F: num_traits::Float,
+    {
+        self -= point;
+        self.rotate(theta);
+        self += point;
+        self
+    }
+}

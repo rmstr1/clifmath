@@ -25,6 +25,7 @@ pub mod matn;
 pub mod motor4;
 pub mod rotor3;
 mod util;
+pub mod vec2;
 pub mod vec3;
 pub mod vec4;
 
