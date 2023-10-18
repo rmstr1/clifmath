@@ -37,6 +37,7 @@ TODO: even subalgebra dual => even subalgebra for N%2 == 0; odd subalgebra for N
 TODO: saturating sub for KVec wedge and antiwedge dimensions? == return 0Vec if dim saturates??
 TODO: remove copy trait bound so we can use BigInt?
 TODO: dot, wedge, add, mul: take other as ref??
+TODO: a motor / flector is an element of the dual of an Even Subalgebra (= Even Subalgebra iff number of grades in the clifford algebra is odd (Vector space dimension is even); Odd Subalgebra otherwise)
 
 journals:
 https://www.springer.com/journal/6

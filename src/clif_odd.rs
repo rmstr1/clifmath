@@ -178,7 +178,7 @@ where
     }
 }
 
-/// The antigprod for odd Clifford algebra is only odd if the dimension of the underlying vector space is odd (== number of grades in the clifford algebra is odd).
+/// The antigprod for an odd Clifford algebra is only odd if the dimension of the underlying vector space is odd (== number of grades in the clifford algebra is even).
 /// (Then the dual of ClifOdd is even)
 /// Only then is the Odd Clifford Algebra closed under the antigerometric product.
 impl<F, const P: usize, const Q: usize, const R: usize> ClifOdd<F, P, Q, R>
