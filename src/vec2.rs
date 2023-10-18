@@ -5,7 +5,7 @@ use num_traits::{NumAssignRef, NumRef, Signed};
 pub type Vec2<F> = KVec<F, 1, 2, 0, 0>;
 
 #[inline]
-pub const fn Vec2<F>(x: F, y: F) -> Vec2<F>
+pub const fn vec2<F>(x: F, y: F) -> Vec2<F>
 where
     F: Clone + NumRef + NumAssignRef + Signed,
 {
