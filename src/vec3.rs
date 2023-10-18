@@ -149,3 +149,37 @@ where
         Vec2::new([self.coefs[0].clone(), self.coefs[1].clone()]) / self.coefs[2].clone()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::clif::Clif;
+    use crate::util::display_table;
+
+    #[test]
+    fn test_asdf() {
+        println!("Clif::<_, 2, 0, 1> gprod cayley table:");
+        display_table(&Clif::<f32, 2, 0, 1>::GPROD_CAYLEY_TABLE);
+        println!("");
+
+        println!("Clif::<_, 2, 0, 1> anti gprod cayley table:");
+        display_table(&Clif::<f32, 2, 0, 1>::ANTIGPROD_CAYLEY_TABLE);
+        println!("");
+
+        dbg!(projvec3(1.0, 1.0, 1.0));
+        let c_v = projvec3(1.0, 1.0, 1.0).to_clif();
+        let rot_center = projvec3(1.0, 0.0, 1.0).to_clif();
+
+        let alpha = std::f64::consts::TAU * 0.25;
+
+        // motor3 == ClifOdd<_, 2, 0, 1>;
+        let mut motor3 = rot_center * (alpha / 2.0).sin();
+        motor3.coefs[7] = (alpha / 2.0).cos();
+
+        //motor3 = motor3.antigprod(&motor3);
+
+        dbg!(motor3.antigprod(&c_v).antigprod(&motor3.antireverse()));
+
+        //assert!(false)
+    }
+}
