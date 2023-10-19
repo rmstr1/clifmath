@@ -39,6 +39,7 @@ TODO: saturating sub for KVec wedge and antiwedge dimensions? == return 0Vec if 
 TODO: remove copy trait bound so we can use BigInt?
 TODO: dot, wedge, add, mul: take other as ref??
 TODO: a motor / flector is an element of the dual of an Even Subalgebra (= Even Subalgebra iff number of grades in the clifford algebra is odd (Vector space dimension is even); Odd Subalgebra otherwise)
+TODO: conformal GA, PARAVECTRORS; conformal GA with paravectors; multiple projective subspaces in confromal ga (e.g. Clie 2 1 u has eo = e0 + e2 or eo = e1 + e2, ...)
 
 journals:
 https://www.springer.com/journal/6
