@@ -67,16 +67,10 @@ where
     where
         F: num_traits::Float,
     {
-        let [x, y, z] = (t / F::from(2.0).unwrap()).coefs;
-        // bv from right normal; TODO: dont set coefs explicitly...
-        let bv = KVec::new([
-            z,         // e0e1
-            x,         // e1e2
-            -y,        // e0e2
-            F::zero(), // e1e3
-            F::zero(), // e2e3
-            F::zero(), // e0e3
-        ]);
+        let bv = ProjVec4::new([F::zero(), F::zero(), F::zero(), F::one()])
+            .wedge((t / -F::from(2.0).unwrap()).with_w(F::one())) // TODO: why the minus sign?
+            .right_complement();
+
         Self::from_scalar_and_bivec_and_antiscalar(F::zero(), bv, F::one())
     }
 
@@ -88,6 +82,7 @@ where
         F: num_traits::Float + std::fmt::Debug,
     {
         let half_angle = theta / F::from(2.0).unwrap();
+        // TODO: faster line from origin and axis
         let bv = ProjVec4::new([F::zero(), F::zero(), F::zero(), F::one()])
             .wedge(axis.with_w(F::one()))
             * half_angle.sin();
@@ -320,7 +315,7 @@ mod tests {
 
     #[test]
     fn test_motor4_translate() {
-        let motor = Motor4::from_translation_vector(Vec3::new([2.0, 1.0, 3.0]));
+        let motor = Motor4::from_translation_vector(Vec3::new([1.0, 2.0, 3.0]));
 
         let v = ProjVec4::new([2.0, 4.0, 6.0, 4.0]);
 
@@ -329,7 +324,7 @@ mod tests {
         dbg!(v_transform.project_to_vec3());
         assert!(v_transform
             .project_to_vec3()
-            .is_close(Vec3::new([2.5, 2.0, 4.5]), 0.0001));
+            .is_close(Vec3::new([1.5, 3.0, 4.5]), 0.0001));
 
         let motor_id = Motor4::identity();
         let motor_lerped = motor_id.lerp(&motor, 0.5);
@@ -338,6 +333,6 @@ mod tests {
         dbg!(v_transform_2.project_to_vec3());
         assert!(v_transform_2
             .project_to_vec3()
-            .is_close(Vec3::new([1.5, 1.5, 3.0]), 0.0001));
+            .is_close(Vec3::new([1.0, 2.0, 3.0]), 0.0001));
     }
 }
