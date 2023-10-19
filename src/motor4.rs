@@ -306,7 +306,7 @@ mod tests {
     #[test]
     fn test_motor4_rotate() {
         let motor =
-            Motor4::from_angle_and_axis(std::f64::consts::TAU * 0.5, Vec3::new([1.0, 2.0, 3.0]));
+            Motor4::from_angle_and_axis(std::f64::consts::TAU * 0.5, Vec3::new([1.0, 1.0, 1.0]));
 
         let v = ProjVec4::new([1.0, 2.0, 3.0, 1.0]);
 
