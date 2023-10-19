@@ -14,21 +14,6 @@ where
     F: Clone + NumRef + NumAssignRef + Signed,
 {
     #[inline]
-    pub fn from_scalar_and_bivec_and_antiscalar(s: F, bv: KVec<F, 2, 3, 0, 1>, a: F) -> Self {
-        let coefs = [
-            s,
-            bv.coefs[0].clone(), // e0e1
-            bv.coefs[1].clone(), // e1e2
-            bv.coefs[2].clone(), // e0e2
-            bv.coefs[3].clone(), // e1e3
-            bv.coefs[4].clone(), // e2e3
-            bv.coefs[5].clone(), // e0e3
-            a,
-        ];
-        Self::new(coefs)
-    }
-
-    #[inline]
     pub fn identity() -> Self {
         let coefs = [
             F::zero(),
@@ -39,6 +24,21 @@ where
             F::zero(),
             F::zero(),
             F::one(),
+        ];
+        Self::new(coefs)
+    }
+
+    #[inline]
+    pub fn from_scalar_and_bivec_and_antiscalar(s: F, bv: KVec<F, 2, 3, 0, 1>, a: F) -> Self {
+        let coefs = [
+            s,
+            bv.coefs[0].clone(), // e0e1
+            bv.coefs[1].clone(), // e1e2
+            bv.coefs[2].clone(), // e0e2
+            bv.coefs[3].clone(), // e1e3
+            bv.coefs[4].clone(), // e2e3
+            bv.coefs[5].clone(), // e0e3
+            a,
         ];
         Self::new(coefs)
     }

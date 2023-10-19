@@ -1,0 +1,121 @@
+use super::clif_odd::ClifOdd;
+use super::combinatorics::binomial;
+use super::kvec::KVec;
+use super::util::{Assert, IsTrue};
+use super::vec2::Vec2;
+use super::vec3::ProjVec3;
+use num_traits::{Float, NumAssignRef, NumRef, Signed};
+
+pub type Motor3<F> = ClifOdd<F, 2, 0, 1>;
+
+impl<F> Motor3<F>
+where
+    F: Clone + NumRef + NumAssignRef + Signed,
+{
+    #[inline]
+    pub fn identity() -> Self {
+        Self::new([F::zero(), F::zero(), F::zero(), F::one()])
+    }
+
+    #[inline]
+    pub fn from_vec_and_antiscalar(v: ProjVec3<F>, a: F) -> Self {
+        let [x, y, z] = v.coefs;
+        Self::new([x, y, z, a])
+    }
+
+    /// Motor corresponding to counterclockwise rotation around center by angle theta
+    #[inline]
+    pub fn from_center_and_angle(rotation_center: Vec2<F>, theta: F) -> Self
+    where
+        F: Float,
+    {
+        let thata_half = theta / F::from(2.0).unwrap();
+        let v = rotation_center.with_w(F::one()) * thata_half.sin();
+        let a = -thata_half.cos();
+        Self::from_vec_and_antiscalar(v, a)
+    }
+
+    /// Motor corresponding to translation by t
+    #[inline]
+    pub fn from_translation_vector(t: Vec2<F>) -> Self
+    where
+        F: Float,
+    {
+        let [x, y] = t.coefs;
+        let right_normal = Vec2::new([y, -x]);
+        let v = (right_normal / F::from(2.0).unwrap()).with_w(F::zero());
+        Self::from_vec_and_antiscalar(v, F::one())
+    }
+
+    #[inline]
+    pub fn v(&self) -> ProjVec3<F> {
+        ProjVec3::new([
+            self.coefs[0].clone(), // e0e1
+            self.coefs[1].clone(), // e1e2
+            self.coefs[2].clone(), // e0e2
+        ])
+    }
+
+    #[inline]
+    pub const fn a(&self) -> &F {
+        &self.coefs[3]
+    }
+
+    pub fn transform_kvec<const K: usize>(&self, other: KVec<F, K, 2, 0, 1>) -> KVec<F, K, 2, 0, 1>
+    where
+        Assert<{ K <= 2 + 0 + 1 }>: IsTrue,
+        [(); binomial(2 + 0 + 1, K)]:,
+        [(); 2_usize.pow((2 + 0 + 1) as u32)]:,
+        [(); 2 + 0 + 1 + 1]:,
+    {
+        let motor_clif = self.to_clif();
+        motor_clif
+            .antigprod(&other.to_clif())
+            .antigprod(&motor_clif.antireverse())
+            .grade_project::<K>()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_motor3_identity() {
+        let motor = Motor3::identity();
+
+        let v = ProjVec3::new([1.0, 1.0, 1.0]);
+
+        let v_transform = motor.transform_kvec(v);
+        assert!(v.is_close(v_transform, 0.0000001));
+    }
+
+    #[test]
+    fn test_motor3_rotate() {
+        let motor =
+            Motor3::from_center_and_angle(Vec2::new([1.0, 1.0]), std::f64::consts::TAU * 0.25);
+
+        let v = ProjVec3::new([2.0, 1.0, 1.0]);
+
+        let v_transform = motor.transform_kvec(v);
+
+        dbg!(v_transform);
+        assert!(v_transform
+            .project_to_vec2()
+            .is_close(Vec2::new([1.0, 2.0]), 0.0001));
+    }
+
+    #[test]
+    fn test_motor3_translate() {
+        let motor = Motor3::from_translation_vector(Vec2::new([2.0, 1.0]));
+
+        let v = ProjVec3::new([2.0, 4.0, 4.0]);
+
+        let v_transform = motor.transform_kvec(v);
+
+        dbg!(v_transform);
+        assert!(v_transform
+            .project_to_vec2()
+            .is_close(Vec2::new([2.5, 2.0]), 0.0001));
+    }
+}

@@ -23,6 +23,7 @@ pub mod kvec;
 pub mod mat3;
 pub mod mat4;
 pub mod matn;
+pub mod motor3;
 pub mod motor4;
 pub mod rotor3;
 mod util;
