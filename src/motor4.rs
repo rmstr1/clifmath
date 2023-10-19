@@ -79,7 +79,7 @@ where
     #[inline]
     pub fn from_angle_and_axis(theta: F, axis: KVec<F, 1, 3, 0, 0>) -> Self
     where
-        F: num_traits::Float + std::fmt::Debug,
+        F: num_traits::Float,
     {
         let half_angle = theta / F::from(2.0).unwrap();
         // TODO: faster line from origin and axis
