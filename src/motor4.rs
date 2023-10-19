@@ -53,7 +53,8 @@ where
         let half_distance = d / F::from(2.0).unwrap();
         let s = -half_distance * half_angle.sin();
         let a = half_angle.cos();
-        let mut bv = line * (half_angle).sin();
+        let mut bv = line * half_angle.sin();
+        // TODO: dont set coefs explicitly...
         bv.coefs[0] -= line.coefs[4] * half_distance * half_angle.cos(); // e0e1 - e2e3
         bv.coefs[2] += line.coefs[3] * half_distance * half_angle.cos(); // e0e2 + e1e3
         bv.coefs[1] -= line.coefs[5] * half_distance * half_angle.cos(); // e1e2 - e0e3
@@ -67,9 +68,10 @@ where
         F: num_traits::Float,
     {
         let [x, y, z] = (t / F::from(2.0).unwrap()).coefs;
+        // bv from right normal; TODO: dont set coefs explicitly...
         let bv = KVec::new([
-            x,         // e0e1
-            z,         // e1e2
+            z,         // e0e1
+            x,         // e1e2
             -y,        // e0e2
             F::zero(), // e1e3
             F::zero(), // e2e3
@@ -83,18 +85,12 @@ where
     #[inline]
     pub fn from_angle_and_axis(theta: F, axis: KVec<F, 1, 3, 0, 0>) -> Self
     where
-        F: num_traits::Float,
+        F: num_traits::Float + std::fmt::Debug,
     {
         let half_angle = theta / F::from(2.0).unwrap();
-        let [x, y, z] = (axis * half_angle.sin()).coefs;
-        let bv = KVec::new([
-            F::zero(), // e0e1
-            F::zero(), // e1e2
-            F::zero(), // e0e2
-            -x,        // e1e3
-            -y,        // e2e3
-            -z,        // e0e3
-        ]);
+        let bv = ProjVec4::new([F::zero(), F::zero(), F::zero(), F::one()])
+            .wedge(axis.with_w(F::one()))
+            * half_angle.sin();
         Self::from_scalar_and_bivec_and_antiscalar(half_angle.cos(), bv, F::zero())
     }
 
@@ -305,5 +301,43 @@ mod tests {
         let v_transform = motor.transform_kvec(v);
 
         assert!(v.is_close(v_transform, 0.0000001));
+    }
+
+    #[test]
+    fn test_motor4_rotate() {
+        let motor =
+            Motor4::from_angle_and_axis(std::f64::consts::TAU * 0.5, Vec3::new([1.0, 2.0, 3.0]));
+
+        let v = ProjVec4::new([1.0, 2.0, 3.0, 1.0]);
+
+        let v_transform = motor.transform_kvec(v);
+
+        dbg!(v_transform.project_to_vec3());
+        assert!(v_transform
+            .project_to_vec3()
+            .is_close(Vec3::new([3.0, 2.0, 1.0]), 0.0001));
+    }
+
+    #[test]
+    fn test_motor4_translate() {
+        let motor = Motor4::from_translation_vector(Vec3::new([2.0, 1.0, 3.0]));
+
+        let v = ProjVec4::new([2.0, 4.0, 6.0, 4.0]);
+
+        let v_transform = motor.transform_kvec(v);
+
+        dbg!(v_transform.project_to_vec3());
+        assert!(v_transform
+            .project_to_vec3()
+            .is_close(Vec3::new([2.5, 2.0, 4.5]), 0.0001));
+
+        let motor_id = Motor4::identity();
+        let motor_lerped = motor_id.lerp(&motor, 0.5);
+
+        let v_transform_2 = motor_lerped.transform_kvec(v);
+        dbg!(v_transform_2.project_to_vec3());
+        assert!(v_transform_2
+            .project_to_vec3()
+            .is_close(Vec3::new([1.5, 1.5, 3.0]), 0.0001));
     }
 }

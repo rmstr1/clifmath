@@ -84,7 +84,7 @@ mod tests {
     fn test_motor3_identity() {
         let motor = Motor3::identity();
 
-        let v = ProjVec3::new([1.0, 1.0, 1.0]);
+        let v = ProjVec3::new([3.0, 2.0, 1.0]);
 
         let v_transform = motor.transform_kvec(v);
         assert!(v.is_close(v_transform, 0.0000001));
@@ -113,9 +113,18 @@ mod tests {
 
         let v_transform = motor.transform_kvec(v);
 
-        dbg!(v_transform);
+        dbg!(v_transform.project_to_vec2());
         assert!(v_transform
             .project_to_vec2()
             .is_close(Vec2::new([2.5, 2.0]), 0.0001));
+
+        let motor_id = Motor3::identity();
+        let motor_lerped = motor_id.lerp(&motor, 0.5);
+
+        let v_transform_2 = motor_lerped.transform_kvec(v);
+        dbg!(v_transform_2.project_to_vec2());
+        assert!(v_transform_2
+            .project_to_vec2()
+            .is_close(Vec2::new([1.5, 1.5]), 0.0001));
     }
 }
