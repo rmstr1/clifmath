@@ -19,7 +19,7 @@ where
 
 impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> KVec<F, K, P, Q, R>
 where
-    Assert<{ K <= P + Q + R }>: IsTrue,
+    //Assert<{ K <= P + Q + R }>: IsTrue, // TODO: reintroduce this assertion at some point
     [(); binomial(P + Q + R, K)]:,
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); P + Q + R + 1]:,
@@ -225,7 +225,6 @@ where
     ) -> KVec<F, { P + Q + R - K }, P, Q, R>
     where
         [(); binomial(P + Q + R, P + Q + R - K)]:,
-        Assert<{ P + Q + R - K <= P + Q + R }>: IsTrue,
     {
         let grade_offset_res: usize = KVec::<F, { P + Q + R - K }, P, Q, R>::GRADE_OFFSET;
 
@@ -248,7 +247,6 @@ where
     pub fn left_complement(self) -> KVec<F, { P + Q + R - K }, P, Q, R>
     where
         [(); binomial(P + Q + R, P + Q + R - K)]:,
-        Assert<{ P + Q + R - K <= P + Q + R }>: IsTrue,
     {
         self.dualization_core(&Clif::<F, P, Q, R>::LEFT_COMPLEMENT_SIGNS)
     }
@@ -257,7 +255,6 @@ where
     pub fn right_complement(self) -> KVec<F, { P + Q + R - K }, P, Q, R>
     where
         [(); binomial(P + Q + R, P + Q + R - K)]:,
-        Assert<{ P + Q + R - K <= P + Q + R }>: IsTrue,
     {
         self.dualization_core(&Clif::<F, P, Q, R>::RIGHT_COMPLEMENT_SIGNS)
     }
@@ -379,7 +376,6 @@ macro_rules! impl_op_for_kvec {
             [(); 2_usize.pow((P + Q + R) as u32)]:,
             [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
-            Assert<{ K <= P + Q + R }>: IsTrue,
             F: Clone + NumRef + NumAssignRef + Signed,
         {
             type Output = Self;
@@ -399,7 +395,6 @@ macro_rules! impl_op_for_kvec {
             [(); 2_usize.pow((P + Q + R) as u32)]:,
             [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
-            Assert<{ K <= P + Q + R }>: IsTrue,
             F: Clone + NumRef + NumAssignRef + Signed,
         {
             type Output = Self;
@@ -419,7 +414,6 @@ macro_rules! impl_op_for_kvec {
             [(); 2_usize.pow((P + Q + R) as u32)]:,
             [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
-            Assert<{ K <= P + Q + R }>: IsTrue,
             F: Clone + NumRef + NumAssignRef + Signed,
         {
             type Output = Self;
