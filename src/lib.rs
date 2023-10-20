@@ -18,7 +18,7 @@ pub mod blade_encoding;
 pub mod clif;
 pub mod clif_even;
 pub mod clif_odd;
-mod combinatorics;
+pub mod combinatorics;
 pub mod kvec;
 pub mod mat3;
 pub mod mat4;

@@ -31,7 +31,7 @@ pub const fn binomial(n: usize, mut k: usize) -> usize {
 /// Computes the parity of reverting a permutation of n elements with neighbour-swaps.
 /// i.e. returns 1 if the permutation can be reverted in an even number of neighbour-swaps,
 /// -1 if it can be reverted in an odd number of neighbour-swaps.
-pub const fn reversion_parity(n: usize) -> i8 {
+pub(crate) const fn reversion_parity(n: usize) -> i8 {
     if ((n as i32 - 1) * n as i32 / 2) % 2 == 0 {
         1
     } else {
@@ -44,7 +44,7 @@ pub const fn reversion_parity(n: usize) -> i8 {
 /// In: Wang, L. (eds) Computing and Combinatorics. COCOON 2005.
 /// Lecture Notes in Computer Science, vol 3595. Springer, Berlin, Heidelberg.
 /// https://doi.org/10.1007/11533719_58
-pub const fn generate_combinations_cool_lex_order<const N: usize, const K: usize>(
+pub(crate) const fn generate_combinations_cool_lex_order<const N: usize, const K: usize>(
 ) -> [BladeEncoding<N>; binomial(N, K)] {
     let mut res = [BladeEncoding::<N>::empty(); binomial(N, K)];
     let mut state = [false; N];
@@ -93,7 +93,7 @@ pub const fn generate_combinations_cool_lex_order<const N: usize, const K: usize
 /// returns array of K-Blades for a basis of dimension N (i.e. choose K of N basis vectors, for K = 0..=N)
 /// ordered by ascending K, and in "cool-lex" order for combinations of the same K;
 /// TODO: lexicographical order?
-pub const fn generate_blades<const N: usize>() -> [BladeEncoding<N>; 2_usize.pow(N as u32)] {
+pub(crate) const fn generate_blades<const N: usize>() -> [BladeEncoding<N>; 2_usize.pow(N as u32)] {
     let mut res = [BladeEncoding::<N>::empty(); 2_usize.pow(N as u32)];
 
     let mut index = 0;
