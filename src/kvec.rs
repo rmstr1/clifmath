@@ -493,17 +493,16 @@ impl_assign_op_for_kvec!(RemAssign, rem_assign);
 
 impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> Neg for KVec<F, K, P, Q, R>
 where
-    [(); 2_usize.pow((P + Q + R) as u32)]:,
-    [(); P + Q + R + 1]:,
     [(); binomial(P + Q + R, K)]:,
-    Assert<{ K <= P + Q + R }>: IsTrue,
     F: Clone + NumRef + NumAssignRef + Signed,
 {
     type Output = Self;
 
     #[inline]
     fn neg(self) -> Self {
-        Self::new(self.coefs.map(|val| -val))
+        Self {
+            coefs: self.coefs.map(|val| -val),
+        }
     }
 }
 
