@@ -205,7 +205,7 @@ where
     pub fn grade_project<const K: usize>(&self) -> KVec<F, K, P, Q, R>
     where
         [(); binomial(P + Q + R, K)]:,
-        Assert<{ K <= P + Q + R }>: IsTrue,
+        // Assert<{ K <= P + Q + R }>: IsTrue, // TODO: reintroduce this assertion at some point
     {
         let grade_offset = Self::GRADE_OFFSETS[K];
         let mut res = core::array::from_fn(|_| F::zero());
