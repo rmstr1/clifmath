@@ -438,10 +438,7 @@ macro_rules! impl_assign_op_for_kvec {
         impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait
             for KVec<F, K, P, Q, R>
         where
-            [(); 2_usize.pow((P + Q + R) as u32)]:,
-            [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
-            Assert<{ K <= P + Q + R }>: IsTrue,
             F: Clone + NumRef + NumAssignRef + Signed,
         {
             #[inline]
@@ -455,10 +452,7 @@ macro_rules! impl_assign_op_for_kvec {
         impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<&Self>
             for KVec<F, K, P, Q, R>
         where
-            [(); 2_usize.pow((P + Q + R) as u32)]:,
-            [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
-            Assert<{ K <= P + Q + R }>: IsTrue,
             F: Clone + NumRef + NumAssignRef + Signed,
         {
             #[inline]
@@ -472,10 +466,7 @@ macro_rules! impl_assign_op_for_kvec {
         impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<F>
             for KVec<F, K, P, Q, R>
         where
-            [(); 2_usize.pow((P + Q + R) as u32)]:,
-            [(); P + Q + R + 1]:,
             [(); binomial(P + Q + R, K)]:,
-            Assert<{ K <= P + Q + R }>: IsTrue,
             F: Clone + NumRef + NumAssignRef + Signed,
         {
             #[inline]
