@@ -86,7 +86,7 @@ where
         let bv = ProjVec4::new([F::zero(), F::zero(), F::zero(), F::one()])
             .wedge(axis.with_w(F::one()))
             * half_angle.sin();
-        Self::from_scalar_and_bivec_and_antiscalar(half_angle.cos(), bv, F::zero())
+        Self::from_scalar_and_bivec_and_antiscalar(F::zero(), bv, half_angle.cos())
     }
 
     #[inline]
@@ -291,7 +291,7 @@ mod tests {
     fn test_motor_identity() {
         let motor = Motor4::identity();
 
-        let v = ProjVec4::new([1.0, 1.0, 1.0, 1.0]);
+        let v = ProjVec4::new([3.0, 2.0, 1.0, 1.0]);
 
         let v_transform = motor.transform_kvec(v);
 
