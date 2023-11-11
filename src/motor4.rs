@@ -1,5 +1,3 @@
-use std::fmt::Debug;
-
 use super::clif_even::ClifEven;
 use super::combinatorics::binomial;
 use super::kvec::KVec;
