@@ -1,3 +1,5 @@
+use std::fmt::Debug;
+
 use super::clif_even::ClifEven;
 use super::combinatorics::binomial;
 use super::kvec::KVec;
@@ -63,15 +65,25 @@ where
 
     /// Motor corresponding to translation by t
     #[inline]
-    pub fn from_translation_vector(t: KVec<F, 1, 3, 0, 0>) -> Self
-    where
-        F: num_traits::Float,
-    {
-        let bv = ProjVec4::new([F::zero(), F::zero(), F::zero(), F::one()])
-            .wedge((t / -F::from(2.0).unwrap()).with_w(F::one())) // TODO: why the minus sign?
-            .right_complement();
+    pub fn from_translation_vector(t: KVec<F, 1, 3, 0, 0>) -> Self {
+        let origin = ProjVec4::new([F::zero(), F::zero(), F::zero(), F::one()]);
+        Self::translation_from_p_to_q(origin, t.with_w(F::one()))
+    }
 
-        Self::from_scalar_and_bivec_and_antiscalar(F::zero(), bv, F::one())
+    #[inline]
+    pub fn translation_from_p_to_q(p: ProjVec4<F>, q: ProjVec4<F>) -> Self {
+        (q + &p)
+            .to_clif()
+            .antigprod(&p.antireverse().to_clif())
+            .project_to_clif_even()
+    }
+
+    #[inline]
+    pub fn screw_motion_from_from_lines(l: KVec<F, 2, 3, 0, 1>, k: KVec<F, 2, 3, 0, 1>) -> Self {
+        (l + &k)
+            .to_clif()
+            .antigprod(&k.antireverse().to_clif())
+            .project_to_clif_even()
     }
 
     /// Motor corresponding to rotation around axis through origin by theta
@@ -321,13 +333,14 @@ mod tests {
 
         let v_transform = motor.transform_kvec(v);
 
+        dbg!(motor);
         dbg!(v_transform.project_to_vec3());
         assert!(v_transform
             .project_to_vec3()
             .is_close(Vec3::new([1.5, 3.0, 4.5]), 0.0001));
 
         let motor_id = Motor4::identity();
-        let motor_lerped = motor_id.lerp(&motor, 0.5);
+        let motor_lerped = motor_id.lerp(&motor.unitize(), 0.5);
 
         let v_transform_2 = motor_lerped.transform_kvec(v);
         dbg!(v_transform_2.project_to_vec3());

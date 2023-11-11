@@ -1,4 +1,5 @@
 use super::blade_encoding::BladeEncoding;
+use super::clif_even::ClifEven;
 use super::combinatorics::{binomial, generate_blades};
 use super::kvec::KVec;
 use super::util::{Assert, IsTrue};
@@ -215,6 +216,23 @@ where
             index += 1;
         }
         KVec::<F, K, P, Q, R>::new(res)
+    }
+
+    #[inline]
+    pub fn project_to_clif_even(&self) -> ClifEven<F, P, Q, R>
+    where
+        [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
+    {
+        let mut res = core::array::from_fn(|_| F::zero());
+
+        for (coef, mapped_index) in res
+            .iter_mut()
+            .zip(ClifEven::<F, P, Q, R>::INDEX_MAPPING.iter())
+        {
+            *coef = self.coefs[*mapped_index].clone();
+        }
+
+        ClifEven::new(res)
     }
 }
 
