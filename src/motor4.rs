@@ -65,20 +65,27 @@ where
     #[inline]
     pub fn from_translation_vector(t: KVec<F, 1, 3, 0, 0>) -> Self {
         let origin = ProjVec4::new([F::zero(), F::zero(), F::zero(), F::one()]);
-        Self::translation_from_p_to_q(origin, t.with_w(F::one()))
+        t.with_w(F::one() + F::one()) // center point between origin and t
+            .to_clif()
+            .antigprod(&origin.antireverse().to_clif())
+            .project_to_clif_even()
     }
 
+    /// translation from p to q
     #[inline]
     pub fn translation_from_p_to_q(p: ProjVec4<F>, q: ProjVec4<F>) -> Self {
-        (q + &p)
+        (p.clone() * q.w() + q * p.w())
             .to_clif()
             .antigprod(&p.antireverse().to_clif())
             .project_to_clif_even()
     }
 
-    /// screw motion that would transform line l onto line k
+    /// screw motion that would transform unitized line l onto line k
     #[inline]
-    pub fn screw_motion_from_from_lines(l: KVec<F, 2, 3, 0, 1>, k: KVec<F, 2, 3, 0, 1>) -> Self {
+    pub fn screw_motion_from_unitized_lines(
+        l: KVec<F, 2, 3, 0, 1>,
+        k: KVec<F, 2, 3, 0, 1>,
+    ) -> Self {
         (k + &l)
             .to_clif()
             .antigprod(&l.antireverse().to_clif())
@@ -325,7 +332,7 @@ mod tests {
     }
 
     #[test]
-    fn test_motor4_from_lines() {
+    fn test_motor4_from_unitized_lines() {
         let a = ProjVec4::new([0.0, 0.0, 0.0, 1.0]);
         let b = ProjVec4::new([0.0, 1.0, 0.0, 1.0]);
         let c = ProjVec4::new([1.0, 1.0, 0.0, 1.0]);
@@ -333,7 +340,7 @@ mod tests {
         let ab = a.wedge(b);
         let bc = b.wedge(c);
 
-        let motor = Motor4::screw_motion_from_from_lines(ab, bc);
+        let motor = Motor4::screw_motion_from_unitized_lines(ab, bc);
 
         let v = ProjVec4::new([1.0, 2.0, 3.0, 1.0]);
 

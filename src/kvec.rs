@@ -423,6 +423,22 @@ macro_rules! impl_op_for_kvec {
                 Self::new(self.coefs.map(|val| val.$opfname(&rhs)))
             }
         }
+
+        impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<&F>
+            for KVec<F, K, P, Q, R>
+        where
+            [(); 2_usize.pow((P + Q + R) as u32)]:,
+            [(); P + Q + R + 1]:,
+            [(); binomial(P + Q + R, K)]:,
+            F: Clone + NumRef + NumAssignRef + Signed,
+        {
+            type Output = Self;
+
+            #[inline]
+            fn $opfname(self, rhs: &F) -> Self {
+                Self::new(self.coefs.map(|val| val.$opfname(rhs)))
+            }
+        }
     };
 }
 
