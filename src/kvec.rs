@@ -2,7 +2,7 @@ use super::clif::{CayleyTable, Clif};
 use super::combinatorics::binomial;
 use super::util::{Assert, IsTrue};
 use crate::clif_even::ClifEven;
-use num_traits::{NumAssignRef, NumRef, Signed};
+use num_traits::{NumAssignRef, NumRef, Pow, Signed};
 use std::ops::{
     Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Rem, RemAssign, Sub, SubAssign,
 };
@@ -292,6 +292,14 @@ where
         F: num_traits::Signed,
     {
         Self::new(self.coefs.map(|val| val.signum()))
+    }
+
+    #[inline]
+    pub fn pow(self, exponent: F) -> Self
+    where
+        F: num_traits::Signed + Pow<F, Output = F>,
+    {
+        Self::new(self.coefs.map(|val| val.pow(exponent.clone())))
     }
 
     /// gprod of two even blades is part of the even subalgebra
