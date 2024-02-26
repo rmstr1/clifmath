@@ -31,6 +31,20 @@ pub mod vec2;
 pub mod vec3;
 pub mod vec4;
 
+pub use crate::clif::Clif;
+pub use crate::clif_even::ClifEven;
+pub use crate::clif_odd::ClifOdd;
+pub use crate::kvec::KVec;
+pub use crate::mat3::Mat3;
+pub use crate::mat4::Mat4;
+pub use crate::matn::MatN;
+pub use crate::motor3::Motor3;
+pub use crate::motor4::Motor4;
+pub use crate::rotor3::Rotor3;
+pub use crate::vec2::Vec2;
+pub use crate::vec3::{projvec3, vec3, ProjVec3, Vec3};
+pub use crate::vec4::{projvec4, vec4, ProjVec4, Vec4};
+
 /*
 TODO: unitize and normalize: divide only basis elements participating in norm calculation?
 TODO: even subalgebra dual => even subalgebra for N%2 == 0; odd subalgebra for N % 2 != 0
