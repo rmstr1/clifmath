@@ -15,21 +15,21 @@
 #![allow(long_running_const_eval)]
 
 pub mod blade_encoding;
-pub mod clif;
-pub mod clif_even;
-pub mod clif_odd;
+mod clif;
+mod clif_even;
+mod clif_odd;
 pub mod combinatorics;
-pub mod kvec;
-pub mod mat3;
-pub mod mat4;
-pub mod matn;
-pub mod motor3;
-pub mod motor4;
-pub mod rotor3;
+mod kvec;
+mod mat3;
+mod mat4;
+mod matn;
+mod motor3;
+mod motor4;
+mod rotor3;
 pub mod util;
-pub mod vec2;
-pub mod vec3;
-pub mod vec4;
+mod vec2;
+mod vec3;
+mod vec4;
 
 pub use crate::clif::Clif;
 pub use crate::clif_even::ClifEven;
