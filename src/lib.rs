@@ -41,7 +41,7 @@ pub use crate::matn::MatN;
 pub use crate::motor3::Motor3;
 pub use crate::motor4::Motor4;
 pub use crate::rotor3::Rotor3;
-pub use crate::vec2::Vec2;
+pub use crate::vec2::{vec2, Vec2};
 pub use crate::vec3::{projvec3, vec3, ProjVec3, Vec3};
 pub use crate::vec4::{projvec4, vec4, ProjVec4, Vec4};
 
