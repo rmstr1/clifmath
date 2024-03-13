@@ -376,42 +376,8 @@ where
     }
 }
 
-macro_rules! impl_op_for_kvec {
+macro_rules! impl_elementwise_op_for_kvec {
     ($optrait:ident, $opfname:ident) => {
-        impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait
-            for KVec<F, K, P, Q, R>
-        where
-            [(); binomial(P + Q + R, K)]:,
-            F: Clone + NumRef + NumAssignRef + Signed,
-        {
-            type Output = Self;
-
-            #[inline]
-            fn $opfname(mut self, rhs: Self) -> Self {
-                for index in 0..binomial(P + Q + R, K) {
-                    self.coefs[index] = self.coefs[index].clone().$opfname(&rhs.coefs[index]);
-                }
-                self
-            }
-        }
-
-        impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<&Self>
-            for KVec<F, K, P, Q, R>
-        where
-            [(); binomial(P + Q + R, K)]:,
-            F: Clone + NumRef + NumAssignRef + Signed,
-        {
-            type Output = Self;
-
-            #[inline]
-            fn $opfname(mut self, rhs: &Self) -> Self {
-                for index in 0..binomial(P + Q + R, K) {
-                    self.coefs[index] = self.coefs[index].clone().$opfname(&rhs.coefs[index]);
-                }
-                self
-            }
-        }
-
         impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<F>
             for KVec<F, K, P, Q, R>
         where
@@ -446,37 +412,59 @@ macro_rules! impl_op_for_kvec {
     };
 }
 
+macro_rules! impl_op_for_kvec {
+    ($optrait:ident, $opfname:ident, $rhs:ty) => {
+        impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<$rhs>
+            for KVec<F, K, P, Q, R>
+        where
+            [(); binomial(P + Q + R, K)]:,
+            F: Clone + NumRef + NumAssignRef + Signed,
+        {
+            type Output = Self;
+
+            #[inline]
+            fn $opfname(mut self, rhs: $rhs) -> Self {
+                for index in 0..binomial(P + Q + R, K) {
+                    self.coefs[index] = self.coefs[index].clone().$opfname(&rhs.coefs[index]);
+                }
+                self
+            }
+        }
+    };
+
+    ($optrait:ident, $opfname:ident) => {
+        impl_op_for_kvec!($optrait, $opfname, Self);
+        impl_op_for_kvec!($optrait, $opfname, &Self);
+    };
+}
+
 macro_rules! impl_assign_op_for_kvec {
+    ($optrait:ident, $opfname:ident, $rhs:ty) => {
+        // KVec (op) KVec
+        impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<$rhs>
+            for KVec<F, K, P, Q, R>
+        where
+            [(); binomial(P + Q + R, K)]:,
+            F: Clone + NumRef + NumAssignRef + Signed,
+        {
+            #[inline]
+            fn $opfname(&mut self, rhs: $rhs) {
+                for index in 0..binomial(P + Q + R, K) {
+                    self.coefs[index].$opfname(&rhs.coefs[index]);
+                }
+            }
+        }
+    };
+
+    ($optrait:ident, $opfname:ident) => {
+        impl_assign_op_for_kvec!($optrait, $opfname, Self);
+        impl_assign_op_for_kvec!($optrait, $opfname, &Self);
+    };
+}
+
+macro_rules! impl_elementwise_assign_op_for_kvec {
     ($optrait:ident, $opfname:ident) => {
         // KVec (op) KVec
-        impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait
-            for KVec<F, K, P, Q, R>
-        where
-            [(); binomial(P + Q + R, K)]:,
-            F: Clone + NumRef + NumAssignRef + Signed,
-        {
-            #[inline]
-            fn $opfname(&mut self, rhs: Self) {
-                for index in 0..binomial(P + Q + R, K) {
-                    self.coefs[index].$opfname(&rhs.coefs[index]);
-                }
-            }
-        }
-
-        impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<&Self>
-            for KVec<F, K, P, Q, R>
-        where
-            [(); binomial(P + Q + R, K)]:,
-            F: Clone + NumRef + NumAssignRef + Signed,
-        {
-            #[inline]
-            fn $opfname(&mut self, rhs: &Self) {
-                for index in 0..binomial(P + Q + R, K) {
-                    self.coefs[index].$opfname(&rhs.coefs[index]);
-                }
-            }
-        }
-
         impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<F>
             for KVec<F, K, P, Q, R>
         where
@@ -490,6 +478,20 @@ macro_rules! impl_assign_op_for_kvec {
                 }
             }
         }
+
+        impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<&F>
+            for KVec<F, K, P, Q, R>
+        where
+            [(); binomial(P + Q + R, K)]:,
+            F: Clone + NumRef + NumAssignRef + Signed,
+        {
+            #[inline]
+            fn $opfname(&mut self, rhs: &F) {
+                for index in 0..binomial(P + Q + R, K) {
+                    self.coefs[index].$opfname(rhs);
+                }
+            }
+        }
     };
 }
 
@@ -499,11 +501,23 @@ impl_op_for_kvec!(Div, div);
 impl_op_for_kvec!(Mul, mul);
 impl_op_for_kvec!(Rem, rem);
 
+impl_elementwise_op_for_kvec!(Add, add);
+impl_elementwise_op_for_kvec!(Sub, sub);
+impl_elementwise_op_for_kvec!(Div, div);
+impl_elementwise_op_for_kvec!(Mul, mul);
+impl_elementwise_op_for_kvec!(Rem, rem);
+
 impl_assign_op_for_kvec!(AddAssign, add_assign);
 impl_assign_op_for_kvec!(SubAssign, sub_assign);
 impl_assign_op_for_kvec!(DivAssign, div_assign);
 impl_assign_op_for_kvec!(MulAssign, mul_assign);
 impl_assign_op_for_kvec!(RemAssign, rem_assign);
+
+impl_elementwise_assign_op_for_kvec!(AddAssign, add_assign);
+impl_elementwise_assign_op_for_kvec!(SubAssign, sub_assign);
+impl_elementwise_assign_op_for_kvec!(DivAssign, div_assign);
+impl_elementwise_assign_op_for_kvec!(MulAssign, mul_assign);
+impl_elementwise_assign_op_for_kvec!(RemAssign, rem_assign);
 
 impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> Neg for KVec<F, K, P, Q, R>
 where
