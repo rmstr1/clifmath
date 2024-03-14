@@ -2,7 +2,6 @@ use super::blade_encoding::BladeEncoding;
 use super::clif_even::ClifEven;
 use super::combinatorics::{binomial, generate_blades};
 use super::kvec::KVec;
-use super::util::{Assert, IsTrue};
 use num_traits::{NumAssignRef, NumRef, Signed};
 use std::ops::{Add, Div, Mul, Sub};
 
@@ -206,7 +205,6 @@ where
     pub fn grade_project<const K: usize>(&self) -> KVec<F, K, P, Q, R>
     where
         [(); binomial(P + Q + R, K)]:,
-        // Assert<{ K <= P + Q + R }>: IsTrue, // TODO: reintroduce this assertion at some point
     {
         let grade_offset = Self::GRADE_OFFSETS[K];
         let mut res = core::array::from_fn(|_| F::zero());
