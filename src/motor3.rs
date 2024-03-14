@@ -1,7 +1,6 @@
 use super::clif_odd::ClifOdd;
 use super::combinatorics::binomial;
 use super::kvec::KVec;
-use super::util::{Assert, IsTrue};
 use super::vec2::Vec2;
 use super::vec3::ProjVec3;
 use num_traits::{Float, NumAssignRef, NumRef, Signed};
@@ -63,7 +62,6 @@ where
 
     pub fn transform_kvec<const K: usize>(&self, other: KVec<F, K, 2, 0, 1>) -> KVec<F, K, 2, 0, 1>
     where
-        Assert<{ K <= 2 + 0 + 1 }>: IsTrue,
         [(); binomial(2 + 0 + 1, K)]:,
         [(); 2_usize.pow((2 + 0 + 1) as u32)]:,
         [(); 2 + 0 + 1 + 1]:,

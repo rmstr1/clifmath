@@ -1,4 +1,4 @@
-use super::clif::{CayleyTable, Clif};
+use super::clif::{CayleyTable, Clif, IndexTable};
 use super::combinatorics::binomial;
 use super::util::{Assert, IsTrue};
 use crate::clif_even::ClifEven;
@@ -34,7 +34,7 @@ where
     }
 
     #[inline]
-    pub fn from_value(value: F) -> Self {
+    pub fn splat(value: F) -> Self {
         Self::new(core::array::from_fn(|_| value.clone()))
     }
 
@@ -44,25 +44,24 @@ where
     }
 
     #[inline]
-    pub fn wedge<const K2: usize>(
+    fn index_table_product_core<const K2: usize, const RES_K: usize>(
         &self,
         other: KVec<F, K2, P, Q, R>,
-    ) -> KVec<F, { K + K2 }, P, Q, R>
+        table: IndexTable<{ P + Q + R }>,
+    ) -> KVec<F, RES_K, P, Q, R>
     where
-        Assert<{ K2 <= P + Q + R }>: IsTrue,
-        Assert<{ K + K2 <= P + Q + R }>: IsTrue,
         [(); binomial(P + Q + R, K2)]:,
-        [(); binomial(P + Q + R, K + K2)]:,
+        [(); binomial(P + Q + R, RES_K)]:,
     {
         let grade_offset_other: usize = KVec::<F, K2, P, Q, R>::GRADE_OFFSET;
-        let grade_offset_res: usize = KVec::<F, { K + K2 }, P, Q, R>::GRADE_OFFSET;
+        let grade_offset_res: usize = KVec::<F, RES_K, P, Q, R>::GRADE_OFFSET;
 
         let mut res = core::array::from_fn(|_| F::zero());
 
         for index_self in 0..binomial(P + Q + R, K) {
             for index_other in 0..binomial(P + Q + R, K2) {
-                if let Some((sign, blade_index)) = Clif::<F, P, Q, R>::WEDGE_INDEX_TABLE
-                    [index_self + Self::GRADE_OFFSET][index_other + grade_offset_other]
+                if let Some((sign, blade_index)) =
+                    table[index_self + Self::GRADE_OFFSET][index_other + grade_offset_other]
                 {
                     let prod = self.coefs[index_self].clone() * &other.coefs[index_other];
                     if sign > 0 {
@@ -74,7 +73,19 @@ where
             }
         }
 
-        KVec::<F, { K + K2 }, P, Q, R>::new(res)
+        KVec::<F, RES_K, P, Q, R>::new(res)
+    }
+
+    #[inline]
+    pub fn wedge<const K2: usize>(
+        &self,
+        other: KVec<F, K2, P, Q, R>,
+    ) -> KVec<F, { K + K2 }, P, Q, R>
+    where
+        [(); binomial(P + Q + R, K2)]:,
+        [(); binomial(P + Q + R, K + K2)]:,
+    {
+        self.index_table_product_core(other, Clif::<F, P, Q, R>::WEDGE_INDEX_TABLE)
     }
 
     // grade of result: antigrade of input == antigrade of outputs => grade = N - ((N - K) + (N - K2)) = K + K2 - N
@@ -84,33 +95,10 @@ where
         other: KVec<F, K2, P, Q, R>,
     ) -> KVec<F, { (K + K2) - (P + Q + R) }, P, Q, R>
     where
-        Assert<{ K2 <= P + Q + R }>: IsTrue,
-        Assert<{ (P + Q + R) <= K + K2 }>: IsTrue,
-        Assert<{ (K + K2) - (P + Q + R) <= P + Q + R }>: IsTrue,
         [(); binomial(P + Q + R, K2)]:,
         [(); binomial(P + Q + R, (K + K2) - (P + Q + R))]:,
     {
-        let grade_offset_other: usize = KVec::<F, K2, P, Q, R>::GRADE_OFFSET;
-        let grade_offset_res: usize = KVec::<F, { (K + K2) - (P + Q + R) }, P, Q, R>::GRADE_OFFSET;
-
-        let mut res = core::array::from_fn(|_| F::zero());
-
-        for index_self in 0..binomial(P + Q + R, K) {
-            for index_other in 0..binomial(P + Q + R, K2) {
-                if let Some((sign, blade_index)) = Clif::<F, P, Q, R>::ANTIWEDGE_INDEX_TABLE
-                    [index_self + Self::GRADE_OFFSET][index_other + grade_offset_other]
-                {
-                    let prod = self.coefs[index_self].clone() * &other.coefs[index_other];
-                    if sign > 0 {
-                        res[blade_index - grade_offset_res] += prod;
-                    } else {
-                        res[blade_index - grade_offset_res] -= prod;
-                    }
-                }
-            }
-        }
-
-        KVec::<F, { (K + K2) - (P + Q + R) }, P, Q, R>::new(res)
+        self.index_table_product_core(other, Clif::<F, P, Q, R>::ANTIWEDGE_INDEX_TABLE)
     }
 
     // TODO: Generalized inner product:
@@ -306,7 +294,6 @@ where
     #[inline]
     pub fn gprod_even<const K2: usize>(&self, other: KVec<F, K2, P, Q, R>) -> ClifEven<F, P, Q, R>
     where
-        Assert<{ K2 <= P + Q + R }>: IsTrue,
         [(); binomial(P + Q + R, K2)]:,
         [(); 2_usize.pow((P + Q + R) as u32)]:,
         [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
@@ -343,7 +330,6 @@ where
         other: KVec<F, K2, P, Q, R>,
     ) -> ClifEven<F, P, Q, R>
     where
-        Assert<{ K2 <= P + Q + R }>: IsTrue,
         [(); binomial(P + Q + R, K2)]:,
         [(); 2_usize.pow((P + Q + R) as u32)]:,
         [(); 2_usize.pow((P + Q + R - 1) as u32)]:,

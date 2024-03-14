@@ -1,6 +1,5 @@
 use super::combinatorics::binomial;
 use super::kvec::KVec;
-use super::util::{Assert, IsTrue};
 use num_traits::{NumAssignRef, NumRef, Signed};
 use std::ops::{Add, Mul, Sub};
 
@@ -157,7 +156,6 @@ where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); P + Q + R + 1]:,
     [(); binomial(P + Q + R, 1)]:,
-    Assert<{ 1 <= P + Q + R }>: IsTrue,
     F: Copy + Clone + NumRef + NumAssignRef + Signed,
 {
     type Output = KVec<F, 1, P, Q, R>;
@@ -189,7 +187,6 @@ where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
     [(); P + Q + R + 1]:,
     [(); binomial(P + Q + R, 1)]:,
-    Assert<{ 1 <= P + Q + R }>: IsTrue,
     F: Copy + Clone + NumRef + NumAssignRef + Signed,
 {
     type Output = KVec<F, 1, P, Q, R>;
