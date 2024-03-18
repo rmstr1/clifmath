@@ -1,5 +1,6 @@
 use super::blade_encoding::BladeEncoding;
 use super::clif_even::ClifEven;
+use super::clif_odd::ClifOdd;
 use super::combinatorics::{binomial, generate_blades};
 use super::kvec::KVec;
 use num_traits::{NumAssignRef, NumRef, Signed};
@@ -231,6 +232,23 @@ where
         }
 
         ClifEven::new(res)
+    }
+
+    #[inline]
+    pub fn project_to_clif_odd(&self) -> ClifOdd<F, P, Q, R>
+    where
+        [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
+    {
+        let mut res = core::array::from_fn(|_| F::zero());
+
+        for (coef, mapped_index) in res
+            .iter_mut()
+            .zip(ClifOdd::<F, P, Q, R>::INDEX_MAPPING.iter())
+        {
+            *coef = self.coefs[*mapped_index].clone();
+        }
+
+        ClifOdd::new(res)
     }
 }
 

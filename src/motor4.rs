@@ -80,12 +80,9 @@ where
             .project_to_clif_even()
     }
 
-    /// screw motion that would transform unitized line l onto line k
+    /// screw motion that would transform unitized line l onto unitized line k
     #[inline]
-    pub fn screw_motion_from_unitized_lines(
-        l: KVec<F, 2, 3, 0, 1>,
-        k: KVec<F, 2, 3, 0, 1>,
-    ) -> Self {
+    pub fn from_unitized_lines(l: KVec<F, 2, 3, 0, 1>, k: KVec<F, 2, 3, 0, 1>) -> Self {
         (k + &l)
             .to_clif()
             .antigprod(&l.antireverse().to_clif())
@@ -340,7 +337,7 @@ mod tests {
         let ab = a.wedge(b);
         let bc = b.wedge(c);
 
-        let motor = Motor4::screw_motion_from_unitized_lines(ab, bc);
+        let motor = Motor4::from_unitized_lines(ab, bc);
 
         let v = ProjVec4::new([1.0, 2.0, 3.0, 1.0]);
 

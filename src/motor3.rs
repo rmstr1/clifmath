@@ -46,6 +46,15 @@ where
         Self::from_vec_and_antiscalar(v, F::one())
     }
 
+    /// off-origin rotation that would transform unitized line l onto line k
+    #[inline]
+    pub fn from_unitized_lines(l: KVec<F, 2, 2, 0, 1>, k: KVec<F, 2, 2, 0, 1>) -> Self {
+        (k + &l)
+            .to_clif()
+            .antigprod(&l.antireverse().to_clif())
+            .project_to_clif_odd()
+    }
+
     #[inline]
     pub fn v(&self) -> ProjVec3<F> {
         ProjVec3::new([
@@ -101,6 +110,25 @@ mod tests {
         assert!(v_transform
             .project_to_vec2()
             .is_close(Vec2::new([1.0, 2.0]), 0.0001));
+    }
+
+    #[test]
+    fn test_motor3_from_unitized_lines() {
+        let line_a = ProjVec3::new([0.0, 1.0, 1.0])
+            .wedge(ProjVec3::new([0.0, 2.0, 1.0]))
+            .unitize();
+
+        let line_b = ProjVec3::new([1.0, 0.0, 1.0])
+            .wedge(ProjVec3::new([1.0, 1.0, 1.0]))
+            .unitize();
+
+        let motor = Motor3::from_unitized_lines(line_a, line_b);
+
+        let test_line = motor.transform_kvec(line_a);
+
+        dbg!(line_b);
+        dbg!(test_line.unitize());
+        assert!(test_line.unitize().is_close(line_b, 0.0001));
     }
 
     #[test]
