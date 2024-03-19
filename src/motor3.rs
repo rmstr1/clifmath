@@ -28,9 +28,9 @@ where
     where
         F: Float,
     {
-        let thata_half = theta / F::from(2.0).unwrap();
-        let v = rotation_center.with_w(F::one()) * thata_half.sin();
-        let a = -thata_half.cos();
+        let theta_half = theta / F::from(2.0).unwrap();
+        let v = rotation_center.with_w(F::one()) * (-theta_half.sin());
+        let a = theta_half.cos();
         Self::from_vec_and_antiscalar(v, a)
     }
 
@@ -98,18 +98,30 @@ mod tests {
     }
 
     #[test]
-    fn test_motor3_rotate() {
+    fn test_motor3_from_center_and_angle() {
         let motor =
-            Motor3::from_center_and_angle(Vec2::new([1.0, 1.0]), std::f64::consts::TAU * 0.25);
+            Motor3::from_center_and_angle(Vec2::new([1.0, 1.0]), std::f64::consts::TAU / 4.0);
 
         let v = ProjVec3::new([2.0, 1.0, 1.0]);
 
         let v_transform = motor.transform_kvec(v);
 
         dbg!(v_transform);
+        dbg!(v_transform.project_to_vec2());
         assert!(v_transform
             .project_to_vec2()
             .is_close(Vec2::new([1.0, 2.0]), 0.0001));
+
+        let identity = Motor3::identity();
+        let motor_half = identity.lerp(&motor, 0.5);
+
+        let v_transform_half = motor_half.transform_kvec(v);
+        dbg!(v_transform_half);
+        dbg!(v_transform_half.project_to_vec2());
+        assert!(v_transform_half.project_to_vec2().is_close(
+            Vec2::splat(1.0 + (std::f64::consts::TAU / 8.0).sin()),
+            0.0001
+        ));
     }
 
     #[test]
@@ -132,7 +144,7 @@ mod tests {
     }
 
     #[test]
-    fn test_motor3_translate() {
+    fn test_motor3_from_translation_vector() {
         let motor = Motor3::from_translation_vector(Vec2::new([2.0, 1.0]));
 
         let v = ProjVec3::new([2.0, 4.0, 4.0]);
