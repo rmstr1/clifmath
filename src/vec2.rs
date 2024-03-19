@@ -82,6 +82,6 @@ where
     where
         F: num_traits::Float,
     {
-        F::atan2(*self.x(), *self.y())
+        F::atan2(*self.y(), *self.x())
     }
 }
