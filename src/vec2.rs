@@ -51,7 +51,7 @@ where
         self - self.project_onto(other)
     }
 
-    // rotate around origin by theta
+    /// rotate around origin by theta
     #[inline]
     pub fn rotate(self, theta: F) -> Self
     where
@@ -64,7 +64,7 @@ where
         ])
     }
 
-    // rotate around point by theta
+    /// rotate around point by theta
     #[inline]
     pub fn rotate_around(mut self, point: Self, theta: F) -> Self
     where
@@ -74,5 +74,14 @@ where
         self.rotate(theta);
         self += point;
         self
+    }
+
+    /// computes counterclockwise angle between self positive x-axis
+    #[inline]
+    pub fn atan2(&self) -> F
+    where
+        F: num_traits::Float,
+    {
+        F::atan2(*self.x(), *self.y())
     }
 }
