@@ -34,4 +34,9 @@ where
     pub fn project_to_vec2(&self) -> Vec2<F> {
         Vec2::new([self.coefs[0].clone(), self.coefs[1].clone()]) / self.coefs[2].clone()
     }
+
+    #[inline]
+    pub fn project_onto_line(&self, other: KVec<F, 2, 2, 0, 1>) -> Self {
+        other.antiwedge(self.wedge(other.weight().right_complement()))
+    }
 }

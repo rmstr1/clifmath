@@ -51,4 +51,14 @@ where
     {
         motor.transform_projvec4(*self)
     }
+
+    #[inline]
+    pub fn project_onto_line(&self, other: KVec<F, 2, 3, 0, 1>) -> Self {
+        other.antiwedge(self.wedge(other.weight().right_complement()))
+    }
+
+    #[inline]
+    pub fn project_onto_plane(&self, other: KVec<F, 3, 3, 0, 1>) -> Self {
+        other.antiwedge(self.wedge(other.weight().right_complement()))
+    }
 }
