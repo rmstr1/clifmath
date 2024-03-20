@@ -40,3 +40,19 @@ where
         other.antiwedge(self.wedge(other.weight().right_complement()))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::vec2;
+
+    #[test]
+    fn test_project_onto_line() {
+        let a = projvec3(4.0, 4.0, 2.0);
+        let line = projvec3(0.0, 1.0, 1.0).wedge(projvec3(1.0, 0.0, 1.0));
+        assert!(a
+            .project_onto_line(line)
+            .project_to_vec2()
+            .is_close(vec2(0.5, 0.5), 0.0001));
+    }
+}
