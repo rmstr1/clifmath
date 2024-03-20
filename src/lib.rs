@@ -25,6 +25,8 @@ mod mat4;
 mod matn;
 mod motor3;
 mod motor4;
+mod projvec3;
+mod projvec4;
 mod rotor3;
 pub mod util;
 mod vec2;
@@ -40,10 +42,12 @@ pub use crate::mat4::Mat4;
 pub use crate::matn::MatN;
 pub use crate::motor3::Motor3;
 pub use crate::motor4::Motor4;
+pub use crate::projvec3::{projvec3, ProjVec3};
+pub use crate::projvec4::{projvec4, ProjVec4};
 pub use crate::rotor3::Rotor3;
 pub use crate::vec2::{vec2, Vec2};
-pub use crate::vec3::{projvec3, vec3, ProjVec3, Vec3};
-pub use crate::vec4::{projvec4, vec4, ProjVec4, Vec4};
+pub use crate::vec3::{vec3, Vec3};
+pub use crate::vec4::{vec4, Vec4};
 
 /*
 TODO: unitize and normalize: divide only basis elements participating in norm calculation?

@@ -1,8 +1,6 @@
 use super::blade_encoding::BladeEncoding;
-use super::clif_even::ClifEven;
-use super::clif_odd::ClifOdd;
 use super::combinatorics::{binomial, generate_blades};
-use super::kvec::KVec;
+use super::{ClifEven, ClifOdd, KVec};
 use num_traits::{NumAssignRef, NumRef, Signed};
 use std::ops::{Add, Div, Mul, Sub};
 

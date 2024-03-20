@@ -1,5 +1,4 @@
-use super::mat4::Mat4;
-use super::matn::MatN;
+use super::{Mat4, MatN};
 use num_traits::{NumAssignRef, NumRef, Signed};
 
 /// column-major 3 x 3 matrix based on Vec3

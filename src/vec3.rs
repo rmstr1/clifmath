@@ -1,8 +1,4 @@
-use super::kvec::KVec;
-use super::motor4::Motor4;
-use super::rotor3::Rotor3;
-use super::vec2::Vec2;
-use super::vec4::ProjVec4;
+use super::{KVec, Motor4, ProjVec4, Rotor3};
 use num_traits::{NumAssignRef, NumRef, Signed};
 
 pub type Vec3<F> = KVec<F, 1, 3, 0, 0>;
@@ -112,40 +108,5 @@ where
         F: num_traits::Float,
     {
         motor.transform_vec3(self)
-    }
-}
-
-pub type ProjVec3<F> = KVec<F, 1, 2, 0, 1>;
-
-#[inline]
-pub fn projvec3<F>(x: F, y: F, w: F) -> ProjVec3<F>
-where
-    F: Clone + NumRef + NumAssignRef + Signed,
-{
-    ProjVec3::new([x, y, w])
-}
-
-impl<F> ProjVec3<F>
-where
-    F: Clone + NumRef + NumAssignRef + Signed,
-{
-    #[inline]
-    pub fn x(&self) -> &F {
-        &self.coefs[0]
-    }
-
-    #[inline]
-    pub fn y(&self) -> &F {
-        &self.coefs[1]
-    }
-
-    #[inline]
-    pub fn w(&self) -> &F {
-        &self.coefs[2]
-    }
-
-    #[inline]
-    pub fn project_to_vec2(&self) -> Vec2<F> {
-        Vec2::new([self.coefs[0].clone(), self.coefs[1].clone()]) / self.coefs[2].clone()
     }
 }

@@ -1,5 +1,4 @@
-use super::matn::MatN;
-use super::vec3::Vec3;
+use super::{MatN, Vec3};
 use num_traits::{NumAssignRef, NumRef, Signed};
 
 pub type Mat4<F> = MatN<F, 4>;

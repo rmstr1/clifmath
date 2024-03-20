@@ -1,5 +1,4 @@
-use super::kvec::KVec;
-use super::vec3::{ProjVec3, Vec3};
+use super::{KVec, ProjVec3, Vec3};
 use num_traits::{NumAssignRef, NumRef, Signed};
 
 pub type Vec2<F> = KVec<F, 1, 2, 0, 0>;

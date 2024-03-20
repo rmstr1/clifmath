@@ -1,10 +1,7 @@
 use super::clif_even::ClifEven;
 use super::combinatorics::binomial;
-use super::kvec::KVec;
-use super::mat4::Mat4;
 use super::util::{Assert, IsTrue};
-use super::vec3::Vec3;
-use super::vec4::ProjVec4;
+use super::{KVec, Mat4, ProjVec4, Vec3};
 use num_traits::{NumAssignRef, NumRef, Signed};
 
 pub type Motor4<F> = ClifEven<F, 3, 0, 1>;

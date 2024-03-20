@@ -1,8 +1,5 @@
-use super::clif_odd::ClifOdd;
 use super::combinatorics::binomial;
-use super::kvec::KVec;
-use super::vec2::Vec2;
-use super::vec3::ProjVec3;
+use super::{ClifOdd, KVec, ProjVec3, Vec2};
 use num_traits::{Float, NumAssignRef, NumRef, Signed};
 
 pub type Motor3<F> = ClifOdd<F, 2, 0, 1>;
