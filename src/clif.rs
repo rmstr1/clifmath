@@ -2,7 +2,6 @@ use super::blade_encoding::BladeEncoding;
 use super::combinatorics::{binomial, generate_blades};
 use super::{ClifEven, ClifOdd, KVec};
 use num_traits::{NumAssignRef, NumRef, Signed};
-use std::mem::uninitialized;
 use std::ops::{Add, Div, Mul, Sub};
 
 pub type Coefs<F, const N: usize> = [F; 2_usize.pow((N) as u32)];

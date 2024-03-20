@@ -1,7 +1,6 @@
-use super::clif::{Blades, CayleyTable, Clif, IndexTable};
+use super::clif::{CayleyTable, Clif, IndexTable};
 use super::combinatorics::binomial;
 use super::util::{Assert, IsTrue};
-use crate::blade_encoding::BladeEncoding;
 use crate::clif_even::ClifEven;
 use num_traits::{NumAssignRef, NumRef, Pow, Signed};
 use std::ops::{

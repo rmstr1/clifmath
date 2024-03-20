@@ -1,4 +1,4 @@
-use super::{KVec, Motor4, Vec3};
+use super::KVec;
 use num_traits::{NumAssignRef, NumRef, Signed};
 
 pub type Vec4<F> = KVec<F, 1, 4, 0, 0>;
