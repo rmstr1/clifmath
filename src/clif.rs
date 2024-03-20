@@ -2,6 +2,7 @@ use super::blade_encoding::BladeEncoding;
 use super::combinatorics::{binomial, generate_blades};
 use super::{ClifEven, ClifOdd, KVec};
 use num_traits::{NumAssignRef, NumRef, Signed};
+use std::mem::uninitialized;
 use std::ops::{Add, Div, Mul, Sub};
 
 pub type Coefs<F, const N: usize> = [F; 2_usize.pow((N) as u32)];
@@ -45,6 +46,10 @@ where
         right_complement_parities::<{ P + Q + R }>(&Self::BLADES);
     pub const DUAL_INDICES: [usize; 2_usize.pow((P + Q + R) as u32)] =
         dual_indices::<{ P + Q + R }>(&Self::BLADES);
+    pub const BULK_MASK: [bool; 2_usize.pow((P + Q + R) as u32)] =
+        bulk_mask::<{ P + Q + R }>(&Self::BLADES, R);
+    pub const WEIGHT_MASK: [bool; 2_usize.pow((P + Q + R) as u32)] =
+        weight_mask::<{ P + Q + R }>(&Self::BLADES, R);
 
     pub const GPROD_CAYLEY_TABLE: CayleyTable<{ P + Q + R }> =
         gprod_cayley_table::<{ P + Q + R }>(&Self::SIGNATURE);
@@ -364,6 +369,49 @@ const fn right_complement_parities<const N: usize>(
         res[index] = blades[index].not().product_sorting_parity(&blades[index]);
         index += 1;
     }
+    res
+}
+
+const fn bulk_mask<const N: usize>(
+    blades: &Blades<N>,
+    r: usize,
+) -> [bool; 2_usize.pow((N) as u32)] {
+    let mut projective_blades_arr = [false; N];
+    let mut index = 0;
+    while index < N {
+        if index >= N.saturating_sub(r) {
+            projective_blades_arr[index] = true;
+        }
+        index += 1;
+    }
+    let projective_blades = BladeEncoding::new(projective_blades_arr);
+
+    let mut res = [false; 2_usize.pow((N) as u32)];
+
+    let mut index = 0;
+    while index < 2_usize.pow(N as u32) {
+        if blades[index].and(&projective_blades).all_false() {
+            // no projective basis vector included in blades[index] => it is part of the bulk
+            res[index] = true;
+        }
+        index += 1;
+    }
+
+    res
+}
+
+const fn weight_mask<const N: usize>(
+    blades: &Blades<N>,
+    r: usize,
+) -> [bool; 2_usize.pow((N) as u32)] {
+    let mut res = bulk_mask::<N>(blades, r);
+
+    let mut index = 0;
+    while index < 2_usize.pow(N as u32) {
+        res[index] = !res[index];
+        index += 1;
+    }
+
     res
 }
 

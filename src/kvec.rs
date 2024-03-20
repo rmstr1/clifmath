@@ -1,6 +1,7 @@
-use super::clif::{CayleyTable, Clif, IndexTable};
+use super::clif::{Blades, CayleyTable, Clif, IndexTable};
 use super::combinatorics::binomial;
 use super::util::{Assert, IsTrue};
+use crate::blade_encoding::BladeEncoding;
 use crate::clif_even::ClifEven;
 use num_traits::{NumAssignRef, NumRef, Pow, Signed};
 use std::ops::{
@@ -245,6 +246,28 @@ where
         [(); binomial(P + Q + R, P + Q + R - K)]:,
     {
         self.dualization_core(&Clif::<F, P, Q, R>::RIGHT_COMPLEMENT_SIGNS)
+    }
+
+    #[inline]
+    pub fn bulk(&self) -> Self {
+        let mut res = core::array::from_fn(|_| F::zero());
+        for index in 0..binomial(P + Q + R, K) {
+            if Clif::<F, P, Q, R>::BULK_MASK[index + Self::GRADE_OFFSET] {
+                res[index] = self.coefs[index].clone()
+            }
+        }
+        Self::new(res)
+    }
+
+    #[inline]
+    pub fn weight(&self) -> Self {
+        let mut res = core::array::from_fn(|_| F::zero());
+        for index in 0..binomial(P + Q + R, K) {
+            if Clif::<F, P, Q, R>::WEIGHT_MASK[index + Self::GRADE_OFFSET] {
+                res[index] = self.coefs[index].clone()
+            }
+        }
+        Self::new(res)
     }
 
     #[inline]
@@ -611,5 +634,15 @@ mod tests {
         let gt = motor.transform_kvec(v);
 
         assert!(gt.is_close(tt, 0.001));
+    }
+
+    #[test]
+    fn test_bulk_and_weight_for_1vec() {
+        let a = KVec::<f32, 1, 3, 0, 1>::new([1.0, 1.0, 1.0, 1.0]);
+        assert_eq!(a.bulk(), KVec::<f32, 1, 3, 0, 1>::new([1.0, 1.0, 1.0, 0.0]));
+        assert_eq!(
+            a.weight(),
+            KVec::<f32, 1, 3, 0, 1>::new([0.0, 0.0, 0.0, 1.0])
+        );
     }
 }
