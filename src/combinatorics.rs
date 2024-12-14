@@ -93,6 +93,7 @@ pub(crate) const fn generate_combinations_cool_lex_order<const N: usize, const K
 /// returns array of K-Blades for a basis of dimension N (i.e. choose K of N basis vectors, for K = 0..=N)
 /// ordered by ascending K, and in "cool-lex" order for combinations of the same K;
 /// TODO: lexicographical order?
+/// TODO: use insertion sort, u32::count_ones, u32::leading_zeroes to sort array lexicographically
 pub(crate) const fn generate_blades<const N: usize>() -> [BladeEncoding<N>; 2_usize.pow(N as u32)] {
     let mut res = [BladeEncoding::<N>::empty(); 2_usize.pow(N as u32)];
 
