@@ -39,57 +39,6 @@ pub(crate) const fn reversion_parity(n: usize) -> i8 {
     }
 }
 
-/// Generates a list of all K-Blades of dimension N, in "cool-lex" order
-/// Ruskey, F., Williams, A. (2005). Generating Blades by Prefix Shifts.
-/// In: Wang, L. (eds) Computing and Combinatorics. COCOON 2005.
-/// Lecture Notes in Computer Science, vol 3595. Springer, Berlin, Heidelberg.
-/// https://doi.org/10.1007/11533719_58
-pub(crate) const fn generate_combinations_cool_lex_order<const N: usize, const K: usize>(
-) -> [BladeEncoding<N>; binomial(N, K)] {
-    let mut res = [BladeEncoding::<N>::empty(); binomial(N, K)];
-    let mut state = [false; N];
-
-    let mut x = 0;
-    let mut y = 0;
-
-    let mut index = 0;
-    while index < K {
-        state[index] = true;
-        index += 1;
-    }
-
-    let mut index = 0;
-    while index < binomial(N, K) {
-        res[index] = BladeEncoding::new(state);
-
-        if x == 0 {
-            x = 1;
-            state[K] = true;
-            state[0] = false;
-        } else {
-            if x >= N - 1 {
-                // TODO: mark end of iteration
-            } else {
-                state[x] = false;
-                x += 1;
-                state[y] = true;
-                y += 1;
-
-                if !state[x] {
-                    state[x] = true;
-                    state[0] = false;
-                    if y > 1 {
-                        x = 1;
-                    }
-                    y = 0;
-                }
-            }
-        }
-        index += 1;
-    }
-    res
-}
-
 /// returns array of K-Blades for a basis of dimension N (i.e. choose K of N basis vectors, for K = 0..=N)
 /// ordered by ascending K, and in "cool-lex" order for combinations of the same K;
 /// TODO: lexicographical order?
@@ -101,6 +50,11 @@ pub(crate) const fn generate_blades<const N: usize>() -> [BladeEncoding<N>; 2_us
     let mut grade = 0;
 
     while grade <= N {
+        // Generates a list of all K-Blades of dimension N, in "cool-lex" order
+        // Ruskey, F., Williams, A. (2005). Generating Blades by Prefix Shifts.
+        // In: Wang, L. (eds) Computing and Combinatorics. COCOON 2005.
+        // Lecture Notes in Computer Science, vol 3595. Springer, Berlin, Heidelberg.
+        // https://doi.org/10.1007/11533719_58
         let n_combinations_in_grade = binomial(N, grade);
         if grade <= N / 2 {
             let mut state = [false; N];
