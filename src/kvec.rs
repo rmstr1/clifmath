@@ -80,6 +80,11 @@ where
     }
 
     #[inline]
+    pub fn one() -> Self {
+        Self::new(core::array::from_fn(|_| F::one()))
+    }
+
+    #[inline]
     fn index_table_product_core<const K2: usize, const RES_K: usize>(
         &self,
         other: KVec<F, K2, P, Q, R>,

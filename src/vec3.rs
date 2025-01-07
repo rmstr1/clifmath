@@ -31,6 +31,21 @@ where
     }
 
     #[inline]
+    pub fn add_x(&mut self, x: F) {
+        self.coefs[0] += x;
+    }
+
+    #[inline]
+    pub fn add_y(&mut self, x: F) {
+        self.coefs[0] += x;
+    }
+
+    #[inline]
+    pub fn add_z(&mut self, x: F) {
+        self.coefs[0] += x;
+    }
+
+    #[inline]
     pub fn with_w(&self, w: F) -> ProjVec4<F> {
         ProjVec4::new([
             self.coefs[0].clone(),
