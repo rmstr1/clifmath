@@ -16,6 +16,16 @@ where
     F: Clone + NumRef + NumAssignRef + Signed,
 {
     #[inline]
+    pub fn nx() -> Self {
+        Self::new([F::one(), F::zero()])
+    }
+
+    #[inline]
+    pub fn ny() -> Self {
+        Self::new([F::zero(), F::one()])
+    }
+
+    #[inline]
     pub fn x(&self) -> &F {
         &self.coefs[0]
     }
@@ -23,6 +33,26 @@ where
     #[inline]
     pub fn y(&self) -> &F {
         &self.coefs[1]
+    }
+
+    #[inline]
+    pub fn add_x(&mut self, x: F) {
+        self.coefs[0] += x;
+    }
+
+    #[inline]
+    pub fn add_y(&mut self, x: F) {
+        self.coefs[0] += x;
+    }
+
+    #[inline]
+    pub fn scale_x(&mut self, x: F) {
+        self.coefs[0] *= x;
+    }
+
+    #[inline]
+    pub fn scale_y(&mut self, x: F) {
+        self.coefs[0] *= x;
     }
 
     #[inline]
