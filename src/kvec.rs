@@ -96,7 +96,7 @@ where
     where
         FInto: Clone + NumRef + NumAssignRef + Signed + From<F>,
     {
-        KVec::new(self.coefs.map(|coef| coef.into()))
+        KVec::convert_from(self)
     }
 
     #[inline]
