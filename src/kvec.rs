@@ -5,6 +5,7 @@ use crate::clif_even::ClifEven;
 use num_traits::{NumAssignRef, NumRef, Pow, Signed};
 #[cfg(feature = "serde")]
 use serde::{de, Deserialize, Deserializer, Serialize, Serializer};
+use std::convert::From;
 use std::ops::{
     Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Rem, RemAssign, Sub, SubAssign,
 };
@@ -82,6 +83,20 @@ where
     #[inline]
     pub fn one() -> Self {
         Self::new(core::array::from_fn(|_| F::one()))
+    }
+
+    pub fn convert_from<FFrom>(from: KVec<FFrom, K, P, Q, R>) -> Self
+    where
+        F: From<FFrom>,
+    {
+        Self::new(from.coefs.map(|coef| coef.into()))
+    }
+
+    pub fn convert_into<FInto>(self) -> KVec<FInto, K, P, Q, R>
+    where
+        FInto: Clone + NumRef + NumAssignRef + Signed + From<F>,
+    {
+        KVec::new(self.coefs.map(|coef| coef.into()))
     }
 
     #[inline]
