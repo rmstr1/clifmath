@@ -36,6 +36,16 @@ where
     }
 
     #[inline]
+    pub fn x_mut(&mut self) -> &mut F {
+        &mut self.coefs[0]
+    }
+
+    #[inline]
+    pub fn y_mut(&mut self) -> &mut F {
+        &mut self.coefs[1]
+    }
+
+    #[inline]
     pub fn add_x(&mut self, x: F) {
         self.coefs[0] += x;
     }

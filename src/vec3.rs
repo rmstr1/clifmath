@@ -1,4 +1,4 @@
-use super::{KVec, Motor4, ProjVec4, Rotor3};
+use super::{vec2, KVec, Motor4, ProjVec4, Rotor3, Vec2};
 use num_traits::{NumAssignRef, NumRef, Signed};
 
 pub type Vec3<F> = KVec<F, 1, 3, 0, 0>;
@@ -43,6 +43,26 @@ where
     #[inline]
     pub fn z(&self) -> &F {
         &self.coefs[2]
+    }
+
+    #[inline]
+    pub fn xy(&self) -> Vec2<F> {
+        vec2(self.x().clone(), self.y().clone())
+    }
+
+    #[inline]
+    pub fn x_mut(&mut self) -> &mut F {
+        &mut self.coefs[0]
+    }
+
+    #[inline]
+    pub fn y_mut(&mut self) -> &mut F {
+        &mut self.coefs[1]
+    }
+
+    #[inline]
+    pub fn z_mut(&mut self) -> &mut F {
+        &mut self.coefs[2]
     }
 
     #[inline]
