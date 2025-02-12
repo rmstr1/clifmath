@@ -52,7 +52,7 @@ where
 
     #[inline]
     pub fn add_y(&mut self, x: F) {
-        self.coefs[0] += x;
+        self.coefs[1] += x;
     }
 
     #[inline]
@@ -62,7 +62,7 @@ where
 
     #[inline]
     pub fn scale_y(&mut self, x: F) {
-        self.coefs[0] *= x;
+        self.coefs[1] *= x;
     }
 
     #[inline]
