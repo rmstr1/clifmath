@@ -152,15 +152,18 @@ mod tests {
         let rotor_yz = Rotor3::rotate_onto(vec3(0.0, 1.0, 0.0), vec3(0.0, 0.0, 1.0));
         let rotor_zx = Rotor3::rotate_onto(vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0));
 
-        assert!(vec
-            .rotate_by(&rotor_xy)
-            .is_close(vec3(-2.0, 1.0, 3.0), 1.0e-3));
-        assert!(vec
-            .rotate_by(&rotor_yz)
-            .is_close(vec3(1.0, -3.0, 2.0), 1.0e-3));
-        assert!(vec
-            .rotate_by(&rotor_zx)
-            .is_close(vec3(3.0, 2.0, -1.0), 1.0e-3));
+        assert!(
+            vec.rotate_by(&rotor_xy)
+                .is_close(vec3(-2.0, 1.0, 3.0), 1.0e-3)
+        );
+        assert!(
+            vec.rotate_by(&rotor_yz)
+                .is_close(vec3(1.0, -3.0, 2.0), 1.0e-3)
+        );
+        assert!(
+            vec.rotate_by(&rotor_zx)
+                .is_close(vec3(3.0, 2.0, -1.0), 1.0e-3)
+        );
     }
 
     #[test]
@@ -170,51 +173,17 @@ mod tests {
         let rotor_yz = Rotor3::rotate_onto(vec3(0.0, 1.0, 0.0), vec3(0.0, 0.0, 1.0));
         let rotor_zx = Rotor3::rotate_onto(vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0));
 
-        assert!(vec
-            .rotate_by(&rotor_xy)
-            .is_close(rotor_xy.to_mat3() * vec, 1.0e-3));
-        assert!(vec
-            .rotate_by(&rotor_yz)
-            .is_close(rotor_yz.to_mat3() * vec, 1.0e-3));
-        assert!(vec
-            .rotate_by(&rotor_zx)
-            .is_close(rotor_zx.to_mat3() * vec, 1.0e-3));
+        assert!(
+            vec.rotate_by(&rotor_xy)
+                .is_close(rotor_xy.to_mat3() * vec, 1.0e-3)
+        );
+        assert!(
+            vec.rotate_by(&rotor_yz)
+                .is_close(rotor_yz.to_mat3() * vec, 1.0e-3)
+        );
+        assert!(
+            vec.rotate_by(&rotor_zx)
+                .is_close(rotor_zx.to_mat3() * vec, 1.0e-3)
+        );
     }
-
-    /*#[test]
-    fn test_rotor3_bv_and_axis_rotation() {
-        let vec = vec3(1.0, 2.0, 3.0);
-        let rotor_xy = Rotor3::rotate_onto(vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0));
-        let axis_xy = vec3(1.0, 1.0, 0.0).normalize();
-        let rotor_yz = Rotor3::rotate_onto(vec3(0.0, 1.0, 0.0), vec3(0.0, 0.0, 1.0));
-        let axis_yz = vec3(0.0, 1.0, 1.0).normalize();
-        let rotor_zx = Rotor3::rotate_onto(vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0));
-        let axis_zx = vec3(1.0, 0.0, 1.0).normalize();
-
-        dbg!(
-            vec.rotate_by(&rotor_xy),
-            vec.rotate_around(axis_xy, std::F::consts::TAU / 4.0)
-        );
-        dbg!(
-            vec.rotate_by(&rotor_yz),
-            vec.rotate_around(axis_yz, std::F::consts::TAU / 4.0)
-        );
-        dbg!(
-            vec.rotate_by(&rotor_zx),
-            vec.rotate_around(axis_zx, std::F::consts::TAU / 4.0)
-        );
-
-        assert!(vec.rotate_by(&rotor_xy).is_close(
-            vec.rotate_around(axis_xy, std::F::consts::TAU / 4.0),
-            1.0e-3
-        ));
-        assert!(vec.rotate_by(&rotor_yz).is_close(
-            vec.rotate_around(axis_yz, std::F::consts::TAU / 4.0),
-            1.0e-3
-        ));
-        assert!(vec.rotate_by(&rotor_zx).is_close(
-            vec.rotate_around(axis_zx, std::F::consts::TAU / 4.0),
-            1.0e-3
-        ));
-    }*/
 }

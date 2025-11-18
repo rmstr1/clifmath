@@ -40,6 +40,7 @@ where
         Self::new(coefs)
     }
 
+    /// rotate by angle theta around unitized line, translate by d along line.
     /// expects input line to be unitized.
     #[inline]
     pub fn from_angle_and_unitized_line_and_distance(
@@ -62,7 +63,7 @@ where
         Self::from_scalar_and_bivec_and_antiscalar(s, bv, a)
     }
 
-    /// Motor corresponding to translation by t
+    /// translate by t
     #[inline]
     pub fn from_translation_vector(t: KVec<F, 1, 3, 0, 0>) -> Self {
         let origin = ProjVec4::new([F::zero(), F::zero(), F::zero(), F::one()]);
@@ -90,6 +91,29 @@ where
             .project_to_clif_even()
     }
 
+    /// screw motion that would rotate onto forward onto onto.
+    #[inline]
+    pub fn rotate_onto(v: Vec3<F>, onto: Vec3<F>) -> Self
+    where
+        F: num_traits::Float,
+    {
+        let v_unit = v.normalize();
+        let onto_unit = onto.normalize();
+        let theta = v_unit.dot(onto_unit).acos();
+        Self::from_angle_and_axis(theta, v_unit.cross(onto_unit))
+    }
+
+    #[inline]
+    pub fn rotate_towards(v: Vec3<F>, towards: Vec3<F>, theta_max: F) -> Self
+    where
+        F: num_traits::Float,
+    {
+        let v_unit = v.normalize();
+        let towards_unit = towards.normalize();
+        let theta = v_unit.dot(towards_unit).acos().min(theta_max);
+        Self::from_angle_and_axis(theta, v_unit.cross(towards_unit))
+    }
+
     /// Motor corresponding to rotation around axis through origin by theta
     /// Expects axis to be normalized
     #[inline]
@@ -105,6 +129,7 @@ where
         Self::from_scalar_and_bivec_and_antiscalar(F::zero(), bv, half_angle.cos())
     }
 
+    /// rotation by angle theta around line from p to y
     #[inline]
     pub fn from_angle_and_p_and_q_and_distance(theta: F, p: Vec3<F>, q: Vec3<F>, d: F) -> Self
     where
@@ -283,6 +308,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::vec3;
 
     #[test]
     fn test_motor() {
@@ -381,5 +407,20 @@ mod tests {
                 .project_to_vec3()
                 .is_close(Vec3::new([1.0, 2.0, 3.0]), 0.0001)
         );
+    }
+
+    #[test]
+    fn test_motor4_rotate_onto() {
+        let x = vec3(1.0, 0.0, 0.0);
+        let y = vec3(0.0, 1.0, 0.0);
+        let z = vec3(0.0, 0.0, 1.0);
+
+        let rotor_xy = Motor4::rotate_onto(x, y);
+        let rotor_yz = Motor4::rotate_onto(y, z);
+        let rotor_zx = Motor4::rotate_onto(z, x);
+
+        assert!(x.transform_by_unitized(&rotor_xy).is_close(y, 1.0e-3));
+        assert!(y.transform_by_unitized(&rotor_yz).is_close(z, 1.0e-3));
+        assert!(z.transform_by_unitized(&rotor_zx).is_close(x, 1.0e-3));
     }
 }
