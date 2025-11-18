@@ -42,7 +42,11 @@ where
 
     /// expects input line to be unitized.
     #[inline]
-    pub fn from_angle_and_line_and_distance(theta: F, line: KVec<F, 2, 3, 0, 1>, d: F) -> Self
+    pub fn from_angle_and_unitized_line_and_distance(
+        theta: F,
+        line: KVec<F, 2, 3, 0, 1>,
+        d: F,
+    ) -> Self
     where
         F: num_traits::Float,
     {
@@ -107,7 +111,7 @@ where
         F: num_traits::Float,
     {
         let line = p.with_w(F::one()).wedge(q.with_w(F::one())).unitize();
-        Self::from_angle_and_line_and_distance(theta, line, d)
+        Self::from_angle_and_unitized_line_and_distance(theta, line, d)
     }
 
     #[inline]
@@ -224,7 +228,7 @@ where
     }
 
     /// Motor must be unitized.
-    pub fn to_mat4(&self) -> Mat4<F>
+    pub fn unitized_to_mat4(&self) -> Mat4<F>
     where
         F: num_traits::Float,
     {
@@ -233,7 +237,7 @@ where
     }
 
     /// Motor must be unitized.
-    pub fn to_mat4_inv(&self) -> Mat4<F>
+    pub fn unitized_to_mat4_inv(&self) -> Mat4<F>
     where
         F: num_traits::Float,
     {
@@ -247,7 +251,7 @@ where
         F: num_traits::Float,
     {
         let proj_v = v.with_w(F::one());
-        self.transform_projvec4(proj_v).project_to_vec3()
+        self.unitized_transform_projvec4(proj_v).project_to_vec3()
     }
 
     pub fn transform_kvec<const K: usize>(&self, other: KVec<F, K, 3, 0, 1>) -> KVec<F, K, 3, 0, 1>
@@ -267,11 +271,11 @@ where
     // TODO: implement fast transformation without conversion to matrix.
     /// NOTES: assumes self is unitized.
     #[inline]
-    pub fn transform_projvec4(&self, v: ProjVec4<F>) -> ProjVec4<F>
+    pub fn unitized_transform_projvec4(&self, v: ProjVec4<F>) -> ProjVec4<F>
     where
         F: num_traits::Float,
     {
-        let rotmat = self.to_mat4();
+        let rotmat = self.unitized_to_mat4();
         rotmat * v
     }
 }
@@ -320,9 +324,11 @@ mod tests {
         let v_transform = motor.transform_kvec(v);
 
         dbg!(v_transform.project_to_vec3());
-        assert!(v_transform
-            .project_to_vec3()
-            .is_close(Vec3::new([3.0, 2.0, 1.0]), 0.0001));
+        assert!(
+            v_transform
+                .project_to_vec3()
+                .is_close(Vec3::new([3.0, 2.0, 1.0]), 0.0001)
+        );
     }
 
     #[test]
@@ -341,9 +347,11 @@ mod tests {
         let v_transform = motor.transform_kvec(v);
 
         dbg!(v_transform.project_to_vec3());
-        assert!(v_transform
-            .project_to_vec3()
-            .is_close(Vec3::new([1.0, 0.0, 3.0]), 0.0001));
+        assert!(
+            v_transform
+                .project_to_vec3()
+                .is_close(Vec3::new([1.0, 0.0, 3.0]), 0.0001)
+        );
     }
 
     #[test]
@@ -352,21 +360,26 @@ mod tests {
 
         let v = ProjVec4::new([2.0, 4.0, 6.0, 4.0]);
 
-        let v_transform = motor.transform_kvec(v);
+        //let v_transform = motor.transform_kvec(v);
+        let v_transform = v.transform_by_unitized(&motor.unitize());
 
         dbg!(motor);
         dbg!(v_transform.project_to_vec3());
-        assert!(v_transform
-            .project_to_vec3()
-            .is_close(Vec3::new([1.5, 3.0, 4.5]), 0.0001));
+        assert!(
+            v_transform
+                .project_to_vec3()
+                .is_close(Vec3::new([1.5, 3.0, 4.5]), 0.0001)
+        );
 
         let motor_id = Motor4::identity();
         let motor_lerped = motor_id.lerp(&motor.unitize(), 0.5);
 
         let v_transform_2 = motor_lerped.transform_kvec(v);
         dbg!(v_transform_2.project_to_vec3());
-        assert!(v_transform_2
-            .project_to_vec3()
-            .is_close(Vec3::new([1.0, 2.0, 3.0]), 0.0001));
+        assert!(
+            v_transform_2
+                .project_to_vec3()
+                .is_close(Vec3::new([1.0, 2.0, 3.0]), 0.0001)
+        );
     }
 }

@@ -686,7 +686,7 @@ mod tests {
         let motor = line_a.antigprod_even(line_b.antireverse()).unitize();
 
         dbg!(&motor);
-        let tt = v.transform_by(&motor);
+        let tt = v.transform_by_unitized(&motor);
 
         let gt = motor.transform_kvec(v);
 

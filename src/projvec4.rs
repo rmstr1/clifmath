@@ -45,11 +45,12 @@ where
     }
 
     #[inline]
-    pub fn transform_by(&self, motor: &Motor4<F>) -> Self
+    /// expects motor to be unitized.
+    pub fn transform_by_unitized(&self, motor: &Motor4<F>) -> Self
     where
         F: num_traits::Float,
     {
-        motor.transform_projvec4(*self)
+        motor.unitized_transform_projvec4(*self)
     }
 
     #[inline]
