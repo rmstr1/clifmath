@@ -279,6 +279,7 @@ where
         self.unitized_transform_projvec4(proj_v).project_to_vec3()
     }
 
+    /// NOTES: assumes self is unitized.
     pub fn transform_kvec<const K: usize>(&self, other: KVec<F, K, 3, 0, 1>) -> KVec<F, K, 3, 0, 1>
     where
         Assert<{ K <= 3 + 0 + 1 }>: IsTrue,
@@ -293,15 +294,14 @@ where
             .grade_project::<K>()
     }
 
-    // TODO: implement fast transformation without conversion to matrix.
+    // TODO: implement fast transformation without conversion to clif.
     /// NOTES: assumes self is unitized.
     #[inline]
     pub fn unitized_transform_projvec4(&self, v: ProjVec4<F>) -> ProjVec4<F>
     where
         F: num_traits::Float,
     {
-        let rotmat = self.unitized_to_mat4();
-        rotmat * v
+        self.transform_kvec(v)
     }
 }
 
