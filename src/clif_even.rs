@@ -2,6 +2,8 @@ use super::blade_encoding::BladeEncoding;
 use super::clif::{Blades, CayleyTable, Clif, Coefs};
 use super::util::{Assert, IsTrue};
 use num_traits::{NumAssignRef, NumRef, Signed};
+#[cfg(feature = "serde")]
+use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 use std::ops::{Add, Div, Mul, Sub};
 
 pub type IndexMapping<const N: usize> = [usize; N];
@@ -441,6 +443,45 @@ impl_op_for_clif_even!(Add, add);
 impl_op_for_clif_even!(Mul, mul);
 impl_op_for_clif_even!(Sub, sub);
 impl_op_for_clif_even!(Div, div);
+
+#[cfg(feature = "serde")]
+impl<F, const P: usize, const Q: usize, const R: usize> Serialize for ClifEven<F, P, Q, R>
+where
+    [(); 2_usize.pow((P + Q + R) as u32)]:,
+    [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
+    [(); P + Q + R + 1]:,
+    F: Clone + NumRef + NumAssignRef + Signed,
+    F: Serialize,
+{
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        self.coefs.as_slice().serialize(serializer)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de, F, const P: usize, const Q: usize, const R: usize> Deserialize<'de>
+    for ClifEven<F, P, Q, R>
+where
+    [(); 2_usize.pow((P + Q + R) as u32)]:,
+    [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
+    [(); P + Q + R + 1]:,
+    F: Clone + NumRef + NumAssignRef + Signed,
+    F: Deserialize<'de>,
+{
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let v = Vec::deserialize(deserializer)?; // TODO: slice deserialize??
+        let coefs = v
+            .try_into()
+            .map_err(|_| de::Error::custom("Failed to convert slice to coefs array."))?;
+        Ok(Self { coefs })
+    }
+}
 
 #[cfg(test)]
 mod tests {

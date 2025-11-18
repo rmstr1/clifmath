@@ -4,7 +4,7 @@ use super::util::{Assert, IsTrue};
 use crate::clif_even::ClifEven;
 use num_traits::{NumAssignRef, NumRef, Pow, Signed};
 #[cfg(feature = "serde")]
-use serde::{de, Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 use std::convert::From;
 use std::ops::{
     Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Rem, RemAssign, Sub, SubAssign,
@@ -18,40 +18,6 @@ where
     [(); binomial(P + Q + R, K)]:,
 {
     pub coefs: KBladeCoefs<F, { P + Q + R }, K>,
-}
-
-#[cfg(feature = "serde")]
-impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> Serialize
-    for KVec<F, K, P, Q, R>
-where
-    [(); binomial(P + Q + R, K)]:,
-    F: Serialize,
-{
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        self.coefs.as_slice().serialize(serializer)
-    }
-}
-
-#[cfg(feature = "serde")]
-impl<'de, F, const K: usize, const P: usize, const Q: usize, const R: usize> Deserialize<'de>
-    for KVec<F, K, P, Q, R>
-where
-    [(); binomial(P + Q + R, K)]:,
-    F: Deserialize<'de>,
-{
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        let v = Vec::deserialize(deserializer)?; // TODO: slice deserialize??
-        let coefs = v
-            .try_into()
-            .map_err(|_| de::Error::custom("Failed to convert slice to coefs array."))?;
-        Ok(Self { coefs })
-    }
 }
 
 impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> KVec<F, K, P, Q, R>
@@ -595,6 +561,40 @@ where
         Self {
             coefs: self.coefs.map(|val| -val),
         }
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> Serialize
+    for KVec<F, K, P, Q, R>
+where
+    [(); binomial(P + Q + R, K)]:,
+    F: Serialize,
+{
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        self.coefs.as_slice().serialize(serializer)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de, F, const K: usize, const P: usize, const Q: usize, const R: usize> Deserialize<'de>
+    for KVec<F, K, P, Q, R>
+where
+    [(); binomial(P + Q + R, K)]:,
+    F: Deserialize<'de>,
+{
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let v = Vec::deserialize(deserializer)?; // TODO: slice deserialize??
+        let coefs = v
+            .try_into()
+            .map_err(|_| de::Error::custom("Failed to convert slice to coefs array."))?;
+        Ok(Self { coefs })
     }
 }
 
