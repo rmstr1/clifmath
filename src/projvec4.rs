@@ -44,13 +44,13 @@ where
         ]) / self.coefs[3].clone()
     }
 
-    #[inline]
     /// expects motor to be unitized.
-    pub fn transform_by_unitized(&self, motor: &Motor4<F>) -> Self
+    #[inline]
+    pub fn transform_by_unitized(&self, unitized_motor: &Motor4<F>) -> Self
     where
         F: num_traits::Float,
     {
-        motor.unitized_transform_projvec4(*self)
+        unitized_motor.unitized_transform_projvec4(*self)
     }
 
     #[inline]

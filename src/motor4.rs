@@ -44,7 +44,7 @@ where
     #[inline]
     pub fn from_angle_and_unitized_line_and_distance(
         theta: F,
-        line: KVec<F, 2, 3, 0, 1>,
+        unitized_line: KVec<F, 2, 3, 0, 1>,
         d: F,
     ) -> Self
     where
@@ -54,11 +54,11 @@ where
         let half_distance = d / F::from(2.0).unwrap();
         let s = -half_distance * half_angle.sin();
         let a = half_angle.cos();
-        let mut bv = line * half_angle.sin();
+        let mut bv = unitized_line * half_angle.sin();
         // TODO: dont set coefs explicitly...
-        bv.coefs[0] -= line.coefs[4] * half_distance * half_angle.cos(); // e0e1 - e2e3
-        bv.coefs[2] += line.coefs[3] * half_distance * half_angle.cos(); // e0e2 + e1e3
-        bv.coefs[1] -= line.coefs[5] * half_distance * half_angle.cos(); // e1e2 - e0e3
+        bv.coefs[0] -= unitized_line.coefs[4] * half_distance * half_angle.cos(); // e0e1 - e2e3
+        bv.coefs[2] += unitized_line.coefs[3] * half_distance * half_angle.cos(); // e0e2 + e1e3
+        bv.coefs[1] -= unitized_line.coefs[5] * half_distance * half_angle.cos(); // e1e2 - e0e3
         Self::from_scalar_and_bivec_and_antiscalar(s, bv, a)
     }
 
@@ -293,7 +293,7 @@ mod tests {
 
         let v = Vec3::new([1.0, 1.0, 1.0]);
 
-        let v_tmat = v.transform_by(&motor);
+        let v_tmat = v.transform_by_unitized(&motor);
 
         // Transform with antigeometric product
         let v_tgeom = motor.transform_kvec(v.with_w(1.0)).project_to_vec3();

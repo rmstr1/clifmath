@@ -1,4 +1,4 @@
-use super::{vec2, KVec, Motor4, ProjVec4, Rotor3, Vec2};
+use super::{KVec, Motor4, ProjVec4, Rotor3, Vec2, vec2};
 use num_traits::{NumAssignRef, NumRef, Signed};
 
 pub type Vec3<F> = KVec<F, 1, 3, 0, 0>;
@@ -167,11 +167,12 @@ where
         rotor.rotate_vec3(self)
     }
 
+    /// expects motor to be unitized.
     #[inline]
-    pub fn transform_by(self, motor: &Motor4<F>) -> Self
+    pub fn transform_by_unitized(self, unitized_motor: &Motor4<F>) -> Self
     where
         F: num_traits::Float,
     {
-        motor.transform_vec3(self)
+        unitized_motor.transform_vec3(self)
     }
 }
