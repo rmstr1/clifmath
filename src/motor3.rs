@@ -40,7 +40,7 @@ where
         let [x, y] = t.coefs;
         let right_normal = Vec2::new([y, -x]);
         let v = (right_normal / F::from(2.0).unwrap()).with_w(F::zero());
-        Self::from_vec_and_antiscalar(v, F::one())
+        Self::from_vec_and_antiscalar(v, F::one()) // TODO: need to unitize?
     }
 
     /// off-origin rotation that would transform unitized line l onto line k
@@ -64,6 +64,12 @@ where
     #[inline]
     pub const fn a(&self) -> &F {
         &self.coefs[3]
+    }
+
+    // Motors compose via antigprod
+    #[inline]
+    pub fn after(&self, other: &Self) -> Self {
+        self.antigprod(other)
     }
 
     pub fn transform_kvec<const K: usize>(&self, other: KVec<F, K, 2, 0, 1>) -> KVec<F, K, 2, 0, 1>
@@ -105,9 +111,11 @@ mod tests {
 
         dbg!(v_transform);
         dbg!(v_transform.project_to_vec2());
-        assert!(v_transform
-            .project_to_vec2()
-            .is_close(Vec2::new([1.0, 2.0]), 0.0001));
+        assert!(
+            v_transform
+                .project_to_vec2()
+                .is_close(Vec2::new([1.0, 2.0]), 0.0001)
+        );
 
         let identity = Motor3::identity();
         let motor_half = identity.lerp(&motor, 0.5);
@@ -149,17 +157,21 @@ mod tests {
         let v_transform = motor.transform_kvec(v);
 
         dbg!(v_transform.project_to_vec2());
-        assert!(v_transform
-            .project_to_vec2()
-            .is_close(Vec2::new([2.5, 2.0]), 0.0001));
+        assert!(
+            v_transform
+                .project_to_vec2()
+                .is_close(Vec2::new([2.5, 2.0]), 0.0001)
+        );
 
         let motor_id = Motor3::identity();
         let motor_lerped = motor_id.lerp(&motor, 0.5);
 
         let v_transform_2 = motor_lerped.transform_kvec(v);
         dbg!(v_transform_2.project_to_vec2());
-        assert!(v_transform_2
-            .project_to_vec2()
-            .is_close(Vec2::new([1.5, 1.5]), 0.0001));
+        assert!(
+            v_transform_2
+                .project_to_vec2()
+                .is_close(Vec2::new([1.5, 1.5]), 0.0001)
+        );
     }
 }
