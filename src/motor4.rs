@@ -139,6 +139,12 @@ where
         Self::from_angle_and_unitized_line_and_distance(theta, line, d)
     }
 
+    // Motors compose via antigprod
+    #[inline]
+    pub fn after(&self, other: &Self) -> Self {
+        self.antigprod(other)
+    }
+
     #[inline]
     pub const fn s(&self) -> &F {
         &self.coefs[0]
