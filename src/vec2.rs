@@ -66,7 +66,7 @@ where
     }
 
     #[inline]
-    pub fn min(&self, other: Self) -> Self
+    pub fn map_min(&self, other: Self) -> Self
     where
         F: Ord,
     {
@@ -77,7 +77,7 @@ where
     }
 
     #[inline]
-    pub fn max(&self, other: Self) -> Self
+    pub fn map_max(&self, other: Self) -> Self
     where
         F: Ord,
     {
