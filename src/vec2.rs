@@ -66,6 +66,28 @@ where
     }
 
     #[inline]
+    pub fn min(&self, other: Self) -> Self
+    where
+        F: Ord,
+    {
+        Self::new([
+            self.x().min(other.x()).clone(),
+            self.y().min(other.y()).clone(),
+        ])
+    }
+
+    #[inline]
+    pub fn max(&self, other: Self) -> Self
+    where
+        F: Ord,
+    {
+        Self::new([
+            self.x().max(other.x()).clone(),
+            self.y().max(other.y()).clone(),
+        ])
+    }
+
+    #[inline]
     pub fn with_z(&self, z: F) -> Vec3<F> {
         Vec3::new([self.coefs[0].clone(), self.coefs[1].clone(), z])
     }
