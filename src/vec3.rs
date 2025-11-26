@@ -135,7 +135,7 @@ where
         self - self.project_onto(other)
     }
 
-    // TODO: use Generalized inner product when implemented
+    // TODO: use Generalized inner product when implemented?
     pub fn project_onto_bivec(self, other: KVec<F, 2, 3, 0, 0>) -> Self
     where
         F: num_traits::Float,
@@ -166,9 +166,6 @@ where
             + axis * axis.dot(self) * (F::one() - theta.cos())
     }
 
-    /// Rodrigues' rotation formula
-    /// axis: unit vector along rotation axiy
-    /// theta: rotation angle in rad [0.0, TAU), right hand rule
     #[inline]
     pub fn rotate_by(self, rotor: &Rotor3<F>) -> Self
     where
