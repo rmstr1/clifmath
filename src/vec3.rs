@@ -74,17 +74,17 @@ where
 
     #[inline]
     pub fn add_x(&mut self, x: F) {
-        self.coefs[0] += x;
+        *self.x_mut() += x;
     }
 
     #[inline]
     pub fn add_y(&mut self, x: F) {
-        self.coefs[1] += x;
+        *self.y_mut() += x;
     }
 
     #[inline]
     pub fn add_z(&mut self, x: F) {
-        self.coefs[2] += x;
+        *self.z_mut() += x;
     }
 
     #[inline]
@@ -96,27 +96,23 @@ where
 
     #[inline]
     pub fn scale_x(&mut self, x: F) {
-        self.coefs[0] *= x;
+        *self.x_mut() *= x;
     }
 
     #[inline]
     pub fn scale_y(&mut self, x: F) {
-        self.coefs[1] *= x;
+        *self.y_mut() *= x;
     }
 
     #[inline]
     pub fn scale_z(&mut self, x: F) {
-        self.coefs[2] *= x;
+        *self.z_mut() *= x;
     }
 
     #[inline]
     pub fn with_w(&self, w: F) -> ProjVec4<F> {
-        ProjVec4::new([
-            self.coefs[0].clone(),
-            self.coefs[1].clone(),
-            self.coefs[2].clone(),
-            w,
-        ])
+        let [x, y, z] = self.coefs.clone();
+        ProjVec4::new([x, y, z, w])
     }
 
     #[inline]
