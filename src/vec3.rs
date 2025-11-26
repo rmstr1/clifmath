@@ -51,6 +51,13 @@ where
     }
 
     #[inline]
+    pub fn set_xy(&mut self, xy: Vec2<F>) {
+        let [x, y] = xy.coefs;
+        *self.x_mut() = x;
+        *self.y_mut() = y;
+    }
+
+    #[inline]
     pub fn x_mut(&mut self) -> &mut F {
         &mut self.coefs[0]
     }
@@ -78,6 +85,13 @@ where
     #[inline]
     pub fn add_z(&mut self, x: F) {
         self.coefs[2] += x;
+    }
+
+    #[inline]
+    pub fn add_xy(&mut self, xy: Vec2<F>) {
+        let [x, y] = xy.coefs;
+        *self.x_mut() += x;
+        *self.y_mut() += y;
     }
 
     #[inline]
