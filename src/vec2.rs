@@ -145,4 +145,14 @@ where
     {
         F::atan2(*self.y(), *self.x())
     }
+
+    #[inline]
+    pub fn left_normal(&self) -> Self {
+        Self::new([-self.y().clone(), self.x().clone()])
+    }
+
+    #[inline]
+    pub fn right_normal(&self) -> Self {
+        Self::new([self.y().clone(), -self.x().clone()])
+    }
 }
