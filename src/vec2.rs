@@ -132,7 +132,7 @@ where
         F: num_traits::Float,
     {
         self -= point;
-        self.rotate(theta);
+        self = self.rotate(theta);
         self += point;
         self
     }
