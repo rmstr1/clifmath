@@ -4,7 +4,7 @@ use num_traits::{NumAssignRef, NumRef, Signed};
 use std::ops::{Add, Mul, Sub};
 
 /// column-major N x N matrix
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Copy, Clone, Debug, Hash, PartialEq, Eq, Ord, PartialOrd)]
 pub struct MatN<F, const N: usize> {
     pub cols: [[F; N]; N],
 }

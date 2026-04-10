@@ -12,7 +12,7 @@ use std::ops::{
 
 type KBladeCoefs<F, const N: usize, const K: usize> = [F; binomial(N, K)];
 
-#[derive(Copy, Clone, Debug, PartialEq)]
+#[derive(Copy, Clone, Debug, Hash, PartialEq, Eq, Ord, PartialOrd)]
 pub struct KVec<F, const K: usize, const P: usize, const Q: usize, const R: usize>
 where
     [(); binomial(P + Q + R, K)]:,

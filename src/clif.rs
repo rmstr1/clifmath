@@ -15,7 +15,7 @@ pub type IndexTable<const N: usize> =
     [[Option<(i8, usize)>; 2_usize.pow((N) as u32)]; 2_usize.pow((N) as u32)];
 
 /// Clifford Algebra with signature <P, Q, R>
-#[derive(Copy, Clone, Debug)]
+#[derive(Copy, Clone, Debug, Hash, PartialEq, Eq, Ord, PartialOrd)]
 pub struct Clif<F, const P: usize, const Q: usize, const R: usize>
 where
     [(); 2_usize.pow((P + Q + R) as u32)]:,
