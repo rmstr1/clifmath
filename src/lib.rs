@@ -42,12 +42,19 @@ pub use crate::mat4::Mat4;
 pub use crate::matn::MatN;
 pub use crate::motor3::Motor3;
 pub use crate::motor4::Motor4;
-pub use crate::projvec3::{projvec3, ProjVec3};
-pub use crate::projvec4::{projvec4, ProjVec4};
+pub use crate::projvec3::{ProjVec3, projvec3};
+pub use crate::projvec4::{ProjVec4, projvec4};
 pub use crate::rotor3::Rotor3;
-pub use crate::vec2::{vec2, Vec2};
-pub use crate::vec3::{vec3, Vec3};
-pub use crate::vec4::{vec4, Vec4};
+pub use crate::vec2::{Vec2, vec2};
+pub use crate::vec3::{Vec3, vec3};
+pub use crate::vec4::{Vec4, vec4};
+
+// re-exports
+pub mod external {
+    pub use num_traits;
+    #[cfg(feature = "serde")]
+    use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
+}
 
 /*
 TODO: unitize and normalize: divide only basis elements participating in norm calculation?
