@@ -35,7 +35,7 @@ where
         &self.coefs[3]
     }
 
-    /// returns unnormalized Direction vector from self to other and weight; vector from self to other is vec / weight.
+    /// returns unnormalized Direction vector from self to other and weight; weight sign is applied to direction vector. vector from self to other is vec / weight.
     #[inline]
     pub fn direction_to(self, other: Self) -> (Vec3<F>, F) {
         let self_w = self.w().clone();
@@ -47,8 +47,8 @@ where
                 direction.x().clone(),
                 direction.y().clone(),
                 direction.z().clone(),
-            ]),
-            weight,
+            ]) * weight.signum(),
+            weight.abs(),
         )
     }
 
