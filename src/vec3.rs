@@ -183,3 +183,22 @@ where
         unitized_motor.transform_vec3(self)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_cross() {
+        let a = vec3(-13, 1, 17);
+        let b = vec3(7, -3, 5);
+        assert_eq!(
+            a.cross(b),
+            vec3(
+                a.y() * b.z() - a.z() * b.y(),
+                a.z() * b.x() - a.x() * b.z(),
+                a.x() * b.y() - a.y() * b.x()
+            )
+        )
+    }
+}
