@@ -41,7 +41,7 @@ where
         let self_w = self.w().clone();
         let other_w = other.w().clone();
         let weight = self_w.clone() * other_w.clone();
-        let direction = self * other_w - other * self_w;
+        let direction = other * self_w - self * other_w;
         (
             Vec3::new([
                 direction.x().clone(),
@@ -74,5 +74,20 @@ where
     #[inline]
     pub fn project_onto_plane(&self, other: KVec<F, 3, 3, 0, 1>) -> Self {
         other.antiwedge(self.wedge(other.weight().right_complement()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::vec3;
+
+    #[test]
+    fn test_direction_to() {
+        let a = vec3(2, 1, 3).with_w(1);
+        let b = vec3(1, 5, 1).with_w(1) * 2;
+        let c = b * -1;
+        let (dir_ab, _) = a.direction_to(b);
+        let (dir_ac, _) = a.direction_to(c);
+        assert_eq!(dir_ab, dir_ac)
     }
 }
