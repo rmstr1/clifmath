@@ -35,13 +35,26 @@ where
         &self.coefs[3]
     }
 
+    /// returns unnormalized Direction vector from self to other and weight; vector from self to other is vec / weight.
+    #[inline]
+    pub fn direction_to(self, other: Self) -> (Vec3<F>, F) {
+        let self_w = self.w().clone();
+        let other_w = other.w().clone();
+        let weight = self_w.clone() * other_w.clone();
+        let direction = self * other_w - other * self_w;
+        (
+            Vec3::new([
+                direction.x().clone(),
+                direction.y().clone(),
+                direction.z().clone(),
+            ]),
+            weight,
+        )
+    }
+
     #[inline]
     pub fn project_to_vec3(&self) -> Vec3<F> {
-        Vec3::new([
-            self.coefs[0].clone(),
-            self.coefs[1].clone(),
-            self.coefs[2].clone(),
-        ]) / self.coefs[3].clone()
+        Vec3::new([self.x().clone(), self.y().clone(), self.z().clone()]) / self.w().clone()
     }
 
     /// expects motor to be unitized.
