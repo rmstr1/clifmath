@@ -1,5 +1,5 @@
+use super::LE;
 use super::clif_even::ClifEven;
-use super::combinatorics::binomial;
 use super::util::{Assert, IsTrue};
 use super::{KVec, Mat4, ProjVec4, Vec3};
 use num_traits::{NumAssignRef, NumRef, Signed};
@@ -288,10 +288,7 @@ where
     /// NOTES: assumes self is unitized.
     pub fn transform_kvec<const K: usize>(&self, other: KVec<F, K, 3, 0, 1>) -> KVec<F, K, 3, 0, 1>
     where
-        Assert<{ K <= 3 + 0 + 1 }>: IsTrue,
-        [(); binomial(3 + 0 + 1, K)]:,
-        [(); 2_usize.pow((3 + 0 + 1) as u32)]:,
-        [(); 3 + 0 + 1 + 1]:,
+        Assert<{ LE::<K, 4> }>: IsTrue,
     {
         let motor_clif = self.to_clif();
         motor_clif

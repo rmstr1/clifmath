@@ -1,4 +1,3 @@
-use super::combinatorics::binomial;
 use super::{ClifOdd, KVec, ProjVec3, Vec2};
 use num_traits::{Float, NumAssignRef, NumRef, Signed};
 
@@ -72,12 +71,10 @@ where
         self.antigprod(other)
     }
 
-    pub fn transform_kvec<const K: usize>(&self, other: KVec<F, K, 2, 0, 1>) -> KVec<F, K, 2, 0, 1>
-    where
-        [(); binomial(2 + 0 + 1, K)]:,
-        [(); 2_usize.pow((2 + 0 + 1) as u32)]:,
-        [(); 2 + 0 + 1 + 1]:,
-    {
+    pub fn transform_kvec<const K: usize>(
+        &self,
+        other: KVec<F, K, 2, 0, 1>,
+    ) -> KVec<F, K, 2, 0, 1> {
         let motor_clif = self.to_clif();
         motor_clif
             .antigprod(&other.to_clif())

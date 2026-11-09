@@ -1,3 +1,4 @@
+use super::TWO_POW_N;
 use super::blade_encoding::BladeEncoding;
 
 /// Computes the binomial coefficient n over k
@@ -43,8 +44,8 @@ pub(crate) const fn reversion_parity(n: usize) -> i8 {
 /// ordered by ascending K, and in "cool-lex" order for combinations of the same K;
 /// TODO: lexicographical order?
 /// TODO: use insertion sort, u32::count_ones, u32::leading_zeroes to sort array lexicographically
-pub(crate) const fn generate_blades<const N: usize>() -> [BladeEncoding<N>; 2_usize.pow(N as u32)] {
-    let mut res = [BladeEncoding::<N>::empty(); 2_usize.pow(N as u32)];
+pub(crate) const fn generate_blades<const N: usize>() -> [BladeEncoding<N>; TWO_POW_N::<N>] {
+    let mut res = [BladeEncoding::<N>::empty(); TWO_POW_N::<N>];
 
     let mut index = 0;
     let mut grade = 0;

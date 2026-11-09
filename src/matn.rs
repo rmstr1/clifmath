@@ -1,5 +1,6 @@
 use super::combinatorics::binomial;
 use super::kvec::KVec;
+use super::{BINOMIAL, SUM_DIMS};
 use num_traits::{NumAssignRef, NumRef, Signed};
 use std::ops::{Add, Mul, Sub};
 
@@ -151,28 +152,25 @@ where
 
 /// Matrix Vector multiplication
 impl<F, const P: usize, const Q: usize, const R: usize> Mul<KVec<F, 1, P, Q, R>>
-    for &MatN<F, { P + Q + R }>
+    for &MatN<F, { SUM_DIMS::<P, Q, R> }>
 where
-    [(); 2_usize.pow((P + Q + R) as u32)]:,
-    [(); P + Q + R + 1]:,
-    [(); binomial(P + Q + R, 1)]:,
     F: Copy + Clone + NumRef + NumAssignRef + Signed,
 {
     type Output = KVec<F, 1, P, Q, R>;
 
     #[inline]
     fn mul(self, rhs: KVec<F, 1, P, Q, R>) -> KVec<F, 1, P, Q, R> {
-        // Need to convert and fill coef arrays since the typechecker does not know that binomial(P + Q + R, 1) == P + Q + R.
+        // Need to convert and fill coef arrays since the typechecker does not know that binomial(SUM_DIMS::<P, Q, R>, 1) == SUM_DIMS::<P, Q, R>.
 
-        let mut coefs_const_gen_converted = [F::zero(); P + Q + R];
-        for index in 0..binomial(P + Q + R, 1) {
+        let mut coefs_const_gen_converted = [F::zero(); SUM_DIMS::<P, Q, R>];
+        for index in 0..binomial(SUM_DIMS::<P, Q, R>, 1) {
             coefs_const_gen_converted[index] = rhs.coefs[index];
         }
 
         let res = self.mul_col(coefs_const_gen_converted);
 
-        let mut res_const_gen_converted = [F::zero(); binomial(P + Q + R, 1)];
-        for index in 0..binomial(P + Q + R, 1) {
+        let mut res_const_gen_converted = [F::zero(); BINOMIAL::<{ SUM_DIMS::<P, Q, R> }, 1>];
+        for index in 0..binomial(SUM_DIMS::<P, Q, R>, 1) {
             res_const_gen_converted[index] = res[index];
         }
 
@@ -182,11 +180,8 @@ where
 
 /// Matrix Vector multiplication
 impl<F, const P: usize, const Q: usize, const R: usize> Mul<KVec<F, 1, P, Q, R>>
-    for MatN<F, { P + Q + R }>
+    for MatN<F, { SUM_DIMS::<P, Q, R> }>
 where
-    [(); 2_usize.pow((P + Q + R) as u32)]:,
-    [(); P + Q + R + 1]:,
-    [(); binomial(P + Q + R, 1)]:,
     F: Copy + Clone + NumRef + NumAssignRef + Signed,
 {
     type Output = KVec<F, 1, P, Q, R>;

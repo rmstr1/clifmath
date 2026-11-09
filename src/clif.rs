@@ -1,78 +1,78 @@
 use super::blade_encoding::BladeEncoding;
 use super::combinatorics::{binomial, generate_blades};
+use super::{ADD_1, SUM_DIMS, TWO_POW_N};
 use super::{ClifEven, ClifOdd, KVec};
 use num_traits::{NumAssignRef, NumRef, Signed};
 use std::ops::{Add, Div, Mul, Sub};
 
-pub type Coefs<F, const N: usize> = [F; 2_usize.pow((N) as u32)];
+pub type Coefs<F, const N: usize> = [F; TWO_POW_N::<N>];
 
-pub type Blades<const N: usize> = [BladeEncoding<N>; 2_usize.pow(N as u32)];
+pub type Blades<const N: usize> = [BladeEncoding<N>; TWO_POW_N::<N>];
 
 pub type CayleyTable<const N: usize> =
-    [[Option<(i8, BladeEncoding<N>)>; 2_usize.pow((N) as u32)]; 2_usize.pow((N) as u32)];
+    [[Option<(i8, BladeEncoding<N>)>; TWO_POW_N::<N>]; TWO_POW_N::<N>];
 
-pub type IndexTable<const N: usize> =
-    [[Option<(i8, usize)>; 2_usize.pow((N) as u32)]; 2_usize.pow((N) as u32)];
+pub type IndexTable<const N: usize> = [[Option<(i8, usize)>; TWO_POW_N::<N>]; TWO_POW_N::<N>];
 
 /// Clifford Algebra with signature <P, Q, R>
 #[derive(Copy, Clone, Debug, Hash, PartialEq, Eq, Ord, PartialOrd)]
-pub struct Clif<F, const P: usize, const Q: usize, const R: usize>
-where
-    [(); 2_usize.pow((P + Q + R) as u32)]:,
-{
-    pub coefs: Coefs<F, { P + Q + R }>,
+pub struct Clif<F, const P: usize, const Q: usize, const R: usize> {
+    pub coefs: Coefs<F, { SUM_DIMS::<P, Q, R> }>,
 }
 
 impl<F, const P: usize, const Q: usize, const R: usize> Clif<F, P, Q, R>
 where
-    [(); 2_usize.pow((P + Q + R) as u32)]:,
-    [(); P + Q + R + 1]:,
     F: Clone + NumRef + NumAssignRef + Signed,
 {
-    pub const N: usize = P + Q + R;
-    pub const DIM: usize = 2_usize.pow((P + Q + R) as u32);
-    pub const SIGNATURE: [i8; P + Q + R] = signature(P, Q, R);
-    pub const BLADES: Blades<{ P + Q + R }> = generate_blades::<{ P + Q + R }>();
-    pub const GRADE_OFFSETS: [usize; P + Q + R + 1] = grade_offsets::<{ P + Q + R }>();
+    pub const N: usize = SUM_DIMS::<P, Q, R>;
+    pub const DIM: usize = TWO_POW_N::<{ SUM_DIMS::<P, Q, R> }>;
+    pub const SIGNATURE: [i8; SUM_DIMS::<P, Q, R>] = signature(P, Q, R);
+    pub const BLADES: Blades<{ SUM_DIMS::<P, Q, R> }> =
+        generate_blades::<{ SUM_DIMS::<P, Q, R> }>();
+    pub const GRADE_OFFSETS: [usize; ADD_1::<{ SUM_DIMS::<P, Q, R> }>] =
+        grade_offsets::<{ SUM_DIMS::<P, Q, R> }>();
 
-    pub const REVERSION_SIGNS: [i8; 2_usize.pow((P + Q + R) as u32)] =
-        reversion_parities::<{ P + Q + R }>(&Self::BLADES);
-    pub const ANTIREVERSION_SIGNS: [i8; 2_usize.pow((P + Q + R) as u32)] =
-        antireversion_parities::<{ P + Q + R }>(&Self::BLADES);
-    pub const LEFT_COMPLEMENT_SIGNS: [i8; 2_usize.pow((P + Q + R) as u32)] =
-        left_complement_parities::<{ P + Q + R }>(&Self::BLADES);
-    pub const RIGHT_COMPLEMENT_SIGNS: [i8; 2_usize.pow((P + Q + R) as u32)] =
-        right_complement_parities::<{ P + Q + R }>(&Self::BLADES);
-    pub const DUAL_INDICES: [usize; 2_usize.pow((P + Q + R) as u32)] =
-        dual_indices::<{ P + Q + R }>(&Self::BLADES);
-    pub const BULK_MASK: [bool; 2_usize.pow((P + Q + R) as u32)] =
-        bulk_mask::<{ P + Q + R }>(&Self::BLADES, R);
-    pub const WEIGHT_MASK: [bool; 2_usize.pow((P + Q + R) as u32)] =
-        weight_mask::<{ P + Q + R }>(&Self::BLADES, R);
+    pub const REVERSION_SIGNS: [i8; TWO_POW_N::<{ SUM_DIMS::<P, Q, R> }>] =
+        reversion_parities::<{ SUM_DIMS::<P, Q, R> }>(&Self::BLADES);
+    pub const ANTIREVERSION_SIGNS: [i8; TWO_POW_N::<{ SUM_DIMS::<P, Q, R> }>] =
+        antireversion_parities::<{ SUM_DIMS::<P, Q, R> }>(&Self::BLADES);
+    pub const LEFT_COMPLEMENT_SIGNS: [i8; TWO_POW_N::<{ SUM_DIMS::<P, Q, R> }>] =
+        left_complement_parities::<{ SUM_DIMS::<P, Q, R> }>(&Self::BLADES);
+    pub const RIGHT_COMPLEMENT_SIGNS: [i8; TWO_POW_N::<{ SUM_DIMS::<P, Q, R> }>] =
+        right_complement_parities::<{ SUM_DIMS::<P, Q, R> }>(&Self::BLADES);
+    pub const DUAL_INDICES: [usize; TWO_POW_N::<{ SUM_DIMS::<P, Q, R> }>] =
+        dual_indices::<{ SUM_DIMS::<P, Q, R> }>(&Self::BLADES);
+    pub const BULK_MASK: [bool; TWO_POW_N::<{ SUM_DIMS::<P, Q, R> }>] =
+        bulk_mask::<{ SUM_DIMS::<P, Q, R> }>(&Self::BLADES, R);
+    pub const WEIGHT_MASK: [bool; TWO_POW_N::<{ SUM_DIMS::<P, Q, R> }>] =
+        weight_mask::<{ SUM_DIMS::<P, Q, R> }>(&Self::BLADES, R);
 
-    pub const GPROD_CAYLEY_TABLE: CayleyTable<{ P + Q + R }> =
-        gprod_cayley_table::<{ P + Q + R }>(&Self::SIGNATURE);
-    pub const GPROD_INDEX_TABLE: IndexTable<{ P + Q + R }> =
-        index_table::<{ P + Q + R }>(&Self::GPROD_CAYLEY_TABLE, &Self::BLADES);
-    pub const ANTIGPROD_CAYLEY_TABLE: CayleyTable<{ P + Q + R }> =
-        antigprod_cayley_table::<{ P + Q + R }>(&Self::SIGNATURE);
-    pub const ANTIGPROD_INDEX_TABLE: IndexTable<{ P + Q + R }> =
-        index_table::<{ P + Q + R }>(&Self::ANTIGPROD_CAYLEY_TABLE, &Self::BLADES);
+    pub const GPROD_CAYLEY_TABLE: CayleyTable<{ SUM_DIMS::<P, Q, R> }> =
+        gprod_cayley_table::<{ SUM_DIMS::<P, Q, R> }>(&Self::SIGNATURE);
+    pub const GPROD_INDEX_TABLE: IndexTable<{ SUM_DIMS::<P, Q, R> }> =
+        index_table::<{ SUM_DIMS::<P, Q, R> }>(&Self::GPROD_CAYLEY_TABLE, &Self::BLADES);
+    pub const ANTIGPROD_CAYLEY_TABLE: CayleyTable<{ SUM_DIMS::<P, Q, R> }> =
+        antigprod_cayley_table::<{ SUM_DIMS::<P, Q, R> }>(&Self::SIGNATURE);
+    pub const ANTIGPROD_INDEX_TABLE: IndexTable<{ SUM_DIMS::<P, Q, R> }> =
+        index_table::<{ SUM_DIMS::<P, Q, R> }>(&Self::ANTIGPROD_CAYLEY_TABLE, &Self::BLADES);
 
-    pub const WEDGE_CAYLEY_TABLE: CayleyTable<{ P + Q + R }> =
-        wedge_table_from_gprod_table::<{ P + Q + R }>(&Self::GPROD_CAYLEY_TABLE, &Self::BLADES);
-    pub const WEDGE_INDEX_TABLE: IndexTable<{ P + Q + R }> =
-        index_table::<{ P + Q + R }>(&Self::WEDGE_CAYLEY_TABLE, &Self::BLADES);
-    pub const ANTIWEDGE_CAYLEY_TABLE: CayleyTable<{ P + Q + R }> =
-        antiwedge_table_from_antigprod_table::<{ P + Q + R }>(
+    pub const WEDGE_CAYLEY_TABLE: CayleyTable<{ SUM_DIMS::<P, Q, R> }> =
+        wedge_table_from_gprod_table::<{ SUM_DIMS::<P, Q, R> }>(
+            &Self::GPROD_CAYLEY_TABLE,
+            &Self::BLADES,
+        );
+    pub const WEDGE_INDEX_TABLE: IndexTable<{ SUM_DIMS::<P, Q, R> }> =
+        index_table::<{ SUM_DIMS::<P, Q, R> }>(&Self::WEDGE_CAYLEY_TABLE, &Self::BLADES);
+    pub const ANTIWEDGE_CAYLEY_TABLE: CayleyTable<{ SUM_DIMS::<P, Q, R> }> =
+        antiwedge_table_from_antigprod_table::<{ SUM_DIMS::<P, Q, R> }>(
             &Self::ANTIGPROD_CAYLEY_TABLE,
             &Self::BLADES,
         );
-    pub const ANTIWEDGE_INDEX_TABLE: IndexTable<{ P + Q + R }> =
-        index_table::<{ P + Q + R }>(&Self::ANTIWEDGE_CAYLEY_TABLE, &Self::BLADES);
+    pub const ANTIWEDGE_INDEX_TABLE: IndexTable<{ SUM_DIMS::<P, Q, R> }> =
+        index_table::<{ SUM_DIMS::<P, Q, R> }>(&Self::ANTIWEDGE_CAYLEY_TABLE, &Self::BLADES);
 
     #[inline]
-    pub const fn new(coefs: Coefs<F, { P + Q + R }>) -> Self {
+    pub const fn new(coefs: Coefs<F, { SUM_DIMS::<P, Q, R> }>) -> Self {
         Self { coefs }
     }
 
@@ -85,11 +85,11 @@ where
     fn index_table_product_core(
         &self,
         other: &Self,
-        index_table: &IndexTable<{ P + Q + R }>,
+        index_table: &IndexTable<{ SUM_DIMS::<P, Q, R> }>,
     ) -> Self {
         let mut res = core::array::from_fn(|_| F::zero());
-        for index_self in 0..2_usize.pow((P + Q + R) as u32) {
-            for index_other in 0..2_usize.pow((P + Q + R) as u32) {
+        for index_self in 0..TWO_POW_N::<{ SUM_DIMS::<P, Q, R> }> {
+            for index_other in 0..TWO_POW_N::<{ SUM_DIMS::<P, Q, R> }> {
                 if let Some((sign, new_blade_index)) = index_table[index_self][index_other] {
                     let prod = self.coefs[index_self].clone() * &other.coefs[index_other];
                     if sign > 0 {
@@ -124,9 +124,9 @@ where
     }
 
     #[inline]
-    fn inner_product_core(&self, other: &Self, table: &CayleyTable<{ P + Q + R }>) -> F {
+    fn inner_product_core(&self, other: &Self, table: &CayleyTable<{ SUM_DIMS::<P, Q, R> }>) -> F {
         let mut res = F::zero();
-        for index in 0..2_usize.pow((P + Q + R) as u32) {
+        for index in 0..TWO_POW_N::<{ SUM_DIMS::<P, Q, R> }> {
             if let Some((sign, _)) = table[index][index] {
                 let prod = self.coefs[index].clone() * &other.coefs[index];
                 if sign > 0 {
@@ -150,9 +150,9 @@ where
     }
 
     #[inline]
-    fn reversion_core(&self, signs: &[i8; 2_usize.pow((P + Q + R) as u32)]) -> Self {
+    fn reversion_core(&self, signs: &[i8; TWO_POW_N::<{ SUM_DIMS::<P, Q, R> }>]) -> Self {
         let mut res = self.coefs.clone();
-        for index in 0..2_usize.pow((P + Q + R) as u32) {
+        for index in 0..TWO_POW_N::<{ SUM_DIMS::<P, Q, R> }> {
             if signs[index] == -1 {
                 res[index] = -res[index].clone();
             }
@@ -171,9 +171,9 @@ where
     }
 
     #[inline]
-    fn dualization_core(&self, signs: &[i8; 2_usize.pow((P + Q + R) as u32)]) -> Self {
+    fn dualization_core(&self, signs: &[i8; TWO_POW_N::<{ SUM_DIMS::<P, Q, R> }>]) -> Self {
         let mut res = core::array::from_fn(|_| F::zero());
-        for index in 0..2_usize.pow((P + Q + R) as u32) {
+        for index in 0..TWO_POW_N::<{ SUM_DIMS::<P, Q, R> }> {
             let dual_coef = self.coefs[Self::DUAL_INDICES[index]].clone();
             if signs[index] == 1 {
                 res[index] = dual_coef;
@@ -205,14 +205,11 @@ where
     }
 
     #[inline]
-    pub fn grade_project<const K: usize>(&self) -> KVec<F, K, P, Q, R>
-    where
-        [(); binomial(P + Q + R, K)]:,
-    {
+    pub fn grade_project<const K: usize>(&self) -> KVec<F, K, P, Q, R> {
         let grade_offset = Self::GRADE_OFFSETS[K];
         let mut res = core::array::from_fn(|_| F::zero());
         let mut index = 0;
-        while index < binomial(P + Q + R, K) {
+        while index < binomial(SUM_DIMS::<P, Q, R>, K) {
             res[index] = self.coefs[index + grade_offset].clone();
             index += 1;
         }
@@ -220,10 +217,7 @@ where
     }
 
     #[inline]
-    pub fn project_to_clif_even(&self) -> ClifEven<F, P, Q, R>
-    where
-        [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
-    {
+    pub fn project_to_clif_even(&self) -> ClifEven<F, P, Q, R> {
         let mut res = core::array::from_fn(|_| F::zero());
 
         for (coef, mapped_index) in res
@@ -237,10 +231,7 @@ where
     }
 
     #[inline]
-    pub fn project_to_clif_odd(&self) -> ClifOdd<F, P, Q, R>
-    where
-        [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
-    {
+    pub fn project_to_clif_odd(&self) -> ClifOdd<F, P, Q, R> {
         let mut res = core::array::from_fn(|_| F::zero());
 
         for (coef, mapped_index) in res
@@ -258,15 +249,13 @@ macro_rules! impl_op_for_clif {
     ($optrait:ident, $opfname:ident) => {
         impl<F, const P: usize, const Q: usize, const R: usize> $optrait for Clif<F, P, Q, R>
         where
-            [(); 2_usize.pow((P + Q + R) as u32)]:,
-            [(); P + Q + R + 1]:,
             F: Clone + NumRef + NumAssignRef + Signed,
         {
             type Output = Self;
 
             #[inline]
             fn $opfname(mut self, rhs: Self) -> Self {
-                for index in 0..2_usize.pow((P + Q + R) as u32) {
+                for index in 0..TWO_POW_N::<{ SUM_DIMS::<P, Q, R> }> {
                     self.coefs[index] = self.coefs[index].clone().$opfname(&rhs.coefs[index]);
                 }
                 self
@@ -275,8 +264,6 @@ macro_rules! impl_op_for_clif {
 
         impl<F, const P: usize, const Q: usize, const R: usize> $optrait<F> for Clif<F, P, Q, R>
         where
-            [(); 2_usize.pow((P + Q + R) as u32)]:,
-            [(); P + Q + R + 1]:,
             F: Clone + NumRef + NumAssignRef + Signed,
         {
             type Output = Self;
@@ -312,8 +299,8 @@ const fn signature<const N: usize>(p: usize, q: usize, r: usize) -> [i8; N] {
     res
 }
 
-const fn grade_offsets<const N: usize>() -> [usize; N + 1] {
-    let mut res = [0; N + 1];
+const fn grade_offsets<const N: usize>() -> [usize; ADD_1::<N>] {
+    let mut res = [0; ADD_1::<N>];
     let mut cumsum = 0;
     let mut k = 0;
     while k <= N {
@@ -325,56 +312,47 @@ const fn grade_offsets<const N: usize>() -> [usize; N + 1] {
     res
 }
 
-const fn reversion_parities<const N: usize>(blades: &Blades<N>) -> [i8; 2_usize.pow((N) as u32)] {
-    let mut res = [0; 2_usize.pow((N) as u32)];
+const fn reversion_parities<const N: usize>(blades: &Blades<N>) -> [i8; TWO_POW_N::<N>] {
+    let mut res = [0; TWO_POW_N::<N>];
     let mut index = 0;
-    while index < 2_usize.pow(N as u32) {
+    while index < TWO_POW_N::<N> {
         res[index] = blades[index].reversion_parity();
         index += 1;
     }
     res
 }
 
-const fn antireversion_parities<const N: usize>(
-    blades: &Blades<N>,
-) -> [i8; 2_usize.pow((N) as u32)] {
-    let mut res = [0; 2_usize.pow((N) as u32)];
+const fn antireversion_parities<const N: usize>(blades: &Blades<N>) -> [i8; TWO_POW_N::<N>] {
+    let mut res = [0; TWO_POW_N::<N>];
     let mut index = 0;
-    while index < 2_usize.pow(N as u32) {
+    while index < TWO_POW_N::<N> {
         res[index] = blades[index].antireversion_parity();
         index += 1;
     }
     res
 }
 
-const fn left_complement_parities<const N: usize>(
-    blades: &Blades<N>,
-) -> [i8; 2_usize.pow((N) as u32)] {
-    let mut res = [0; 2_usize.pow((N) as u32)];
+const fn left_complement_parities<const N: usize>(blades: &Blades<N>) -> [i8; TWO_POW_N::<N>] {
+    let mut res = [0; TWO_POW_N::<N>];
     let mut index = 0;
-    while index < 2_usize.pow(N as u32) {
+    while index < TWO_POW_N::<N> {
         res[index] = blades[index].product_sorting_parity(&blades[index].not());
         index += 1;
     }
     res
 }
 
-const fn right_complement_parities<const N: usize>(
-    blades: &Blades<N>,
-) -> [i8; 2_usize.pow((N) as u32)] {
-    let mut res = [0; 2_usize.pow((N) as u32)];
+const fn right_complement_parities<const N: usize>(blades: &Blades<N>) -> [i8; TWO_POW_N::<N>] {
+    let mut res = [0; TWO_POW_N::<N>];
     let mut index = 0;
-    while index < 2_usize.pow(N as u32) {
+    while index < TWO_POW_N::<N> {
         res[index] = blades[index].not().product_sorting_parity(&blades[index]);
         index += 1;
     }
     res
 }
 
-const fn bulk_mask<const N: usize>(
-    blades: &Blades<N>,
-    r: usize,
-) -> [bool; 2_usize.pow((N) as u32)] {
+const fn bulk_mask<const N: usize>(blades: &Blades<N>, r: usize) -> [bool; TWO_POW_N::<N>] {
     let mut projective_blades_arr = [false; N];
     let mut index = 0;
     while index < N {
@@ -385,10 +363,10 @@ const fn bulk_mask<const N: usize>(
     }
     let projective_blades = BladeEncoding::new(projective_blades_arr);
 
-    let mut res = [false; 2_usize.pow((N) as u32)];
+    let mut res = [false; TWO_POW_N::<N>];
 
     let mut index = 0;
-    while index < 2_usize.pow(N as u32) {
+    while index < TWO_POW_N::<N> {
         if blades[index].and(&projective_blades).all_false() {
             // no projective basis vector included in blades[index] => it is part of the bulk
             res[index] = true;
@@ -399,14 +377,11 @@ const fn bulk_mask<const N: usize>(
     res
 }
 
-const fn weight_mask<const N: usize>(
-    blades: &Blades<N>,
-    r: usize,
-) -> [bool; 2_usize.pow((N) as u32)] {
+const fn weight_mask<const N: usize>(blades: &Blades<N>, r: usize) -> [bool; TWO_POW_N::<N>] {
     let mut res = bulk_mask::<N>(blades, r);
 
     let mut index = 0;
-    while index < 2_usize.pow(N as u32) {
+    while index < TWO_POW_N::<N> {
         res[index] = !res[index];
         index += 1;
     }
@@ -414,18 +389,15 @@ const fn weight_mask<const N: usize>(
     res
 }
 
-const fn gprod_cayley_table<const N: usize>(signature: &[i8; N]) -> CayleyTable<N>
-where
-    [(); 2_usize.pow((N) as u32)]:,
-{
-    let mut table = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
+const fn gprod_cayley_table<const N: usize>(signature: &[i8; N]) -> CayleyTable<N> {
+    let mut table = [[None; TWO_POW_N::<N>]; TWO_POW_N::<N>];
 
     let blades = generate_blades::<N>();
 
     let mut row = 0;
-    while row < 2_usize.pow(N as u32) {
+    while row < TWO_POW_N::<N> {
         let mut col = 0;
-        while col < 2_usize.pow(N as u32) {
+        while col < TWO_POW_N::<N> {
             table[row][col] = blades[row].gprod_unit_blades(&blades[col], signature);
 
             col += 1;
@@ -436,18 +408,15 @@ where
     table
 }
 
-const fn antigprod_cayley_table<const N: usize>(signature: &[i8; N]) -> CayleyTable<N>
-where
-    [(); 2_usize.pow((N) as u32)]:,
-{
-    let mut table = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
+const fn antigprod_cayley_table<const N: usize>(signature: &[i8; N]) -> CayleyTable<N> {
+    let mut table = [[None; TWO_POW_N::<N>]; TWO_POW_N::<N>];
 
     let blades = generate_blades::<N>();
 
     let mut row = 0;
-    while row < 2_usize.pow(N as u32) {
+    while row < TWO_POW_N::<N> {
         let mut col = 0;
-        while col < 2_usize.pow(N as u32) {
+        while col < TWO_POW_N::<N> {
             table[row][col] = if let Some((sign, blade)) =
                 (blades[col].not()).gprod_unit_blades(&(blades[row].not()), signature)
             {
@@ -466,12 +435,9 @@ where
 const fn wedge_table_from_gprod_table<const N: usize>(
     gprod_table: &CayleyTable<N>,
     blades: &Blades<N>,
-) -> CayleyTable<N>
-where
-    [(); 2_usize.pow((N) as u32)]:,
-{
-    let size = 2_usize.pow(N as u32);
-    let mut wedge_table = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
+) -> CayleyTable<N> {
+    let size = TWO_POW_N::<N>;
+    let mut wedge_table = [[None; TWO_POW_N::<N>]; TWO_POW_N::<N>];
 
     let mut row = 0;
     while row < size {
@@ -495,12 +461,9 @@ where
 const fn antiwedge_table_from_antigprod_table<const N: usize>(
     gprod_table: &CayleyTable<N>,
     blades: &Blades<N>,
-) -> CayleyTable<N>
-where
-    [(); 2_usize.pow((N) as u32)]:,
-{
-    let size = 2_usize.pow(N as u32);
-    let mut wedge_table = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
+) -> CayleyTable<N> {
+    let size = TWO_POW_N::<N>;
+    let mut wedge_table = [[None; TWO_POW_N::<N>]; TWO_POW_N::<N>];
 
     let mut row = 0;
     while row < size {
@@ -522,12 +485,12 @@ where
 }
 
 /// returns the index of the combination in blades
-const fn blade_to_index<const N: usize>(combination: &BladeEncoding<N>, blades: &Blades<N>) -> usize
-where
-    [(); 2_usize.pow((N) as u32)]:,
-{
+const fn blade_to_index<const N: usize>(
+    combination: &BladeEncoding<N>,
+    blades: &Blades<N>,
+) -> usize {
     let mut index = 0;
-    while index < 2_usize.pow(N as u32) {
+    while index < TWO_POW_N::<N> {
         if combination.is_equal(&blades[index]) {
             break;
         }
@@ -537,10 +500,10 @@ where
 }
 
 /// mapping from index to index of dual blade in blades
-const fn dual_indices<const N: usize>(blades: &Blades<N>) -> [usize; 2_usize.pow(N as u32)] {
-    let mut res = [0; 2_usize.pow(N as u32)];
+const fn dual_indices<const N: usize>(blades: &Blades<N>) -> [usize; TWO_POW_N::<N>] {
+    let mut res = [0; TWO_POW_N::<N>];
     let mut index = 0;
-    while index < 2_usize.pow(N as u32) {
+    while index < TWO_POW_N::<N> {
         res[index] = blade_to_index(&blades[index].not(), &blades);
         index += 1;
     }
@@ -550,16 +513,13 @@ const fn dual_indices<const N: usize>(blades: &Blades<N>) -> [usize; 2_usize.pow
 const fn index_table<const N: usize>(
     input_table: &CayleyTable<N>,
     blades: &Blades<N>,
-) -> IndexTable<N>
-where
-    [(); 2_usize.pow((N) as u32)]:,
-{
-    let mut res = [[None; 2_usize.pow(N as u32)]; 2_usize.pow(N as u32)];
+) -> IndexTable<N> {
+    let mut res = [[None; TWO_POW_N::<N>]; TWO_POW_N::<N>];
 
     let mut index_a = 0;
-    while index_a < 2_usize.pow(N as u32) {
+    while index_a < TWO_POW_N::<N> {
         let mut index_b = 0;
-        while index_b < 2_usize.pow(N as u32) {
+        while index_b < TWO_POW_N::<N> {
             if let Some((sig, blade)) = input_table[index_a][index_b] {
                 res[index_a][index_b] = Some((sig, blade_to_index(&blade, blades)));
             }

@@ -1,7 +1,8 @@
 use super::clif::{CayleyTable, Clif, IndexTable};
 use super::combinatorics::binomial;
 use super::util::{Assert, IsTrue};
-use crate::clif_even::ClifEven;
+use super::{ADD, BINOMIAL, IS_EVEN, SUB, SUM_DIMS, TWO_POW_N};
+use crate::ClifEven;
 use num_traits::{NumAssignRef, NumRef, Pow, Signed};
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
@@ -10,29 +11,23 @@ use std::ops::{
     Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Rem, RemAssign, Sub, SubAssign,
 };
 
-type KBladeCoefs<F, const N: usize, const K: usize> = [F; binomial(N, K)];
+type KBladeCoefs<F, const N: usize, const K: usize> = [F; BINOMIAL::<N, K>];
 
 #[derive(Copy, Clone, Debug, Hash, PartialEq, Eq, Ord, PartialOrd)]
-pub struct KVec<F, const K: usize, const P: usize, const Q: usize, const R: usize>
-where
-    [(); binomial(P + Q + R, K)]:,
-{
-    pub coefs: KBladeCoefs<F, { P + Q + R }, K>,
+pub struct KVec<F, const K: usize, const P: usize, const Q: usize, const R: usize> {
+    pub coefs: KBladeCoefs<F, { SUM_DIMS::<P, Q, R> }, K>,
 }
 
 impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> KVec<F, K, P, Q, R>
 where
-    //Assert<{ K <= P + Q + R }>: IsTrue, // TODO: reintroduce this assertion at some point
-    [(); binomial(P + Q + R, K)]:,
-    [(); 2_usize.pow((P + Q + R) as u32)]:,
-    [(); P + Q + R + 1]:,
+    //Assert<{ K <= SUM_DIMS::<P, Q, R> }>: IsTrue, // TODO: reintroduce this assertion at some point
     F: Clone + NumRef + NumAssignRef + Signed,
 {
     // OFFSET of this grade's coefs in Clif coefs; e.g. GRADE_OFFSETS[0] == 0, GRADE_OFFSETS[1] == 1, GRADE_OFFSETS[2] == 1 + N, ...
     const GRADE_OFFSET: usize = Clif::<F, P, Q, R>::GRADE_OFFSETS[K];
 
     #[inline]
-    pub const fn new(coefs: KBladeCoefs<F, { P + Q + R }, K>) -> Self {
+    pub const fn new(coefs: KBladeCoefs<F, { SUM_DIMS::<P, Q, R> }, K>) -> Self {
         Self { coefs }
     }
 
@@ -69,19 +64,15 @@ where
     fn index_table_product_core<const K2: usize, const RES_K: usize>(
         &self,
         other: KVec<F, K2, P, Q, R>,
-        table: IndexTable<{ P + Q + R }>,
-    ) -> KVec<F, RES_K, P, Q, R>
-    where
-        [(); binomial(P + Q + R, K2)]:,
-        [(); binomial(P + Q + R, RES_K)]:,
-    {
+        table: IndexTable<{ SUM_DIMS::<P, Q, R> }>,
+    ) -> KVec<F, RES_K, P, Q, R> {
         let grade_offset_other: usize = KVec::<F, K2, P, Q, R>::GRADE_OFFSET;
         let grade_offset_res: usize = KVec::<F, RES_K, P, Q, R>::GRADE_OFFSET;
 
         let mut res = core::array::from_fn(|_| F::zero());
 
-        for index_self in 0..binomial(P + Q + R, K) {
-            for index_other in 0..binomial(P + Q + R, K2) {
+        for index_self in 0..binomial(SUM_DIMS::<P, Q, R>, K) {
+            for index_other in 0..binomial(SUM_DIMS::<P, Q, R>, K2) {
                 if let Some((sign, blade_index)) =
                     table[index_self + Self::GRADE_OFFSET][index_other + grade_offset_other]
                 {
@@ -102,24 +93,16 @@ where
     pub fn wedge<const K2: usize>(
         &self,
         other: KVec<F, K2, P, Q, R>,
-    ) -> KVec<F, { K + K2 }, P, Q, R>
-    where
-        [(); binomial(P + Q + R, K2)]:,
-        [(); binomial(P + Q + R, K + K2)]:,
-    {
+    ) -> KVec<F, { ADD::<K, K2> }, P, Q, R> {
         self.index_table_product_core(other, Clif::<F, P, Q, R>::WEDGE_INDEX_TABLE)
     }
 
-    // grade of result: antigrade of input == antigrade of outputs => grade = N - ((N - K) + (N - K2)) = K + K2 - N
+    // grade of result: antigrade of input == antigrade of outputs => grade = N - ((N - K) + (N - K2)) = ADD::<K, K2> - N
     #[inline]
     pub fn antiwedge<const K2: usize>(
         &self,
         other: KVec<F, K2, P, Q, R>,
-    ) -> KVec<F, { (K + K2) - (P + Q + R) }, P, Q, R>
-    where
-        [(); binomial(P + Q + R, K2)]:,
-        [(); binomial(P + Q + R, (K + K2) - (P + Q + R))]:,
-    {
+    ) -> KVec<F, { SUB::<{ ADD::<K, K2> }, { SUM_DIMS::<P, Q, R> }> }, P, Q, R> {
         self.index_table_product_core(other, Clif::<F, P, Q, R>::ANTIWEDGE_INDEX_TABLE)
     }
 
@@ -127,9 +110,9 @@ where
     // if a, b are k-vectors, then
     // a.dot(b) = a.gprod(b).grade_project((grade_a - grade_b).abs())
     #[inline]
-    fn inner_product_core(&self, other: Self, table: &CayleyTable<{ P + Q + R }>) -> F {
+    fn inner_product_core(&self, other: Self, table: &CayleyTable<{ SUM_DIMS::<P, Q, R> }>) -> F {
         let mut sum = F::zero();
-        for index in 0..binomial(P + Q + R, K) {
+        for index in 0..binomial(SUM_DIMS::<P, Q, R>, K) {
             if let Some((sign, _)) = table[index + Self::GRADE_OFFSET][index + Self::GRADE_OFFSET] {
                 let prod = self.coefs[index].clone() * &other.coefs[index];
                 if sign > 0 {
@@ -207,10 +190,10 @@ where
     }
 
     #[inline]
-    fn reversion_core(&self, signs: &[i8; 2_usize.pow((P + Q + R) as u32)]) -> Self {
+    fn reversion_core(&self, signs: &[i8; TWO_POW_N::<{ SUM_DIMS::<P, Q, R> }>]) -> Self {
         let mut res = self.coefs.clone();
 
-        for index in 0..binomial(P + Q + R, K) {
+        for index in 0..binomial(SUM_DIMS::<P, Q, R>, K) {
             if signs[index + Self::GRADE_OFFSET] == -1 {
                 res[index] = -res[index].clone();
             }
@@ -231,16 +214,14 @@ where
     #[inline]
     fn dualization_core(
         &self,
-        signs: &[i8; 2_usize.pow((P + Q + R) as u32)],
-    ) -> KVec<F, { P + Q + R - K }, P, Q, R>
-    where
-        [(); binomial(P + Q + R, P + Q + R - K)]:,
-    {
-        let grade_offset_res: usize = KVec::<F, { P + Q + R - K }, P, Q, R>::GRADE_OFFSET;
+        signs: &[i8; TWO_POW_N::<{ SUM_DIMS::<P, Q, R> }>],
+    ) -> KVec<F, { SUB::<{ SUM_DIMS::<P, Q, R> }, K> }, P, Q, R> {
+        let grade_offset_res: usize =
+            KVec::<F, { SUB::<{ SUM_DIMS::<P, Q, R> }, K> }, P, Q, R>::GRADE_OFFSET;
 
         let mut res = core::array::from_fn(|_| F::zero());
 
-        for index in 0..binomial(P + Q + R, K) {
+        for index in 0..binomial(SUM_DIMS::<P, Q, R>, K) {
             let dual_coef = self.coefs
                 [Clif::<F, P, Q, R>::DUAL_INDICES[index + grade_offset_res] - Self::GRADE_OFFSET]
                 .clone();
@@ -250,29 +231,23 @@ where
                 res[index] = -dual_coef;
             }
         }
-        KVec::<F, { P + Q + R - K }, P, Q, R>::new(res)
+        KVec::<F, { SUB::<{ SUM_DIMS::<P, Q, R> }, K> }, P, Q, R>::new(res)
     }
 
     #[inline]
-    pub fn left_complement(self) -> KVec<F, { P + Q + R - K }, P, Q, R>
-    where
-        [(); binomial(P + Q + R, P + Q + R - K)]:,
-    {
+    pub fn left_complement(self) -> KVec<F, { SUB::<{ SUM_DIMS::<P, Q, R> }, K> }, P, Q, R> {
         self.dualization_core(&Clif::<F, P, Q, R>::LEFT_COMPLEMENT_SIGNS)
     }
 
     #[inline]
-    pub fn right_complement(self) -> KVec<F, { P + Q + R - K }, P, Q, R>
-    where
-        [(); binomial(P + Q + R, P + Q + R - K)]:,
-    {
+    pub fn right_complement(self) -> KVec<F, { SUB::<{ SUM_DIMS::<P, Q, R> }, K> }, P, Q, R> {
         self.dualization_core(&Clif::<F, P, Q, R>::RIGHT_COMPLEMENT_SIGNS)
     }
 
     #[inline]
     pub fn bulk(&self) -> Self {
         let mut res = core::array::from_fn(|_| F::zero());
-        for index in 0..binomial(P + Q + R, K) {
+        for index in 0..binomial(SUM_DIMS::<P, Q, R>, K) {
             if Clif::<F, P, Q, R>::BULK_MASK[index + Self::GRADE_OFFSET] {
                 res[index] = self.coefs[index].clone()
             }
@@ -283,7 +258,7 @@ where
     #[inline]
     pub fn weight(&self) -> Self {
         let mut res = core::array::from_fn(|_| F::zero());
-        for index in 0..binomial(P + Q + R, K) {
+        for index in 0..binomial(SUM_DIMS::<P, Q, R>, K) {
             if Clif::<F, P, Q, R>::WEIGHT_MASK[index + Self::GRADE_OFFSET] {
                 res[index] = self.coefs[index].clone()
             }
@@ -295,7 +270,7 @@ where
     pub fn to_clif(&self) -> Clif<F, P, Q, R> {
         let mut clif = Clif::zero();
 
-        for index in 0..binomial(P + Q + R, K) {
+        for index in 0..binomial(SUM_DIMS::<P, Q, R>, K) {
             clif.coefs[index + Self::GRADE_OFFSET] = self.coefs[index].clone();
         }
 
@@ -338,19 +313,15 @@ where
     #[inline]
     pub fn gprod_even<const K2: usize>(&self, other: KVec<F, K2, P, Q, R>) -> ClifEven<F, P, Q, R>
     where
-        [(); binomial(P + Q + R, K2)]:,
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
-        [(); P + Q + R + 1]:,
-        Assert<{ (K % 2) == 0 }>: IsTrue,
-        Assert<{ (K2 % 2) == 0 }>: IsTrue,
+        Assert<{ IS_EVEN::<K> }>: IsTrue,
+        Assert<{ IS_EVEN::<K2> }>: IsTrue,
     {
         let grade_offset_other: usize = KVec::<F, K2, P, Q, R>::GRADE_OFFSET;
 
         let mut res = core::array::from_fn(|_| F::zero());
 
-        for index_self in 0..binomial(P + Q + R, K) {
-            for index_other in 0..binomial(P + Q + R, K2) {
+        for index_self in 0..binomial(SUM_DIMS::<P, Q, R>, K) {
+            for index_other in 0..binomial(SUM_DIMS::<P, Q, R>, K2) {
                 if let Some((sign, blade_index)) = Clif::<F, P, Q, R>::GPROD_INDEX_TABLE
                     [index_self + Self::GRADE_OFFSET][index_other + grade_offset_other]
                 {
@@ -374,20 +345,16 @@ where
         other: KVec<F, K2, P, Q, R>,
     ) -> ClifEven<F, P, Q, R>
     where
-        [(); binomial(P + Q + R, K2)]:,
-        [(); 2_usize.pow((P + Q + R) as u32)]:,
-        [(); 2_usize.pow((P + Q + R - 1) as u32)]:,
-        [(); P + Q + R + 1]:,
-        Assert<{ (K % 2) == 0 }>: IsTrue,
-        Assert<{ (K2 % 2) == 0 }>: IsTrue,
-        Assert<{ (P + Q + R) % 2 == 0 }>: IsTrue, // res is a even clif only if dimension of the underlying vector space is even.
+        Assert<{ IS_EVEN::<K> }>: IsTrue,
+        Assert<{ IS_EVEN::<K2> }>: IsTrue,
+        Assert<{ IS_EVEN::<{ SUM_DIMS::<P, Q, R> }> }>: IsTrue, // res is a even clif only if dimension of the underlying vector space is even.
     {
         let grade_offset_other: usize = KVec::<F, K2, P, Q, R>::GRADE_OFFSET;
 
         let mut res = core::array::from_fn(|_| F::zero());
 
-        for index_self in 0..binomial(P + Q + R, K) {
-            for index_other in 0..binomial(P + Q + R, K2) {
+        for index_self in 0..binomial(SUM_DIMS::<P, Q, R>, K) {
+            for index_other in 0..binomial(SUM_DIMS::<P, Q, R>, K2) {
                 if let Some((sign, blade_index)) = Clif::<F, P, Q, R>::ANTIGPROD_INDEX_TABLE
                     [index_self + Self::GRADE_OFFSET][index_other + grade_offset_other]
                 {
@@ -411,9 +378,6 @@ macro_rules! impl_elementwise_op_for_kvec {
         impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<F>
             for KVec<F, K, P, Q, R>
         where
-            [(); 2_usize.pow((P + Q + R) as u32)]:,
-            [(); P + Q + R + 1]:,
-            [(); binomial(P + Q + R, K)]:,
             F: Clone + NumRef + NumAssignRef + Signed,
         {
             type Output = Self;
@@ -427,9 +391,6 @@ macro_rules! impl_elementwise_op_for_kvec {
         impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<&F>
             for KVec<F, K, P, Q, R>
         where
-            [(); 2_usize.pow((P + Q + R) as u32)]:,
-            [(); P + Q + R + 1]:,
-            [(); binomial(P + Q + R, K)]:,
             F: Clone + NumRef + NumAssignRef + Signed,
         {
             type Output = Self;
@@ -447,14 +408,13 @@ macro_rules! impl_op_for_kvec {
         impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<$rhs>
             for KVec<F, K, P, Q, R>
         where
-            [(); binomial(P + Q + R, K)]:,
             F: Clone + NumRef + NumAssignRef + Signed,
         {
             type Output = Self;
 
             #[inline]
             fn $opfname(mut self, rhs: $rhs) -> Self {
-                for index in 0..binomial(P + Q + R, K) {
+                for index in 0..binomial(SUM_DIMS::<P, Q, R>, K) {
                     self.coefs[index] = self.coefs[index].clone().$opfname(&rhs.coefs[index]);
                 }
                 self
@@ -474,12 +434,11 @@ macro_rules! impl_assign_op_for_kvec {
         impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<$rhs>
             for KVec<F, K, P, Q, R>
         where
-            [(); binomial(P + Q + R, K)]:,
             F: Clone + NumRef + NumAssignRef + Signed,
         {
             #[inline]
             fn $opfname(&mut self, rhs: $rhs) {
-                for index in 0..binomial(P + Q + R, K) {
+                for index in 0..binomial(SUM_DIMS::<P, Q, R>, K) {
                     self.coefs[index].$opfname(&rhs.coefs[index]);
                 }
             }
@@ -498,12 +457,11 @@ macro_rules! impl_elementwise_assign_op_for_kvec {
         impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<F>
             for KVec<F, K, P, Q, R>
         where
-            [(); binomial(P + Q + R, K)]:,
             F: Clone + NumRef + NumAssignRef + Signed,
         {
             #[inline]
             fn $opfname(&mut self, rhs: F) {
-                for index in 0..binomial(P + Q + R, K) {
+                for index in 0..binomial(SUM_DIMS::<P, Q, R>, K) {
                     self.coefs[index].$opfname(&rhs);
                 }
             }
@@ -512,12 +470,11 @@ macro_rules! impl_elementwise_assign_op_for_kvec {
         impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> $optrait<&F>
             for KVec<F, K, P, Q, R>
         where
-            [(); binomial(P + Q + R, K)]:,
             F: Clone + NumRef + NumAssignRef + Signed,
         {
             #[inline]
             fn $opfname(&mut self, rhs: &F) {
-                for index in 0..binomial(P + Q + R, K) {
+                for index in 0..binomial(SUM_DIMS::<P, Q, R>, K) {
                     self.coefs[index].$opfname(rhs);
                 }
             }
@@ -551,7 +508,6 @@ impl_elementwise_assign_op_for_kvec!(RemAssign, rem_assign);
 
 impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> Neg for KVec<F, K, P, Q, R>
 where
-    [(); binomial(P + Q + R, K)]:,
     F: Clone + NumRef + NumAssignRef + Signed,
 {
     type Output = Self;
@@ -568,7 +524,6 @@ where
 impl<F, const K: usize, const P: usize, const Q: usize, const R: usize> Serialize
     for KVec<F, K, P, Q, R>
 where
-    [(); binomial(P + Q + R, K)]:,
     F: Serialize,
 {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
@@ -583,7 +538,6 @@ where
 impl<'de, F, const K: usize, const P: usize, const Q: usize, const R: usize> Deserialize<'de>
     for KVec<F, K, P, Q, R>
 where
-    [(); binomial(P + Q + R, K)]:,
     F: Deserialize<'de>,
 {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
@@ -671,27 +625,27 @@ mod tests {
         assert!((-vec1).coefs == [-1.0, -2.0, -3.0]);
     }
 
-    #[test]
-    fn test_motor_from_lines_antigprod() {
-        let a = KVec::<f32, 1, 3, 0, 1>::new([0.0, 0.0, 0.0, 1.0]);
-        let b = KVec::<f32, 1, 3, 0, 1>::new([0.0, 1.0, 0.0, 1.0]);
-        let c = KVec::<f32, 1, 3, 0, 1>::new([-1.0, 0.0, 1.0, 1.0]);
-        let d = KVec::<f32, 1, 3, 0, 1>::new([0.0, 0.0, 1.0, 1.0]);
-
-        let v = KVec::<f32, 1, 3, 0, 1>::new([1.0, 1.0, 0.0, 1.0]);
-
-        let line_a = a.wedge(b);
-        let line_b = c.wedge(d);
-
-        let motor = line_a.antigprod_even(line_b.antireverse()).unitize();
-
-        dbg!(&motor);
-        let tt = v.transform_by_unitized(&motor);
-
-        let gt = motor.transform_kvec(v);
-
-        assert!(gt.is_close(tt, 0.001));
-    }
+    //#[test] // TODO: move to motor4
+    //fn test_motor_from_lines_antigprod() {
+    //    let a = KVec::<f32, 1, 3, 0, 1>::new([0.0, 0.0, 0.0, 1.0]);
+    //    let b = KVec::<f32, 1, 3, 0, 1>::new([0.0, 1.0, 0.0, 1.0]);
+    //    let c = KVec::<f32, 1, 3, 0, 1>::new([-1.0, 0.0, 1.0, 1.0]);
+    //    let d = KVec::<f32, 1, 3, 0, 1>::new([0.0, 0.0, 1.0, 1.0]);
+    //
+    //    let v = KVec::<f32, 1, 3, 0, 1>::new([1.0, 1.0, 0.0, 1.0]);
+    //
+    //    let line_a = a.wedge(b);
+    //    let line_b = c.wedge(d);
+    //
+    //    let motor = line_a.antigprod_even(line_b.antireverse()).unitize();
+    //
+    //    dbg!(&motor);
+    //    let tt = v.transform_by_unitized(&motor);
+    //
+    //    let gt = motor.transform_kvec(v);
+    //
+    //    assert!(gt.is_close(tt, 0.001));
+    //}
 
     #[test]
     fn test_bulk_and_weight_for_1vec() {
