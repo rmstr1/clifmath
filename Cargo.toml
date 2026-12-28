@@ -2,6 +2,10 @@
 name = "clifmath"
 version = "0.8.0"
 edition = "2024"
+description = "A generic Clifford Algebra library for Rust"
+license-file = "LICENSE"
+repository = "https://github.com/rmstr1/clifmath"
+readme = "README.md"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
