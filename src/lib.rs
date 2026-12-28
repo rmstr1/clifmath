@@ -1,6 +1,6 @@
-//! A Generic Clifford Algebra Library.
+//! # A Generic Clifford Algebra Library.
 //!
-//! GLOSSARY:
+//! ## Glossary of generic parameters:
 //!
 //! - F ... numerical type of coefficients ("Field")
 //! - P ... number of dimensions with positive signature (e_i * e_i = 1)
@@ -8,6 +8,9 @@
 //! - R ... number of dimensions with zero signature (e_i * e_i = 0)
 //! - N ... = P + Q + R = dimension of underlying vector space
 //! - K ... as in K-Vector, i.e. 1-Vector, BiVector, TriVector, ...
+//!
+//! ## GLOSSARY of constants:
+//!
 //! - CAYLEY_TABLE ... 2D Array, where entries [i][j] are the sign and blade encoding of the product of the ith and jth Clif/ClifEven basis blade
 //! - INDEX_TABLE ... 2D Array, where entries [i][j] are the sign and resulting basis blade index of the product of the ith and jth Clif/ClifEven basis blade
 
