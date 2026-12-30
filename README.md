@@ -41,24 +41,24 @@ fn main() {
         let v2 = Vec3::new([0.0, 2.0, 0.0]);
         let v3 = Vec3::new([0.0, 0.0, 3.0]);
 
-        // Inner (dot) product
+        // Inner product
         let dot: f32 = v1.dot(v2); // 0.0
 
-        // Exterior (wedge) product
+        // Exterior product
         let plane = v1.wedge(v2); // Bivector
         let volume = plane.wedge(v3); // Trivector/Pseudoscalar
 
-        // Hodge dual (left/right complement)
+        // Hodge dual
         let dual = v1.left_complement(); // Bivector
 
-        // Geometric product of even-grade blades returns a Rotor in the even subalgebra
-        let rotor_1 = plane.gprod_even(dual).normalize(); // The normalized geometric product of two bbivectors is a rotor (A nromalized element of the even subalgebra) that rotates elemets by twice the angle between the planes. 
+        // Rotors
+        let rotor_1 = plane.gprod_even(dual).normalize(); // The normalized geometric product of two bivectors is a rotor (A normalized element of the even subalgebra) that rotates elemets by twice the angle between the planes.
         let rotor_2 = plane.gprod_even(v3.left_complement()).normalize();
-        let rotor = rotor_1.gprod(&rotor_2); // Premultiply rotors; First apply rotor_2, then rotor1
+        let rotor = rotor_1.gprod(&rotor_2); // Premultiply rotors; First apply rotor_2, then rotor_1
 
-        let rotated = v3.rotate_by(&rotor); // apply rotor to v3
+        let rotated = v3.rotate_by(&rotor); // Apply rotor to v3
 
-        let rotation_matrix = rotor.to_mat3(); // Calculate the 3*3 rotation matrix from the rotor
+        let rotation_matrix = rotor.to_mat3(); // Compute the 3*3 rotation matrix from the rotor
 }
 ```
 
