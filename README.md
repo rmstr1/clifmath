@@ -37,28 +37,28 @@ To use this library, enable the following features in your crate root:
 use clifmath::Vec3;
 
 fn main() {
-        let v1 = Vec3::new([1.0, 0.0, 0.0]);
-        let v2 = Vec3::new([0.0, 2.0, 0.0]);
-        let v3 = Vec3::new([0.0, 0.0, 3.0]);
+    let v1 = Vec3::new([1.0, 0.0, 0.0]);
+    let v2 = Vec3::new([0.0, 2.0, 0.0]);
+    let v3 = Vec3::new([0.0, 0.0, 3.0]);
 
-        // Inner product
-        let dot: f32 = v1.dot(v2); // 0.0
+    // Inner product
+    let dot: f32 = v1.dot(v2); // 0.0
 
-        // Exterior product
-        let plane = v1.wedge(v2); // Bivector
-        let volume = plane.wedge(v3); // Trivector/Pseudoscalar
+    // Exterior product
+    let plane = v1.wedge(v2); // Bivector
+    let volume = plane.wedge(v3); // Trivector/Pseudoscalar
 
-        // Hodge dual
-        let dual = v1.left_complement(); // Bivector
+    // Hodge dual
+    let dual = v1.left_complement(); // Bivector
 
-        // Rotors
-        let rotor_1 = plane.gprod_even(dual).normalize(); // The normalized geometric product of two bivectors is a rotor (A normalized element of the even subalgebra) that rotates elemets by twice the angle between the planes.
-        let rotor_2 = plane.gprod_even(v3.left_complement()).normalize();
-        let rotor = rotor_1.gprod(&rotor_2); // Premultiply rotors; First apply rotor_2, then rotor_1
+    // Rotors
+    let rotor_1 = plane.gprod_even(dual).normalize(); // The normalized geometric product of two bivectors is a rotor (A normalized element of the even subalgebra) that rotates elemets by twice the angle between the planes.
+    let rotor_2 = plane.gprod_even(v3.left_complement()).normalize();
+    let rotor = rotor_1.gprod(&rotor_2); // Premultiply rotors; First apply rotor_2, then rotor_1
 
-        let rotated = v3.rotate_by(&rotor); // Apply rotor to v3
+    let rotated = v3.rotate_by(&rotor); // Apply rotor to v3
 
-        let rotation_matrix = rotor.to_mat3(); // Compute the 3*3 rotation matrix from the rotor
+    let rotation_matrix = rotor.to_mat3(); // Compute the 3*3 rotation matrix from the rotor
 }
 ```
 
